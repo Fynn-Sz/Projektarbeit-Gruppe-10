@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<!--/* E-Mail-Vorlage: Reservierungsbestaetigung (US 1 / US 13).
+       Nur Inline-Styles und Tabellen - viele Mail-Programme ignorieren <style> und Flexbox.
+       Keine externen Bilder, Schriften oder CDNs (DSGVO, Bilder werden oft blockiert).
+       Der reine Textteil derselben Mail wird im MailService erzeugt. */-->
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="'Reservierungsbestätigung #' + ${event.reservierungId}">Reservierungsbestätigung #42</title>
+</head>
+<body style="margin:0; padding:0; background-color:#f4efe9; font-family:Arial, Helvetica, sans-serif; color:#1f1611;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f4efe9;">
+    <tr>
+        <td align="center" style="padding:24px 12px;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
+                   style="max-width:600px; background-color:#ffffff; border-radius:12px; border:1px solid #e3d6c8;">
+                <tr>
+                    <td style="height:6px; background-color:#ff8a3d; border-radius:12px 12px 0 0; font-size:0; line-height:0;">&nbsp;</td>
+                </tr>
+                <tr>
+                    <td style="padding:28px 32px 8px 32px;">
+                        <p style="margin:0 0 4px 0; font-size:13px; letter-spacing:1px; text-transform:uppercase; color:#8a4a1c;"
+                           th:text="${absenderName}">Maschinenverleih Gruppe 10</p>
+                        <h1 style="margin:0; font-size:24px; line-height:1.3; color:#1f1611;">Reservierung bestätigt</h1>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding:16px 32px 0 32px; font-size:16px; line-height:1.6;">
+                        <p style="margin:0 0 12px 0;" th:text="${event.briefanrede} + ','">Sehr geehrte Frau Krause,</p>
+                        <p style="margin:0 0 20px 0;">vielen Dank für Ihre Reservierung. Die Maschine ist verbindlich für Sie reserviert.</p>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding:0 32px;">
+                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
+                               style="background-color:#fbf7f3; border:1px solid #e3d6c8; border-radius:10px; font-size:15px; line-height:1.5;">
+                            <tr>
+                                <td style="padding:12px 16px 4px 16px; color:#5c4a3d; width:42%;">Reservierungsnummer</td>
+                                <td style="padding:12px 16px 4px 16px; font-weight:bold;" th:text="'#' + ${event.reservierungId}">#42</td>
+                            </tr>
+                            <tr th:if="${event.kundennummer != null}">
+                                <td style="padding:4px 16px; color:#5c4a3d;">Kundennummer</td>
+                                <td style="padding:4px 16px;" th:text="${event.kundennummer}">K-1001</td>
+                            </tr>
+                            <tr>
+                                <td style="padding:4px 16px; color:#5c4a3d;">Maschine</td>
+                                <td style="padding:4px 16px;">
+                                    <span style="font-weight:bold;" th:text="${event.maschinenBezeichnung}">Minibagger CAT 301.7</span><br>
+                                    <span style="color:#5c4a3d; font-size:13px;" th:text="'Inventarnummer ' + ${event.inventarnummer}">Inventarnummer M-0001</span>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="padding:4px 16px; color:#5c4a3d;">Abholung</td>
+                                <td style="padding:4px 16px;">
+                                    <span th:text="'Standort ' + ${event.standortName}">Standort Bielefeld</span>
+                                    <th:block th:if="${event.standortAdresse != null}"><br><span th:text="${event.standortAdresse}">Industriestrasse 12, 33602 Bielefeld</span></th:block>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="padding:4px 16px; color:#5c4a3d;">Zeitraum</td>
+                                <td style="padding:4px 16px;">
+                                    <span th:text="${von} + ' – ' + ${bis}">01.12.2026 – 05.12.2026</span><br>
+                                    <span style="color:#5c4a3d; font-size:13px;"
+                                          th:text="${event.mietTage} + (${event.mietTage == 1} ? ' Miettag' : ' Miettage')">5 Miettage</span>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="padding:4px 16px 12px 16px; color:#5c4a3d;">Tagesmietpreis</td>
+                                <td style="padding:4px 16px 12px 16px;" th:text="${tagesmietpreis}">89,00 €</td>
+                            </tr>
+                            <tr>
+                                <td style="padding:12px 16px; border-top:1px solid #e3d6c8; font-weight:bold;">Voraussichtlicher Preis</td>
+                                <td style="padding:12px 16px; border-top:1px solid #e3d6c8; font-weight:bold; font-size:18px; color:#8a4a1c;"
+                                    th:text="${gesamtpreis}">445,00 €</td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding:20px 32px 28px 32px; font-size:16px; line-height:1.6;">
+                        <p style="margin:0 0 16px 0;">Bitte geben Sie bei Rückfragen Ihre Reservierungsnummer an.</p>
+                        <p style="margin:0;">Mit freundlichen Grüßen<br><span th:text="${absenderName}">Maschinenverleih Gruppe 10</span></p>
+                    </td>
+                </tr>
+            </table>
+            <p style="margin:16px 0 0 0; font-size:12px; color:#6b5a4d;">Diese E-Mail wurde automatisch erstellt.</p>
+        </td>
+    </tr>
+</table>
+</body>
+</html>
