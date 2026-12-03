@@ -53,7 +53,7 @@ public class MaschineController {
     }
 
     @GetMapping("/verfuegbar")
-    @Operation(summary = "Verfuegbare Maschinen suchen (US 1)",
+    @Operation(summary = "Verfuegbare Maschinen suchen",
             description = "Liefert nur Maschinen mit Status VERFUEGBAR, die im Zeitraum von-bis nicht reserviert sind. "
                     + "Kategorie und Standort sind optionale Filter.")
     @ApiResponse(responseCode = "200", description = "Liste der freien Maschinen (kann leer sein)")
