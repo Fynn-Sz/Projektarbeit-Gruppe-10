@@ -40,12 +40,12 @@
 
     <div th:if="${#lists.isEmpty(kunden)}" class="leer">
         <span class="leer-icon"><svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#kunden"/></svg></span>
-        <h3 th:text="${#strings.isEmpty(suche)} ? 'Noch keine Kunden' : 'Keine Kunden gefunden'">Noch keine Kunden</h3>
+        <h2 th:text="${#strings.isEmpty(suche)} ? 'Noch keine Kunden' : 'Keine Kunden gefunden'">Noch keine Kunden</h2>
         <p th:if="${#strings.isEmpty(suche)}">Legen Sie den ersten Kunden an oder übernehmen Sie die Kunden aus dem alten Excel-System.</p>
         <p th:unless="${#strings.isEmpty(suche)}" th:text="'Für „' + ${suche} + '“ gibt es keinen Treffer.'">Kein Treffer.</p>
     </div>
 
-    <div class="tabelle-rahmen" th:unless="${#lists.isEmpty(kunden)}">
+    <div class="tabelle-rahmen" th:unless="${#lists.isEmpty(kunden)}" tabindex="0" role="region" aria-label="Kundenliste">
         <table class="tabelle">
             <caption th:text="${#lists.size(kunden)} + ' Kunde(n)' + (${#strings.isEmpty(suche)} ? '' : ' für „' + ${suche} + '“')">2 Kunden</caption>
             <thead>
@@ -66,8 +66,7 @@
                 <td>
                     <span class="zelle-titel" th:text="${k.firma != null} ? ${k.firma} : ${person}">Max Mustermann</span>
                     <span class="zelle-unter" th:if="${k.firma != null}" th:text="'Ansprechpartner: ' + ${person}">Ansprechpartner: Frau Krause</span>
-                    <span class="zelle-unter" th:if="${k.bemerkung != null}" th:text="${k.bemerkung}" th:title="${k.bemerkung}"
-                          style="max-width:22rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap">Bemerkung</span>
+                    <span class="zelle-unter zelle-bemerkung" th:if="${k.bemerkung != null}" th:text="${k.bemerkung}">Bemerkung</span>
                 </td>
                 <td>
                     <a th:if="${k.email != null}" th:href="'mailto:' + ${k.email}" th:text="${k.email}">max@example.de</a>
@@ -80,7 +79,8 @@
                 <td class="knapp">
                     <a class="btn btn-zweit btn-klein" th:href="@{/kunden/{id}/bearbeiten(id=${k.id})}"
                        th:aria-label="'Kunde ' + ${k.kundennummer} + ' bearbeiten'">Bearbeiten</a>
-                    <a class="btn btn-zweit btn-klein" th:href="@{/reservierungen(kundeId=${k.id})}">Reservierungen</a>
+                    <a class="btn btn-zweit btn-klein" th:href="@{/reservierungen(kundeId=${k.id})}"
+                       th:aria-label="'Reservierungen von ' + ${k.kundennummer}">Reservierungen</a>
                 </td>
             </tr>
             </tbody>

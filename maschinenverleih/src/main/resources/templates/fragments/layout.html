@@ -8,10 +8,20 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="color-scheme" content="dark">
-    <meta name="theme-color" content="#0c0806">
+    <meta name="description" content="Baumaschinen nach Verfügbarkeit suchen und verbindlich reservieren – Maschinenverleih.">
+    <meta name="color-scheme" content="dark light">
+    <meta name="theme-color" content="#0c0806" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#faf6f1" media="(prefers-color-scheme: light)">
     <title th:replace="${titel}">Maschinenverleih</title>
     <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
+    <!-- Gespeicherte Wahl Hell/Dunkel vor dem CSS setzen, damit beim Seitenwechsel nichts aufblitzt.
+         Ohne gespeicherte Wahl (oder ohne JavaScript) folgt die Seite der Systemeinstellung. -->
+    <script>
+        try {
+            var t = localStorage.getItem("theme");
+            if (t === "hell" || t === "dunkel") document.documentElement.dataset.theme = t;
+        } catch (e) {}
+    </script>
     <link rel="stylesheet" th:href="@{/css/app.css}">
     <script th:src="@{/js/app.js}" defer></script>
 </head>
@@ -29,7 +39,7 @@
 
         <button class="nav-schalter" type="button" aria-controls="hauptnavigation" aria-expanded="false">
             <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#menue"/></svg>
-            <span class="sr-only">Menü öffnen</span>
+            <span class="sr-only">Menü</span>
         </button>
 
         <nav class="navigation" id="hauptnavigation" aria-label="Hauptnavigation">
@@ -48,6 +58,14 @@
                     <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#kunden"/></svg>Kunden</a></li>
             </ul>
         </nav>
+
+        <!-- Bleibt ohne JavaScript verborgen (dann gilt die Systemeinstellung); app.js blendet ihn ein.
+             Fester Name + aria-pressed (Muster "Toggle Button" der WAI-ARIA APG). -->
+        <button class="icon-btn theme-schalter" type="button" id="theme-schalter"
+                aria-label="Heller Modus" aria-pressed="false" hidden>
+            <svg class="icon-sonne" aria-hidden="true" focusable="false"><use href="/img/icons.svg#sonne"/></svg>
+            <svg class="icon-mond" aria-hidden="true" focusable="false"><use href="/img/icons.svg#mond"/></svg>
+        </button>
     </div>
 </header>
 

@@ -2,7 +2,7 @@
 <html lang="de" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{fragments/layout :: layout(~{::title}, ~{::#seite})}">
 <head>
-    <title>Kunden-Altdaten importieren – Maschinenverleih</title>
+    <title th:text="(${fehler} ? 'Fehler: ' : '') + 'Kunden-Altdaten importieren – Maschinenverleih'">Kunden-Altdaten importieren – Maschinenverleih</title>
 </head>
 <body>
 <div id="seite">
@@ -29,8 +29,8 @@
         <div><strong>Import nicht möglich</strong><p th:text="${fehler}">Fehler</p></div>
     </div>
 
-    <section th:if="${ergebnis}" aria-labelledby="ergebnis-titel" role="status">
-        <h2 id="ergebnis-titel">Importprotokoll</h2>
+    <section th:if="${ergebnis}" aria-labelledby="ergebnis-titel">
+        <h2 id="ergebnis-titel" tabindex="-1" data-fokus>Importprotokoll</h2>
         <p class="leise" th:text="'Datei: ' + ${dateiname}">Datei: altdaten.xlsx</p>
         <div class="kennzahlen">
             <div class="kennzahl">
@@ -56,7 +56,8 @@
             <p>Alle Zeilen wurden übernommen oder waren bereits vorhanden.</p>
         </div>
 
-        <div class="tabelle-rahmen" th:unless="${#lists.isEmpty(ergebnis.fehler)}" style="margin-bottom:2rem">
+        <div class="tabelle-rahmen" th:unless="${#lists.isEmpty(ergebnis.fehler)}" style="margin-bottom:2rem"
+             tabindex="0" role="region" aria-label="Nicht übernommene Zeilen">
             <table class="tabelle">
                 <caption>Nicht übernommen – bitte prüfen: in Excel korrigieren und erneut importieren oder von Hand anlegen.</caption>
                 <thead>
@@ -76,7 +77,8 @@
             </table>
         </div>
 
-        <div class="tabelle-rahmen" th:unless="${#lists.isEmpty(ergebnis.dubletten)}" style="margin-bottom:2rem">
+        <div class="tabelle-rahmen" th:unless="${#lists.isEmpty(ergebnis.dubletten)}" style="margin-bottom:2rem"
+             tabindex="0" role="region" aria-label="Dubletten">
             <table class="tabelle">
                 <caption>Dubletten – nicht angelegt, weil der Kunde schon vorhanden ist. Abweichende Angaben (z. B. eine
                     weitere Telefonnummer) ggf. beim vorhandenen Kunden nachtragen.</caption>
@@ -101,7 +103,7 @@
             <summary style="cursor:pointer; font-weight:600; margin-bottom:.75rem"
                      th:text="${#lists.size(ergebnis.hinweise)} + ' übernommene Kunden mit Korrekturen oder Hinweisen anzeigen'">
                 Hinweise anzeigen</summary>
-            <div class="tabelle-rahmen">
+            <div class="tabelle-rahmen" tabindex="0" role="region" aria-label="Übernommene Kunden mit Hinweisen">
                 <table class="tabelle">
                     <caption>Diese Kunden wurden angelegt, beim Aufbereiten aber korrigiert oder ergänzt.</caption>
                     <thead>
@@ -156,8 +158,9 @@
             <p class="leise">Gesucht wird das Tabellenblatt mit den Spalten <strong>KdNr</strong>,
                 <strong>Kunde / Ansprechpartner</strong> und <strong>Adresse</strong> (optional Telefon, E-Mail,
                 Kundentyp, Kunde seit, Anmerkung).</p>
-            <div class="tabelle-rahmen">
+            <div class="tabelle-rahmen" tabindex="0" role="region" aria-label="Zuordnung der Altdaten">
                 <table class="tabelle">
+                    <caption class="sr-only">So werden Angaben aus den Altdaten im neuen System übernommen</caption>
                     <thead><tr><th scope="col">Altdaten</th><th scope="col">Neues System</th></tr></thead>
                     <tbody>
                     <tr><td>„Dachdecker Hartmann UG, Frau Hartmann“</td><td>Firma + Ansprechpartner (Anrede Frau, Nachname)</td></tr>

@@ -2,7 +2,7 @@
 <html lang="de" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{fragments/layout :: layout(~{::title}, ~{::#seite})}">
 <head>
-    <title>Excel-Import – Maschinenverleih</title>
+    <title th:text="(${fehler} ? 'Fehler: ' : '') + 'Excel-Import – Maschinenverleih'">Excel-Import – Maschinenverleih</title>
 </head>
 <body>
 <div id="seite">
@@ -27,8 +27,8 @@
         <div><strong>Import nicht möglich</strong><p th:text="${fehler}">Fehler</p></div>
     </div>
 
-    <section th:if="${ergebnis}" aria-labelledby="ergebnis-titel" role="status">
-        <h2 id="ergebnis-titel">Ergebnis</h2>
+    <section th:if="${ergebnis}" aria-labelledby="ergebnis-titel">
+        <h2 id="ergebnis-titel" tabindex="-1" data-fokus>Ergebnis</h2>
         <p class="leise" th:text="'Datei: ' + ${dateiname}">Datei: maschinen.xlsx</p>
         <div class="kennzahlen">
             <div class="kennzahl">
@@ -50,7 +50,8 @@
             <p>Alle Zeilen wurden fehlerfrei verarbeitet.</p>
         </div>
 
-        <div class="tabelle-rahmen" th:unless="${#lists.isEmpty(ergebnis.fehler)}" style="margin-bottom:2rem">
+        <div class="tabelle-rahmen" th:unless="${#lists.isEmpty(ergebnis.fehler)}" style="margin-bottom:2rem"
+             tabindex="0" role="region" aria-label="Nicht übernommene Zeilen">
             <table class="tabelle">
                 <caption>Diese Zeilen wurden nicht übernommen. Korrigieren Sie sie in Excel und importieren Sie die Datei erneut.</caption>
                 <thead>
@@ -99,8 +100,9 @@
         <section class="karte" aria-labelledby="aufbau-titel">
             <h2 id="aufbau-titel">Aufbau der Datei</h2>
             <p class="leise">Zeile 1 enthält die Spaltenüberschriften, die Reihenfolge ist egal.</p>
-            <div class="tabelle-rahmen">
+            <div class="tabelle-rahmen" tabindex="0" role="region" aria-label="Aufbau der Importdatei">
                 <table class="tabelle">
+                    <caption class="sr-only">Spalten der Importdatei mit Pflichtangabe und Beispiel</caption>
                     <thead><tr><th scope="col">Spalte</th><th scope="col">Pflicht</th><th scope="col">Beispiel</th></tr></thead>
                     <tbody>
                     <tr><td>Inventarnummer</td><td>ja</td><td class="mono">M-0101</td></tr>

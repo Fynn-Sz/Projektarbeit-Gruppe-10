@@ -2,7 +2,7 @@
 <html lang="de" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{fragments/layout :: layout(~{::title}, ~{::#seite})}">
 <head>
-    <title>Historie – Maschinenverleih</title>
+    <title th:text="'Historie ' + ${maschine.inventarnummer} + ' – Maschinenverleih'">Historie – Maschinenverleih</title>
 </head>
 <body>
 <div id="seite">
@@ -32,7 +32,7 @@
 
     <div th:if="${#lists.isEmpty(eintraege)}" class="leer">
         <span class="leer-icon"><svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#historie"/></svg></span>
-        <h3>Noch keine Einträge</h3>
+        <h2>Noch keine Einträge</h2>
         <p>Diese Maschine stammt aus den Startdaten und wurde seitdem nicht verändert.</p>
     </div>
 

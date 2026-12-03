@@ -3,7 +3,7 @@
 <html lang="de" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{fragments/layout :: layout(~{::title}, ~{::#seite})}">
 <head>
-    <title>Fehler – Maschinenverleih</title>
+    <title th:text="(${status} ? 'Fehler ' + ${status} : 'Fehler') + ' – Maschinenverleih'">Fehler – Maschinenverleih</title>
 </head>
 <body>
 <div id="seite" class="fehlerseite">

@@ -2,7 +2,7 @@
 <html lang="de" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{fragments/layout :: layout(~{::title}, ~{::#seite})}">
 <head>
-    <title th:text="${kundeId} ? 'Kunde bearbeiten – Maschinenverleih' : 'Kunde anlegen – Maschinenverleih'">Kunde anlegen – Maschinenverleih</title>
+    <title th:text="(${#fields.hasErrors('${formular.*}')} ? 'Fehler: ' : '') + (${kundeId} ? 'Kunde ' + ${formular.kundennummer} + ' bearbeiten' : 'Kunde anlegen') + ' – Maschinenverleih'">Kunde anlegen – Maschinenverleih</title>
 </head>
 <body>
 <div id="seite" th:with="ausReservierung=${maschineId != null}">
@@ -30,7 +30,7 @@
         <input type="hidden" name="von" th:if="${ausReservierung}" th:value="${von}">
         <input type="hidden" name="bis" th:if="${ausReservierung}" th:value="${bis}">
 
-        <div th:if="${#fields.hasErrors('*')}" class="meldung meldung--fehler" role="alert">
+        <div th:if="${#fields.hasErrors('*')}" class="meldung meldung--fehler" role="alert" tabindex="-1" id="fehlerliste" data-fehlerliste>
             <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#warnung"/></svg>
             <div>
                 <strong>Bitte prüfen Sie Ihre Eingaben</strong>
@@ -47,7 +47,7 @@
             <div class="formular-raster">
                 <div class="feld" th:classappend="${#fields.hasErrors('kundentyp')} ? 'feld--fehler'">
                     <label for="kundentyp">Kundentyp<span class="pflicht" aria-hidden="true">*</span></label>
-                    <select th:field="*{kundentyp}" required aria-describedby="kundentyp-hinweis kundentyp-fehler"
+                    <select th:field="*{kundentyp}" required th:aria-describedby="${#fields.hasErrors('kundentyp')} ? 'kundentyp-hinweis kundentyp-fehler' : 'kundentyp-hinweis'"
                             th:aria-invalid="${#fields.hasErrors('kundentyp')} ? 'true'">
                         <option th:each="t : ${kundentypen}" th:value="${t}" th:text="${t.bezeichnung}">Privatkunde</option>
                     </select>
@@ -56,19 +56,19 @@
                 </div>
                 <div class="feld" th:classappend="${#fields.hasErrors('kundennummer')} ? 'feld--fehler'">
                     <label for="kundennummer">Kundennummer<span class="pflicht" aria-hidden="true">*</span></label>
-                    <input type="text" th:field="*{kundennummer}" required maxlength="20" placeholder="z. B. K-1003"
-                           aria-describedby="kundennummer-fehler" th:aria-invalid="${#fields.hasErrors('kundennummer')} ? 'true'">
+                    <input type="text" th:field="*{kundennummer}" required maxlength="20" placeholder="z. B. K-1003" autocomplete="off"
+                           th:aria-describedby="${#fields.hasErrors('kundennummer')} ? 'kundennummer-fehler'" th:aria-invalid="${#fields.hasErrors('kundennummer')} ? 'true'">
                     <p class="feld-fehler" id="kundennummer-fehler" th:if="${#fields.hasErrors('kundennummer')}" th:errors="*{kundennummer}"></p>
                 </div>
                 <div class="feld" th:classappend="${#fields.hasErrors('firma')} ? 'feld--fehler'">
                     <label for="firma">Firma</label>
                     <input type="text" th:field="*{firma}" maxlength="100" autocomplete="organization"
-                           aria-describedby="firma-fehler" th:aria-invalid="${#fields.hasErrors('firma')} ? 'true'">
+                           th:aria-describedby="${#fields.hasErrors('firma')} ? 'firma-fehler'" th:aria-invalid="${#fields.hasErrors('firma')} ? 'true'">
                     <p class="feld-fehler" id="firma-fehler" th:if="${#fields.hasErrors('firma')}" th:errors="*{firma}"></p>
                 </div>
                 <div class="feld">
                     <label for="anrede">Anrede</label>
-                    <select th:field="*{anrede}" aria-describedby="anrede-hinweis">
+                    <select th:field="*{anrede}" autocomplete="honorific-prefix" aria-describedby="anrede-hinweis">
                         <option value="">– keine Angabe –</option>
                         <option th:each="a : ${anreden}" th:value="${a}" th:text="${a.bezeichnung}">Frau</option>
                     </select>
@@ -77,25 +77,25 @@
                 <div class="feld" th:classappend="${#fields.hasErrors('vorname')} ? 'feld--fehler'">
                     <label for="vorname">Vorname</label>
                     <input type="text" th:field="*{vorname}" maxlength="50" autocomplete="given-name"
-                           aria-describedby="vorname-fehler" th:aria-invalid="${#fields.hasErrors('vorname')} ? 'true'">
+                           th:aria-describedby="${#fields.hasErrors('vorname')} ? 'vorname-fehler'" th:aria-invalid="${#fields.hasErrors('vorname')} ? 'true'">
                     <p class="feld-fehler" id="vorname-fehler" th:if="${#fields.hasErrors('vorname')}" th:errors="*{vorname}"></p>
                 </div>
                 <div class="feld" th:classappend="${#fields.hasErrors('nachname')} ? 'feld--fehler'">
                     <label for="nachname">Nachname<span class="pflicht" aria-hidden="true">*</span></label>
                     <input type="text" th:field="*{nachname}" required maxlength="50" autocomplete="family-name"
-                           aria-describedby="nachname-fehler" th:aria-invalid="${#fields.hasErrors('nachname')} ? 'true'">
+                           th:aria-describedby="${#fields.hasErrors('nachname')} ? 'nachname-fehler'" th:aria-invalid="${#fields.hasErrors('nachname')} ? 'true'">
                     <p class="feld-fehler" id="nachname-fehler" th:if="${#fields.hasErrors('nachname')}" th:errors="*{nachname}"></p>
                 </div>
                 <div class="feld" th:classappend="${#fields.hasErrors('ustId')} ? 'feld--fehler'">
                     <label for="ustId">USt-IdNr.</label>
-                    <input type="text" th:field="*{ustId}" maxlength="20" placeholder="z. B. DE123456789"
-                           aria-describedby="ustId-fehler" th:aria-invalid="${#fields.hasErrors('ustId')} ? 'true'">
+                    <input type="text" th:field="*{ustId}" maxlength="20" placeholder="z. B. DE123456789" autocomplete="off"
+                           th:aria-describedby="${#fields.hasErrors('ustId')} ? 'ustId-fehler'" th:aria-invalid="${#fields.hasErrors('ustId')} ? 'true'">
                     <p class="feld-fehler" id="ustId-fehler" th:if="${#fields.hasErrors('ustId')}" th:errors="*{ustId}"></p>
                 </div>
                 <div class="feld" th:classappend="${#fields.hasErrors('kundeSeit')} ? 'feld--fehler'">
                     <label for="kundeSeit">Kunde seit</label>
                     <input type="date" th:field="*{kundeSeit}"
-                           aria-describedby="kundeSeit-fehler" th:aria-invalid="${#fields.hasErrors('kundeSeit')} ? 'true'">
+                           th:aria-describedby="${#fields.hasErrors('kundeSeit')} ? 'kundeSeit-fehler'" th:aria-invalid="${#fields.hasErrors('kundeSeit')} ? 'true'">
                     <p class="feld-fehler" id="kundeSeit-fehler" th:if="${#fields.hasErrors('kundeSeit')}" th:errors="*{kundeSeit}"></p>
                 </div>
             </div>
@@ -107,14 +107,14 @@
                 <div class="feld" th:classappend="${#fields.hasErrors('email')} ? 'feld--fehler'">
                     <label for="email">E-Mail</label>
                     <input type="email" th:field="*{email}" maxlength="100" autocomplete="email"
-                           aria-describedby="email-hinweis email-fehler" th:aria-invalid="${#fields.hasErrors('email')} ? 'true'">
+                           th:aria-describedby="${#fields.hasErrors('email')} ? 'email-hinweis email-fehler' : 'email-hinweis'" th:aria-invalid="${#fields.hasErrors('email')} ? 'true'">
                     <p class="feld-hinweis" id="email-hinweis">E-Mail oder Telefon muss angegeben sein.</p>
                     <p class="feld-fehler" id="email-fehler" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></p>
                 </div>
                 <div class="feld" th:classappend="${#fields.hasErrors('telefon')} ? 'feld--fehler'">
                     <label for="telefon">Telefon</label>
                     <input type="tel" th:field="*{telefon}" maxlength="30" autocomplete="tel"
-                           aria-describedby="telefon-fehler" th:aria-invalid="${#fields.hasErrors('telefon')} ? 'true'">
+                           th:aria-describedby="${#fields.hasErrors('telefon')} ? 'telefon-fehler'" th:aria-invalid="${#fields.hasErrors('telefon')} ? 'true'">
                     <p class="feld-fehler" id="telefon-fehler" th:if="${#fields.hasErrors('telefon')}" th:errors="*{telefon}"></p>
                 </div>
             </div>
@@ -126,19 +126,19 @@
                 <div class="feld breit" th:classappend="${#fields.hasErrors('strasse')} ? 'feld--fehler'">
                     <label for="strasse">Straße und Hausnummer<span class="pflicht" aria-hidden="true">*</span></label>
                     <input type="text" th:field="*{strasse}" required maxlength="100" autocomplete="street-address"
-                           aria-describedby="strasse-fehler" th:aria-invalid="${#fields.hasErrors('strasse')} ? 'true'">
+                           th:aria-describedby="${#fields.hasErrors('strasse')} ? 'strasse-fehler'" th:aria-invalid="${#fields.hasErrors('strasse')} ? 'true'">
                     <p class="feld-fehler" id="strasse-fehler" th:if="${#fields.hasErrors('strasse')}" th:errors="*{strasse}"></p>
                 </div>
                 <div class="feld" th:classappend="${#fields.hasErrors('plz')} ? 'feld--fehler'">
                     <label for="plz">PLZ<span class="pflicht" aria-hidden="true">*</span></label>
                     <input type="text" th:field="*{plz}" required maxlength="5" inputmode="numeric" autocomplete="postal-code"
-                           aria-describedby="plz-fehler" th:aria-invalid="${#fields.hasErrors('plz')} ? 'true'">
+                           th:aria-describedby="${#fields.hasErrors('plz')} ? 'plz-fehler'" th:aria-invalid="${#fields.hasErrors('plz')} ? 'true'">
                     <p class="feld-fehler" id="plz-fehler" th:if="${#fields.hasErrors('plz')}" th:errors="*{plz}"></p>
                 </div>
                 <div class="feld" th:classappend="${#fields.hasErrors('ort')} ? 'feld--fehler'">
                     <label for="ort">Ort<span class="pflicht" aria-hidden="true">*</span></label>
                     <input type="text" th:field="*{ort}" required maxlength="100" autocomplete="address-level2"
-                           aria-describedby="ort-fehler" th:aria-invalid="${#fields.hasErrors('ort')} ? 'true'">
+                           th:aria-describedby="${#fields.hasErrors('ort')} ? 'ort-fehler'" th:aria-invalid="${#fields.hasErrors('ort')} ? 'true'">
                     <p class="feld-fehler" id="ort-fehler" th:if="${#fields.hasErrors('ort')}" th:errors="*{ort}"></p>
                 </div>
             </div>
@@ -149,7 +149,7 @@
             <div class="feld" th:classappend="${#fields.hasErrors('bemerkung')} ? 'feld--fehler'">
                 <label for="bemerkung">Bemerkung</label>
                 <textarea th:field="*{bemerkung}" rows="3" maxlength="500"
-                          aria-describedby="bemerkung-hinweis bemerkung-fehler"
+                          th:aria-describedby="${#fields.hasErrors('bemerkung')} ? 'bemerkung-hinweis bemerkung-fehler' : 'bemerkung-hinweis'"
                           th:aria-invalid="${#fields.hasErrors('bemerkung')} ? 'true'"></textarea>
                 <p class="feld-hinweis" id="bemerkung-hinweis">z. B. weitere Telefonnummern oder Hinweise aus dem Altsystem, höchstens 500 Zeichen.</p>
                 <p class="feld-fehler" id="bemerkung-fehler" th:if="${#fields.hasErrors('bemerkung')}" th:errors="*{bemerkung}"></p>

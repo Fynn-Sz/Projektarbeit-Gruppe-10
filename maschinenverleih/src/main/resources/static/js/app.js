@@ -1,14 +1,70 @@
 // Kleine Helfer fuer die Oberflaeche. Alle Seiten funktionieren auch ohne JavaScript.
 document.addEventListener("DOMContentLoaded", () => {
 
-    // Mobiles Menue auf- und zuklappen
+    // Mobiles Menue auf- und zuklappen; Esc schliesst es wieder (Fokus zurueck auf den Schalter)
     const schalter = document.querySelector(".nav-schalter");
     const navigation = document.getElementById("hauptnavigation");
     if (schalter && navigation) {
+        const menueSchliessen = (fokusZurueck) => {
+            navigation.classList.remove("offen");
+            schalter.setAttribute("aria-expanded", "false");
+            if (fokusZurueck) {
+                schalter.focus();
+            }
+        };
         schalter.addEventListener("click", () => {
             const offen = navigation.classList.toggle("offen");
             schalter.setAttribute("aria-expanded", String(offen));
         });
+        document.addEventListener("keydown", (ereignis) => {
+            if (ereignis.key === "Escape" && navigation.classList.contains("offen")) {
+                menueSchliessen(true);
+            }
+        });
+        // Verlaesst der Tastaturfokus das offene Menue, klappt es zu
+        navigation.addEventListener("focusout", (ereignis) => {
+            const ziel = ereignis.relatedTarget;
+            if (navigation.classList.contains("offen") && ziel && !navigation.contains(ziel) && ziel !== schalter) {
+                menueSchliessen(false);
+            }
+        });
+    }
+
+    // Hell-/Dunkelmodus. Ohne gespeicherte Wahl folgt die Seite der Systemeinstellung (reines CSS).
+    // Die gespeicherte Wahl setzt schon das kleine Skript im <head>, damit nichts aufblitzt.
+    const themeSchalter = document.getElementById("theme-schalter");
+    if (themeSchalter) {
+        const wurzel = document.documentElement;
+        const systemHell = window.matchMedia("(prefers-color-scheme: light)");
+        const istHell = () => (wurzel.dataset.theme ? wurzel.dataset.theme === "hell" : systemHell.matches);
+        const aktualisieren = () => {
+            themeSchalter.setAttribute("aria-pressed", String(istHell()));
+            if (wurzel.dataset.theme) {
+                // Browserleiste (mobil) an die manuelle Wahl anpassen
+                const farbe = getComputedStyle(wurzel).getPropertyValue("--bg").trim();
+                document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => meta.setAttribute("content", farbe));
+            }
+        };
+        themeSchalter.hidden = false;
+        aktualisieren();
+        themeSchalter.addEventListener("click", () => {
+            const neu = istHell() ? "dunkel" : "hell";
+            wurzel.dataset.theme = neu;
+            try {
+                localStorage.setItem("theme", neu);
+            } catch (fehler) {
+                // z. B. Speicher gesperrt: gilt dann nur fuer diese Seite
+            }
+            aktualisieren();
+        });
+        systemHell.addEventListener("change", aktualisieren);
+    }
+
+    // Nach dem Absenden mit Fehlern: Fehlerliste fokussieren, damit Screenreader sie sofort vorlesen.
+    // data-fokus: z. B. die Ergebnis-Ueberschrift nach einem Import.
+    const fokusZiel = document.querySelector("[data-fehlerliste], [data-fokus]");
+    if (fokusZiel) {
+        fokusZiel.focus();
     }
 
     // Sicherheitsabfrage: <form data-rueckfrage="Text" data-rueckfrage-titel="..." data-rueckfrage-knopf="...">
@@ -19,6 +75,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 return;
             }
             ereignis.preventDefault();
+            const ausloeser = ereignis.submitter || formular.querySelector("[type='submit']");
             if (!dialog || typeof dialog.showModal !== "function") {
                 if (window.confirm(formular.dataset.rueckfrage)) {
                     formular.dataset.bestaetigt = "ja";
@@ -35,6 +92,9 @@ document.addEventListener("DOMContentLoaded", () => {
                 if (dialog.returnValue === "ok") {
                     formular.dataset.bestaetigt = "ja";
                     formular.submit();
+                } else if (ausloeser) {
+                    // Abgebrochen (auch mit Esc): Fokus zurueck auf den ausloesenden Knopf
+                    ausloeser.focus();
                 }
             }, { once: true });
         });

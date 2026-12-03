@@ -2,7 +2,7 @@
 <html lang="de" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{fragments/layout :: layout(~{::title}, ~{::#seite})}">
 <head>
-    <title>Maschinen suchen – Maschinenverleih</title>
+    <title th:text="(${fehler} ? 'Fehler: ' : '') + 'Maschinen suchen – Maschinenverleih'">Maschinen suchen – Maschinenverleih</title>
 </head>
 <body>
 <div id="seite">
@@ -61,7 +61,7 @@
         <div><strong>Suche nicht möglich</strong><p th:text="${fehler}">Fehler</p></div>
     </div>
 
-    <section th:if="${treffer != null}" aria-labelledby="treffer-titel" aria-live="polite">
+    <section th:if="${treffer != null}" aria-labelledby="treffer-titel">
         <div class="treffer-kopf">
             <h2 id="treffer-titel"
                 th:text="${#lists.size(treffer) == 1} ? '1 freie Maschine' : ${#lists.size(treffer)} + ' freie Maschinen'">3 freie Maschinen</h2>
@@ -116,7 +116,7 @@
 
     <div th:if="${treffer == null and fehler == null}" class="leer abstand-oben">
         <span class="leer-icon"><svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#kalender"/></svg></span>
-        <h3>Wann brauchen Sie die Maschine?</h3>
+        <h2>Wann brauchen Sie die Maschine?</h2>
         <p>Geben Sie oben den gewünschten Zeitraum ein, um die verfügbaren Maschinen zu sehen.</p>
     </div>
 </div>
