@@ -48,11 +48,11 @@
 
     <div th:if="${#lists.isEmpty(maschinen)}" class="leer">
         <span class="leer-icon"><svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#maschine"/></svg></span>
-        <h3>Keine Maschinen gefunden</h3>
+        <h2>Keine Maschinen gefunden</h2>
         <p>Legen Sie eine Maschine an oder übernehmen Sie Ihren Bestand per Excel-Import.</p>
     </div>
 
-    <div class="tabelle-rahmen" th:unless="${#lists.isEmpty(maschinen)}">
+    <div class="tabelle-rahmen" th:unless="${#lists.isEmpty(maschinen)}" tabindex="0" role="region" aria-label="Maschinenliste">
         <table class="tabelle">
             <caption th:text="${#lists.size(maschinen)} + ' Maschine(n)'">3 Maschinen</caption>
             <thead>

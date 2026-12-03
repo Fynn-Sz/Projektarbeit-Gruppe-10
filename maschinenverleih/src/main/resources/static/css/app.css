@@ -1,7 +1,12 @@
 /* =========================================================================
    Maschinenverleih – Design
-   Farben: Schwarz, Dunkelbraun/Kaffee, Überschriften mit Orange-Verlauf.
-   Kontraste nach WCAG AA (Grundlage für ISO 9241-171 Barrierefreiheit).
+   Dunkles Espresso-/Mokka-Design mit Orange-Akzent (Standard) und ein warmer
+   heller Modus (folgt der Systemeinstellung, per Schalter umschaltbar).
+   Barrierefreiheit nach WCAG 2.2 AA (EN 301 549 / BITV 2.0, ISO 9241-171):
+   - Text mindestens 4,5 : 1, Fließ- und Nebentext Ziel AAA (>= 7 : 1)
+   - Rahmen von Bedienelementen und Fokusrahmen mindestens 3 : 1 (WCAG 1.4.11)
+   Alle Werte sind mit der WCAG-Formel gegen alle Flächen nachgerechnet
+   (Tabelle in der Backend-Dokumentation, Abschnitt 12).
    ========================================================================= */
 
 :root {
@@ -14,38 +19,196 @@
     --flaeche-2: #221811;
     --flaeche-3: #2c1f16;
     --eingabe: #100b08;
+    --eingabe-fokus: #140e0a;
+    --eingabe-fehler: #1a0d0b;
 
-    /* Linien */
-    --linie: rgba(255, 160, 90, 0.13);
-    --linie-stark: rgba(255, 160, 90, 0.28);
+    /* Dekorative Linien (keine 3:1-Pflicht, nur Optik) */
+    --linie: rgba(255, 160, 90, 0.2);
+    --linie-stark: rgba(255, 160, 90, 0.36);
 
-    /* Text */
-    --text: #f4e9dc;
-    --text-2: #c8b4a0;
-    --text-3: #9c8775;
+    /* Text – auf allen Flächen AAA (>= 7 : 1) */
+    --text: #f4e9dc;          /* 13,3–16,7 : 1 */
+    --text-2: #d8c6b3;        /*  9,6–12,0 : 1 */
+    --text-3: #bba893;        /*  7,0–8,7 : 1 (vorher #9c8775 mit 4,7 : 1) */
+    --label: #f2c9a0;         /* 10,4–13,0 : 1 */
+    --placeholder: #a99582;   /*  5,6–6,9 : 1 */
 
-    /* Orange-Töne und Verlauf */
-    --orange: #ff8a3d;
-    --orange-hell: #ffb86b;
-    --orange-dunkel: #e2591a;
+    /* Akzent: Überschriften, Zahlen und Links in einer soliden Farbe (kein Verlaufstext) */
+    --akzent-text: #ffa463;   /*  8,2–10,2 : 1 */
+    --orange: #ff8a3d;        /*  6,8–8,5 : 1 */
+    --orange-hell: #ffb86b;   /*  9,4–11,7 : 1 – Links, h3, Tabellenköpfe */
+    --link-hover: #ffd29e;
     --verlauf: linear-gradient(100deg, #ff5e1a 0%, #ff8a3d 40%, #ffc777 100%);
     --verlauf-weich: linear-gradient(135deg, rgba(255, 110, 40, 0.18), rgba(255, 190, 110, 0.06));
 
-    /* Zustände */
+    /* Primär-Schaltfläche (Verlauf bleibt als Deko, Text dunkel: 6,2–12,4 : 1) */
+    --btn-primaer-bg: var(--verlauf);
+    --btn-primaer-text: #1c0d04;
+    --btn-primaer-hover: brightness(1.07);
+
+    /* Rahmen von Bedienelementen (WCAG 1.4.11, >= 3 : 1) und Fokus */
+    --rahmen-eingabe: #94765e;        /* 3,8–4,8 : 1 – Eingabefelder, Auswahllisten, Upload */
+    --rahmen-eingabe-hover: #b08f74;
+    --rahmen-bedien: #8a6c55;         /* 3,3–4,1 : 1 – Icon-Buttons, Zweit-Buttons, Chips */
+    --fokus: #ffb86b;                 /* 9,4–11,7 : 1 */
+
+    /* Zustände (Text auf getönter Plakette jeweils >= 5,9 : 1) */
     --gruen: #8fd19e;
     --gruen-bg: rgba(110, 200, 130, 0.12);
     --gelb: #f3c969;
     --gelb-bg: rgba(243, 201, 105, 0.12);
-    --rot: #ff8577;
+    --rot: #ff9a8f;                   /* 7,8–9,8 : 1 (vorher #ff8577) */
+    --rot-hover: #ffc0b8;
     --rot-bg: rgba(255, 110, 95, 0.12);
     --grau: #b5a596;
     --grau-bg: rgba(181, 165, 150, 0.12);
+    --fehler-badge-text: #1a0806;
+    --wert-alt: #d99a8f;
+
+    /* Flächen (fast deckend, damit der Kontrast nicht vom dahinter scrollenden Inhalt abhängt) */
+    --kopf-bg: rgba(12, 8, 6, 0.96);
+    --nav-mobil-bg: #0e0907;
+    --fuss-bg: rgba(10, 7, 5, 0.85);
+    --karte-bg: linear-gradient(180deg, var(--flaeche-2), var(--flaeche));
+    --karte-glas-bg: linear-gradient(180deg, rgba(40, 27, 19, 0.97), rgba(24, 16, 11, 0.97));
+    --karte-rand: var(--linie);
+    --hintergrund-deko:
+        radial-gradient(1100px 520px at 8% -8%, rgba(255, 110, 40, 0.13), transparent 62%),
+        radial-gradient(900px 600px at 105% 0%, rgba(120, 70, 35, 0.22), transparent 60%),
+        radial-gradient(800px 700px at 50% 120%, rgba(90, 50, 25, 0.25), transparent 65%);
+
+    /* Bilder, die je nach Modus anders gefärbt werden müssen */
+    --select-pfeil: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffb86b' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    /* Kalender-Symbol im Datumsfeld: erst schwarz, dann auf ca. #ffad6a einfärben (10,7 : 1 statt 2,75 : 1) */
+    --kalender-filter: brightness(0) saturate(100%) invert(80%) sepia(31%) saturate(1095%) hue-rotate(318deg) brightness(102%) contrast(101%);
 
     --radius: 18px;
     --radius-klein: 11px;
     --schatten: 0 24px 48px -28px rgba(0, 0, 0, 0.9), 0 2px 0 rgba(255, 255, 255, 0.02) inset;
+    --schatten-dialog: 0 30px 80px -20px rgba(0, 0, 0, 0.95);
     --schrift: "Inter", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
     --breite: 1200px;
+}
+
+/* -------------------------------------------------------------------------
+   Heller Modus: warme Palette (Creme / Papierweiß + tiefes Rost-Orange).
+   Gilt, wenn der Nutzer ihn per Schalter wählt (data-theme="hell") ODER –
+   ohne gespeicherte Wahl – das System hell eingestellt ist (auch ohne JavaScript).
+   WICHTIG: Die beiden Blöcke müssen identisch bleiben.
+   Kontraste gegen #faf6f1 / #f4ece3 / #ffffff / #fdf9f5 / #f3e9df nachgerechnet.
+   ------------------------------------------------------------------------- */
+:root[data-theme="hell"] {
+    color-scheme: light;
+    --bg: #faf6f1;
+    --bg-2: #f4ece3;
+    --flaeche: #ffffff;
+    --flaeche-2: #fdf9f5;
+    --flaeche-3: #f3e9df;
+    --eingabe: #ffffff;
+    --eingabe-fokus: #ffffff;
+    --eingabe-fehler: #fff5f5;
+    --linie: rgba(92, 52, 24, 0.16);
+    --linie-stark: rgba(92, 52, 24, 0.32);
+    --text: #1f140d;          /* 15,1–18,0 : 1 */
+    --text-2: #4a3a2e;        /*  9,1–10,9 : 1 */
+    --text-3: #5a4739;        /*  7,3–8,8 : 1 */
+    --label: #5c3418;         /*  9,0–10,7 : 1 */
+    --placeholder: #6e5949;   /*  5,5–6,6 : 1 */
+    --akzent-text: #8f3709;   /*  6,4–7,7 : 1 */
+    --orange: #8f3709;
+    --orange-hell: #8f3709;   /* auch auf orange getönten Flächen >= 5,9 : 1 */
+    --link-hover: #752c06;    /*  8,3–9,9 : 1 */
+    --verlauf: linear-gradient(100deg, #b8430b 0%, #9c3608 100%);
+    --verlauf-weich: linear-gradient(135deg, rgba(184, 67, 11, 0.08), rgba(184, 67, 11, 0.02));
+    --btn-primaer-bg: var(--verlauf);
+    --btn-primaer-text: #ffffff;      /* 5,5–7,1 : 1 auf dem Verlauf */
+    --btn-primaer-hover: brightness(0.92);
+    --rahmen-eingabe: #7d6350;        /* 4,7–5,6 : 1 */
+    --rahmen-eingabe-hover: #5a4739;
+    --rahmen-bedien: #7d6350;
+    --fokus: #8f3709;                 /* 6,4–7,7 : 1 */
+    --gruen: #14592e;                 /* 7,0 : 1, auf getönter Plakette >= 5,9 : 1 */
+    --gruen-bg: rgba(22, 101, 52, 0.12);
+    --gelb: #6b4c00;                  /* >= 5,8 : 1 */
+    --gelb-bg: rgba(180, 130, 0, 0.14);
+    --rot: #981b17;                   /* >= 5,9 : 1 */
+    --rot-hover: #7d1411;
+    --rot-bg: rgba(180, 35, 30, 0.11);
+    --grau: #574a40;                  /* >= 6,0 : 1 */
+    --grau-bg: rgba(110, 95, 85, 0.13);
+    --fehler-badge-text: #ffffff;
+    --wert-alt: #9b2c22;              /*  6,3–7,6 : 1 */
+    --kopf-bg: rgba(250, 246, 241, 0.96);
+    --nav-mobil-bg: #faf6f1;
+    --fuss-bg: #f3e9df;
+    --karte-bg: var(--flaeche);
+    --karte-glas-bg: var(--flaeche);
+    --karte-rand: var(--linie-stark);
+    --hintergrund-deko:
+        radial-gradient(1100px 520px at 8% -8%, rgba(255, 150, 80, 0.12), transparent 62%),
+        radial-gradient(900px 600px at 105% 0%, rgba(214, 170, 130, 0.14), transparent 60%);
+    --select-pfeil: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235c3418' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    --kalender-filter: none;
+    --schatten: 0 12px 28px -18px rgba(31, 20, 13, 0.25), 0 1px 2px rgba(31, 20, 13, 0.06);
+    --schatten-dialog: 0 30px 70px -20px rgba(31, 20, 13, 0.45);
+}
+
+@media (prefers-color-scheme: light) {
+    :root:not([data-theme="dunkel"]) {
+        color-scheme: light;
+        --bg: #faf6f1;
+        --bg-2: #f4ece3;
+        --flaeche: #ffffff;
+        --flaeche-2: #fdf9f5;
+        --flaeche-3: #f3e9df;
+        --eingabe: #ffffff;
+        --eingabe-fokus: #ffffff;
+        --eingabe-fehler: #fff5f5;
+        --linie: rgba(92, 52, 24, 0.16);
+        --linie-stark: rgba(92, 52, 24, 0.32);
+        --text: #1f140d;
+        --text-2: #4a3a2e;
+        --text-3: #5a4739;
+        --label: #5c3418;
+        --placeholder: #6e5949;
+        --akzent-text: #8f3709;
+        --orange: #8f3709;
+        --orange-hell: #8f3709;
+        --link-hover: #752c06;
+        --verlauf: linear-gradient(100deg, #b8430b 0%, #9c3608 100%);
+        --verlauf-weich: linear-gradient(135deg, rgba(184, 67, 11, 0.08), rgba(184, 67, 11, 0.02));
+        --btn-primaer-bg: var(--verlauf);
+        --btn-primaer-text: #ffffff;
+        --btn-primaer-hover: brightness(0.92);
+        --rahmen-eingabe: #7d6350;
+        --rahmen-eingabe-hover: #5a4739;
+        --rahmen-bedien: #7d6350;
+        --fokus: #8f3709;
+        --gruen: #14592e;
+        --gruen-bg: rgba(22, 101, 52, 0.12);
+        --gelb: #6b4c00;
+        --gelb-bg: rgba(180, 130, 0, 0.14);
+        --rot: #981b17;
+        --rot-hover: #7d1411;
+        --rot-bg: rgba(180, 35, 30, 0.11);
+        --grau: #574a40;
+        --grau-bg: rgba(110, 95, 85, 0.13);
+        --fehler-badge-text: #ffffff;
+        --wert-alt: #9b2c22;
+        --kopf-bg: rgba(250, 246, 241, 0.96);
+        --nav-mobil-bg: #faf6f1;
+        --fuss-bg: #f3e9df;
+        --karte-bg: var(--flaeche);
+        --karte-glas-bg: var(--flaeche);
+        --karte-rand: var(--linie-stark);
+        --hintergrund-deko:
+            radial-gradient(1100px 520px at 8% -8%, rgba(255, 150, 80, 0.12), transparent 62%),
+            radial-gradient(900px 600px at 105% 0%, rgba(214, 170, 130, 0.14), transparent 60%);
+        --select-pfeil: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235c3418' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+        --kalender-filter: none;
+        --schatten: 0 12px 28px -18px rgba(31, 20, 13, 0.25), 0 1px 2px rgba(31, 20, 13, 0.06);
+        --schatten-dialog: 0 30px 70px -20px rgba(31, 20, 13, 0.45);
+    }
 }
 
 *,
@@ -54,9 +217,21 @@
     box-sizing: border-box;
 }
 
+/* Das hidden-Attribut gewinnt immer (z. B. beim Theme-Schalter ohne JavaScript) */
+[hidden] {
+    display: none !important;
+}
+
 html {
     -webkit-text-size-adjust: 100%;
     scroll-behavior: smooth;
+    /* WCAG 2.4.11: Sprungziele und fokussierte Elemente nicht unter der Sticky-Kopfzeile verstecken */
+    scroll-padding-top: 5.5rem;
+}
+
+:target,
+:focus {
+    scroll-margin-top: 5.5rem;
 }
 
 body {
@@ -68,11 +243,7 @@ body {
     font-size: 1rem;
     line-height: 1.6;
     color: var(--text);
-    background:
-        radial-gradient(1100px 520px at 8% -8%, rgba(255, 110, 40, 0.13), transparent 62%),
-        radial-gradient(900px 600px at 105% 0%, rgba(120, 70, 35, 0.22), transparent 60%),
-        radial-gradient(800px 700px at 50% 120%, rgba(90, 50, 25, 0.25), transparent 65%),
-        var(--bg);
+    background: var(--hintergrund-deko), var(--bg);
     background-attachment: fixed;
 }
 
@@ -93,12 +264,12 @@ a {
 }
 
 a:hover {
-    color: #ffd29e;
+    color: var(--link-hover);
 }
 
-/* Sichtbarer Tastaturfokus auf allen Elementen (ISO 9241: Steuerbarkeit) */
+/* Sichtbarer Tastaturfokus auf allen Elementen (ISO 9241: Steuerbarkeit, WCAG 2.4.7) */
 :focus-visible {
-    outline: 3px solid var(--orange-hell);
+    outline: 3px solid var(--fokus);
     outline-offset: 3px;
     border-radius: 6px;
 }
@@ -111,7 +282,7 @@ a:hover {
     padding: 0.7rem 1rem;
     border-radius: var(--radius-klein);
     background: var(--orange);
-    color: #1a0d05;
+    color: var(--btn-primaer-text);
     font-weight: 700;
     text-decoration: none;
     transition: top 0.2s;
@@ -165,24 +336,22 @@ h3 {
     font-weight: 700;
 }
 
-.verlauf-text,
+/* Überschriften in solider Akzentfarbe statt Verlaufstext: Der Kontrast ist messbar
+   (Lighthouse/axe) und bleibt im Windows-Kontrastmodus erhalten. */
 h1,
 h2 {
-    background: var(--verlauf);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    /* Fallback, falls background-clip nicht unterstützt wird */
-    -webkit-text-fill-color: transparent;
+    color: var(--akzent-text);
 }
 
-@supports not ((background-clip: text) or (-webkit-background-clip: text)) {
-    .verlauf-text,
-    h1,
-    h2 {
-        color: var(--orange);
-        -webkit-text-fill-color: currentColor;
-    }
+/* Der Orange-Verlauf bleibt als Deko: kurzer Balken unter der Seitenüberschrift */
+.seitenkopf h1::after {
+    content: "";
+    display: block;
+    width: 3.5rem;
+    height: 3px;
+    margin-top: 0.65rem;
+    border-radius: 3px;
+    background: var(--verlauf);
 }
 
 h3 {
@@ -207,9 +376,9 @@ p {
     align-items: center;
     gap: 0.5rem;
     margin-bottom: 0.75rem;
-    font-size: 0.78rem;
+    font-size: 0.875rem;
     font-weight: 700;
-    letter-spacing: 0.14em;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--orange-hell);
 }
@@ -233,7 +402,7 @@ p {
     position: sticky;
     top: 0;
     z-index: 50;
-    background: rgba(12, 8, 6, 0.78);
+    background: var(--kopf-bg);
     backdrop-filter: blur(14px) saturate(140%);
     -webkit-backdrop-filter: blur(14px) saturate(140%);
     border-bottom: 1px solid var(--linie);
@@ -270,7 +439,7 @@ p {
     border-radius: 12px;
     background: var(--verlauf);
     box-shadow: 0 8px 22px -10px rgba(255, 120, 40, 0.8);
-    color: #1d0e05;
+    color: var(--btn-primaer-text);
 }
 
 .marke-logo svg {
@@ -280,11 +449,7 @@ p {
 
 .marke span em {
     font-style: normal;
-    background: var(--verlauf);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    -webkit-text-fill-color: transparent;
+    color: var(--akzent-text);
 }
 
 .navigation {
@@ -317,10 +482,13 @@ p {
     background: rgba(255, 150, 70, 0.08);
 }
 
+/* Aktuelle Seite: nicht nur über die Farbe erkennbar (WCAG 1.4.1) – Rahmen >= 3 : 1 (1.4.11),
+   zusätzlich ein Balken unten und fettere Schrift */
 .navigation a[aria-current="page"] {
     color: var(--orange-hell);
+    font-weight: 700;
     background: rgba(255, 140, 60, 0.12);
-    box-shadow: inset 0 0 0 1px var(--linie-stark);
+    box-shadow: inset 0 0 0 1px var(--orange), inset 0 -3px 0 var(--orange);
 }
 
 .navigation a {
@@ -337,7 +505,7 @@ p {
     display: none;
     margin-left: auto;
     padding: 0.5rem;
-    border: 1px solid var(--linie-stark);
+    border: 1px solid var(--rahmen-bedien);
     border-radius: 10px;
     background: transparent;
     color: var(--text);
@@ -349,7 +517,65 @@ p {
     height: 1.4rem;
 }
 
-@media (max-width: 1120px) {
+/* Umschalter Hell/Dunkel: Sonne im Dunkelmodus (wechselt zu hell), Mond im Hellmodus */
+.icon-btn.theme-schalter {
+    flex-shrink: 0;
+    width: 2.6rem;
+    height: 2.6rem;
+    margin-left: -0.75rem; /* näher an die Navigation (Abstand der Kopfzeile ist 1,5rem) */
+    color: var(--text);
+}
+
+.theme-schalter svg {
+    width: 1.3rem;
+    height: 1.3rem;
+}
+
+.theme-schalter .icon-mond {
+    display: none;
+}
+
+:root[data-theme="hell"] .theme-schalter .icon-sonne {
+    display: none;
+}
+
+:root[data-theme="hell"] .theme-schalter .icon-mond {
+    display: block;
+}
+
+/* Sehr schmale Bildschirme (320 px, 400 % Zoom): Kopfzeile ohne waagerechtes Scrollen (WCAG 1.4.10) */
+@media (max-width: 400px) {
+    .kopf-innen {
+        gap: 0.5rem;
+    }
+
+    .marke {
+        gap: 0.5rem;
+        font-size: 1rem;
+    }
+
+    .marke-logo {
+        width: 2.1rem;
+        height: 2.1rem;
+    }
+
+    .icon-btn.theme-schalter {
+        margin-left: 0;
+    }
+}
+
+@media (prefers-color-scheme: light) {
+    :root:not([data-theme="dunkel"]) .theme-schalter .icon-sonne {
+        display: none;
+    }
+
+    :root:not([data-theme="dunkel"]) .theme-schalter .icon-mond {
+        display: block;
+    }
+}
+
+/* Ab hier passt die Navigation samt Theme-Schalter nicht mehr in eine Zeile */
+@media (max-width: 1200px) {
     .nav-schalter {
         display: inline-flex;
     }
@@ -359,7 +585,7 @@ p {
         inset: 100% 0 auto 0;
         display: none;
         padding: 0.75rem clamp(1rem, 4vw, 2rem) 1rem;
-        background: rgba(14, 9, 7, 0.97);
+        background: var(--nav-mobil-bg);
         border-bottom: 1px solid var(--linie);
     }
 
@@ -423,6 +649,7 @@ main {
 
 .brotkrumen li + li::before {
     content: "/";
+    content: "/" / ""; /* Trennzeichen nur optisch */
     margin-right: 0.4rem;
     color: var(--text-3);
 }
@@ -441,14 +668,14 @@ main {
 .karte {
     position: relative;
     padding: clamp(1.25rem, 2.5vw, 1.75rem);
-    border: 1px solid var(--linie);
+    border: 1px solid var(--karte-rand);
     border-radius: var(--radius);
-    background: linear-gradient(180deg, var(--flaeche-2), var(--flaeche));
+    background: var(--karte-bg);
     box-shadow: var(--schatten);
 }
 
 .karte--glas {
-    background: linear-gradient(180deg, rgba(40, 27, 19, 0.82), rgba(24, 16, 11, 0.86));
+    background: var(--karte-glas-bg);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
     border-color: var(--linie-stark);
@@ -573,11 +800,7 @@ main {
     font-weight: 800;
     line-height: 1.1;
     letter-spacing: -0.03em;
-    background: var(--verlauf);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    -webkit-text-fill-color: transparent;
+    color: var(--akzent-text);
     font-variant-numeric: tabular-nums;
 }
 
@@ -665,8 +888,10 @@ main {
     font-weight: 650;
     font-size: 0.97rem;
     line-height: 1.2;
+    text-align: center;
     text-decoration: none;
-    white-space: nowrap;
+    /* WCAG 1.4.10: lange Beschriftungen dürfen bei 320 px / 400 % Zoom umbrechen */
+    white-space: normal;
     cursor: pointer;
     transition: transform 0.15s, box-shadow 0.15s, background-color 0.15s, border-color 0.15s, filter 0.15s;
 }
@@ -682,38 +907,39 @@ main {
 }
 
 .btn-primaer {
-    background: var(--verlauf);
-    color: #1c0d04;
+    background: var(--btn-primaer-bg);
+    color: var(--btn-primaer-text);
     box-shadow: 0 10px 26px -12px rgba(255, 110, 30, 0.85);
 }
 
 .btn-primaer:hover {
-    color: #1c0d04;
-    filter: brightness(1.07);
+    color: var(--btn-primaer-text);
+    filter: var(--btn-primaer-hover);
     box-shadow: 0 14px 30px -12px rgba(255, 120, 40, 0.95);
     transform: translateY(-1px);
 }
 
 .btn-zweit {
-    border-color: var(--linie-stark);
+    border-color: var(--rahmen-bedien);
     background: rgba(255, 150, 70, 0.05);
     color: var(--text);
 }
 
 .btn-zweit:hover {
     color: var(--text);
-    border-color: rgba(255, 170, 100, 0.5);
+    border-color: var(--rahmen-eingabe-hover);
     background: rgba(255, 150, 70, 0.11);
 }
 
 .btn-gefahr {
     border-color: rgba(255, 120, 100, 0.35);
+    border-color: color-mix(in srgb, var(--rot) 55%, transparent);
     background: transparent;
     color: var(--rot);
 }
 
 .btn-gefahr:hover {
-    color: #ffb0a6;
+    color: var(--rot-hover);
     background: var(--rot-bg);
 }
 
@@ -739,7 +965,7 @@ main {
     place-items: center;
     width: 2.25rem;
     height: 2.25rem;
-    border: 1px solid var(--linie);
+    border: 1px solid var(--rahmen-bedien);
     border-radius: 10px;
     background: transparent;
     color: var(--text-2);
@@ -755,13 +981,13 @@ main {
 
 .icon-btn:hover {
     color: var(--orange-hell);
-    border-color: var(--linie-stark);
+    border-color: var(--rahmen-eingabe-hover);
     background: rgba(255, 150, 70, 0.08);
 }
 
 .icon-btn--gefahr:hover {
     color: var(--rot);
-    border-color: rgba(255, 120, 100, 0.4);
+    border-color: var(--rot);
     background: var(--rot-bg);
 }
 
@@ -775,6 +1001,13 @@ main {
 
 .formular-raster .breit {
     grid-column: 1 / -1;
+}
+
+/* Doppelte Breite nur, wenn mindestens zwei Spalten Platz haben (sonst waagerechtes Scrollen, WCAG 1.4.10) */
+@media (min-width: 640px) {
+    .formular-raster .doppelt {
+        grid-column: span 2;
+    }
 }
 
 .feldgruppe {
@@ -792,7 +1025,7 @@ main {
     padding: 0;
     font-size: 0.82rem;
     font-weight: 700;
-    letter-spacing: 0.12em;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--orange-hell);
 }
@@ -813,7 +1046,7 @@ main {
 .feld label {
     font-size: 0.9rem;
     font-weight: 600;
-    color: #f2c9a0;
+    color: var(--label);
 }
 
 .pflicht {
@@ -827,7 +1060,8 @@ main {
     width: 100%;
     min-height: 2.85rem;
     padding: 0.65rem 0.85rem;
-    border: 1px solid rgba(255, 170, 100, 0.2);
+    /* WCAG 1.4.11: Feldrahmen mindestens 3 : 1 gegen den Hintergrund (vorher 1,5 : 1) */
+    border: 1px solid var(--rahmen-eingabe);
     border-radius: var(--radius-klein);
     background: var(--eingabe);
     color: var(--text);
@@ -838,31 +1072,41 @@ main {
 .feld select {
     appearance: none;
     padding-right: 2.5rem;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffb86b' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-image: var(--select-pfeil);
     background-repeat: no-repeat;
     background-position: right 0.8rem center;
     background-size: 1.1rem;
 }
 
-.feld input::placeholder {
-    color: #96806d;
+.feld input::placeholder,
+.feld textarea::placeholder {
+    color: var(--placeholder);
+    opacity: 1;
 }
 
 .feld input:hover,
-.feld select:hover {
-    border-color: rgba(255, 170, 100, 0.36);
+.feld select:hover,
+.feld textarea:hover {
+    border-color: var(--rahmen-eingabe-hover);
 }
 
 .feld input:focus,
-.feld select:focus {
-    outline: none;
+.feld select:focus,
+.feld textarea:focus {
     border-color: var(--orange);
-    background-color: #140e0a;
-    box-shadow: 0 0 0 3px rgba(255, 138, 61, 0.28);
+    background-color: var(--eingabe-fokus);
+}
+
+/* Fokus als Outline statt nur box-shadow: bleibt im Windows-Kontrastmodus sichtbar (WCAG 2.4.7) */
+.feld input:focus-visible,
+.feld select:focus-visible,
+.feld textarea:focus-visible {
+    outline: 3px solid var(--fokus);
+    outline-offset: 2px;
 }
 
 .feld input[type="date"]::-webkit-calendar-picker-indicator {
-    filter: invert(72%) sepia(52%) saturate(700%) hue-rotate(335deg);
+    filter: var(--kalender-filter);
     cursor: pointer;
 }
 
@@ -873,9 +1117,16 @@ main {
 }
 
 .feld--fehler input,
+.feld--fehler select,
+.feld--fehler textarea {
+    /* 2 px statt 1 px: Fehler nicht nur über die Farbe erkennbar; Innenabstand gleicht aus */
+    border: 2px solid var(--rot);
+    padding: calc(0.65rem - 1px) calc(0.85rem - 1px);
+    background-color: var(--eingabe-fehler);
+}
+
 .feld--fehler select {
-    border-color: rgba(255, 120, 100, 0.75);
-    background-color: #1a0d0b;
+    padding-right: calc(2.5rem - 1px);
 }
 
 .feld-fehler {
@@ -890,6 +1141,7 @@ main {
 
 .feld-fehler::before {
     content: "!";
+    content: "!" / ""; /* rein optisch: Screenreader lesen kein „Ausrufezeichen“ vor */
     display: inline-grid;
     place-items: center;
     flex-shrink: 0;
@@ -898,7 +1150,7 @@ main {
     margin-top: 0.15rem;
     border-radius: 50%;
     background: var(--rot);
-    color: #1a0806;
+    color: var(--fehler-badge-text);
     font-size: 0.72rem;
     font-weight: 900;
 }
@@ -967,7 +1219,7 @@ main {
     justify-content: center;
     gap: 0.55rem;
     padding: 2.5rem 1.5rem;
-    border: 2px dashed var(--linie-stark);
+    border: 2px dashed var(--rahmen-eingabe);
     border-radius: var(--radius);
     background: var(--verlauf-weich), var(--eingabe);
     text-align: center;
@@ -982,7 +1234,8 @@ main {
 
 .ablage:focus-within {
     border-color: var(--orange);
-    box-shadow: 0 0 0 3px rgba(255, 138, 61, 0.28);
+    outline: 3px solid var(--fokus);
+    outline-offset: 3px;
 }
 
 .ablage input[type="file"] {
@@ -1011,6 +1264,11 @@ main {
 
 .ablage strong {
     color: var(--orange-hell);
+}
+
+/* Auf der orange getönten Ablage reicht --text-3 nicht ganz für AAA (6,7 : 1) */
+.ablage .sehr-leise {
+    color: var(--text-2);
 }
 
 .ablage-datei {
@@ -1056,6 +1314,7 @@ main {
 
 .meldung--erfolg {
     border-color: rgba(143, 209, 158, 0.3);
+    border-color: color-mix(in srgb, var(--gruen) 35%, transparent);
     border-left-color: var(--gruen);
     background: var(--gruen-bg);
 }
@@ -1066,6 +1325,7 @@ main {
 
 .meldung--fehler {
     border-color: rgba(255, 133, 119, 0.3);
+    border-color: color-mix(in srgb, var(--rot) 35%, transparent);
     border-left-color: var(--rot);
     background: var(--rot-bg);
 }
@@ -1136,7 +1396,7 @@ main {
     align-items: center;
     gap: 0.35rem;
     padding: 0.2rem 0.6rem;
-    border: 1px solid var(--linie);
+    border: 1px solid var(--rahmen-bedien);
     border-radius: 999px;
     color: var(--text-2);
     font-size: 0.8rem;
@@ -1184,9 +1444,9 @@ main {
     top: 0;
     background: var(--flaeche-2);
     color: var(--orange-hell);
-    font-size: 0.75rem;
+    font-size: 0.8rem;
     font-weight: 700;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
     white-space: nowrap;
 }
@@ -1230,6 +1490,13 @@ main {
     color: var(--orange-hell);
 }
 
+/* Bemerkung in der Kundenliste: vollständig lesbar statt abgeschnitten (kein Tooltip nötig) */
+.zelle-bemerkung {
+    max-width: 22rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
 .zeilen-aktionen {
     display: flex;
     justify-content: flex-end;
@@ -1267,6 +1534,13 @@ main {
 .leer-icon svg {
     width: 1.6rem;
     height: 1.6rem;
+}
+
+.leer h2 {
+    margin: 0;
+    font-size: 1.15rem;
+    letter-spacing: -0.01em;
+    color: var(--orange-hell);
 }
 
 .leer p {
@@ -1339,7 +1613,7 @@ main {
 
 .eckdaten dt {
     color: var(--text-3);
-    font-size: 0.75rem;
+    font-size: 0.8rem;
     letter-spacing: 0.05em;
     text-transform: uppercase;
 }
@@ -1365,11 +1639,7 @@ main {
     font-weight: 800;
     letter-spacing: -0.02em;
     line-height: 1.1;
-    background: var(--verlauf);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    -webkit-text-fill-color: transparent;
+    color: var(--akzent-text);
     font-variant-numeric: tabular-nums;
 }
 
@@ -1423,6 +1693,7 @@ main {
 
 .schritte li.erledigt::before {
     content: "✓";
+    content: "✓" / "erledigt:"; /* Screenreader: „erledigt: Maschine suchen“ */
     background: rgba(255, 138, 61, 0.2);
     color: var(--orange-hell);
 }
@@ -1435,7 +1706,11 @@ main {
 
 .schritte li[aria-current="step"]::before {
     background: var(--verlauf);
-    color: #1c0d04;
+    color: var(--btn-primaer-text);
+}
+
+.schritte a {
+    color: inherit;
 }
 
 /* ---------- Detail-Listen ---------- */
@@ -1491,11 +1766,7 @@ main {
     font-size: 1.75rem;
     font-weight: 800;
     letter-spacing: -0.02em;
-    background: var(--verlauf);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    -webkit-text-fill-color: transparent;
+    color: var(--akzent-text);
     font-variant-numeric: tabular-nums;
 }
 
@@ -1523,7 +1794,7 @@ main {
     margin-bottom: 0.75rem;
     border-radius: 50%;
     background: var(--verlauf);
-    color: #1c0d04;
+    color: var(--btn-primaer-text);
     box-shadow: 0 0 0 10px rgba(255, 138, 61, 0.1), 0 18px 40px -14px rgba(255, 110, 30, 0.8);
     animation: auftauchen 0.5s ease-out both;
 }
@@ -1635,7 +1906,7 @@ main {
 .aenderungen thead th {
     border-top: 0;
     color: var(--text-3);
-    font-size: 0.74rem;
+    font-size: 0.8rem;
     letter-spacing: 0.08em;
     text-transform: uppercase;
 }
@@ -1647,7 +1918,7 @@ main {
 }
 
 .wert-alt {
-    color: #d99a8f;
+    color: var(--wert-alt);
     text-decoration: line-through;
     text-decoration-color: rgba(255, 133, 119, 0.5);
 }
@@ -1661,7 +1932,7 @@ main {
 
 .fuss {
     border-top: 1px solid var(--linie);
-    background: rgba(10, 7, 5, 0.6);
+    background: var(--fuss-bg);
 }
 
 .fuss-innen {
@@ -1682,6 +1953,8 @@ main {
 }
 
 .fuss a {
+    display: inline-block;
+    padding-block: 0.25rem; /* WCAG 2.5.8: Zielgröße mindestens 24 px */
     color: var(--text-2);
     text-decoration: none;
 }
@@ -1697,9 +1970,9 @@ main {
     padding: 0;
     border: 1px solid var(--linie-stark);
     border-radius: var(--radius);
-    background: linear-gradient(180deg, var(--flaeche-2), var(--flaeche));
+    background: var(--karte-bg);
     color: var(--text);
-    box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.95);
+    box-shadow: var(--schatten-dialog);
 }
 
 .dialog::backdrop {
@@ -1733,16 +2006,165 @@ main {
     font-weight: 900;
     line-height: 1;
     letter-spacing: -0.05em;
-    background: var(--verlauf);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    -webkit-text-fill-color: transparent;
+    color: var(--akzent-text);
 }
 
 .fehlerseite .aktionen {
     justify-content: center;
     margin-top: 1.5rem;
+}
+
+/* ---------- Mehr Kontrast (macOS „Kontrast erhöhen“, Windows-Kontrastdesigns) ---------- */
+
+@media (prefers-contrast: more) {
+    :root {
+        --bg: #000000;
+        --bg-2: #000000;
+        --flaeche: #000000;
+        --flaeche-2: #0b0b0b;
+        --flaeche-3: #161616;
+        --eingabe: #000000;
+        --eingabe-fokus: #000000;
+        --text: #ffffff;
+        --text-2: #ffffff;
+        --text-3: #ececec;
+        --label: #ffffff;
+        --linie: rgba(255, 255, 255, 0.45);
+        --linie-stark: rgba(255, 255, 255, 0.7);
+        --rahmen-eingabe: #ffffff;
+        --rahmen-eingabe-hover: #ffffff;
+        --rahmen-bedien: #ffffff;
+        --kopf-bg: #000000;
+        --nav-mobil-bg: #000000;
+        --fuss-bg: #000000;
+        --karte-bg: var(--flaeche);
+        --karte-glas-bg: var(--flaeche);
+        --hintergrund-deko: none;
+    }
+
+    /* Getönte Flächen werden einfarbig, damit nichts den Kontrast verringert */
+    .kennzahl,
+    .kachel,
+    .maschinen-karte,
+    .ablage,
+    .summe {
+        background: var(--flaeche);
+    }
+
+    .btn-zweit,
+    .chip,
+    .plakette {
+        border: 1px solid currentColor;
+    }
+}
+
+/* Mehr Kontrast im hellen Modus (gleiche Regeln wie oben, nur schwarz auf weiß) */
+@media (prefers-contrast: more) {
+    :root[data-theme="hell"] {
+        --bg: #ffffff;
+        --bg-2: #ffffff;
+        --flaeche: #ffffff;
+        --flaeche-2: #ffffff;
+        --flaeche-3: #f2f2f2;
+        --eingabe: #ffffff;
+        --eingabe-fokus: #ffffff;
+        --text: #000000;
+        --text-2: #000000;
+        --text-3: #1a1a1a;
+        --label: #000000;
+        --akzent-text: #752c06;
+        --orange: #752c06;
+        --orange-hell: #752c06;
+        --link-hover: #000000;
+        --fokus: #752c06;
+        --linie: rgba(0, 0, 0, 0.5);
+        --linie-stark: rgba(0, 0, 0, 0.75);
+        --rahmen-eingabe: #000000;
+        --rahmen-eingabe-hover: #000000;
+        --rahmen-bedien: #000000;
+        --kopf-bg: #ffffff;
+        --nav-mobil-bg: #ffffff;
+        --fuss-bg: #ffffff;
+        --karte-bg: var(--flaeche);
+        --karte-glas-bg: var(--flaeche);
+        --hintergrund-deko: none;
+    }
+}
+
+@media (prefers-contrast: more) and (prefers-color-scheme: light) {
+    :root:not([data-theme="dunkel"]) {
+        --bg: #ffffff;
+        --bg-2: #ffffff;
+        --flaeche: #ffffff;
+        --flaeche-2: #ffffff;
+        --flaeche-3: #f2f2f2;
+        --eingabe: #ffffff;
+        --eingabe-fokus: #ffffff;
+        --text: #000000;
+        --text-2: #000000;
+        --text-3: #1a1a1a;
+        --label: #000000;
+        --akzent-text: #752c06;
+        --orange: #752c06;
+        --orange-hell: #752c06;
+        --link-hover: #000000;
+        --fokus: #752c06;
+        --linie: rgba(0, 0, 0, 0.5);
+        --linie-stark: rgba(0, 0, 0, 0.75);
+        --rahmen-eingabe: #000000;
+        --rahmen-eingabe-hover: #000000;
+        --rahmen-bedien: #000000;
+        --kopf-bg: #ffffff;
+        --nav-mobil-bg: #ffffff;
+        --fuss-bg: #ffffff;
+        --karte-bg: var(--flaeche);
+        --karte-glas-bg: var(--flaeche);
+        --hintergrund-deko: none;
+    }
+}
+
+/* ---------- Windows-Kontrastmodus / erzwungene Farben ---------- */
+
+@media (forced-colors: active) {
+    /* Eigener Select-Pfeil (Hintergrundbild) verschwindet sonst: nativen Pfeil nutzen */
+    .feld select {
+        appearance: auto;
+        background-image: none;
+        padding-right: 0.85rem;
+    }
+
+    .btn,
+    .icon-btn,
+    .nav-schalter,
+    .plakette,
+    .chip,
+    .meldung,
+    .karte,
+    .kachel,
+    .leer {
+        border: 1px solid CanvasText;
+    }
+
+    .btn-primaer {
+        border: 2px solid ButtonText;
+    }
+
+    :focus-visible,
+    .ablage:focus-within {
+        outline-color: Highlight;
+    }
+
+    /* Statuspunkt sichtbar halten (wird sonst als Hintergrund entfernt) */
+    .plakette::before {
+        forced-color-adjust: none;
+        background: CanvasText;
+    }
+
+    .navigation a[aria-current="page"],
+    .schritte li[aria-current="step"] {
+        outline: 2px solid Highlight;
+        outline-offset: -2px;
+    }
 }
 
 /* ---------- Bewegung reduzieren & Druck ---------- */
@@ -1781,9 +2203,7 @@ main {
     h2,
     .summe strong,
     .preis-gesamt {
-        color: #b4470c !important;
-        -webkit-text-fill-color: #b4470c !important;
-        background: none !important;
+        color: #9a3c0a !important;
     }
 
     .details dt,

@@ -22,6 +22,7 @@ import de.projektarbeit.maschinenverleih.service.KundeService;
 import de.projektarbeit.maschinenverleih.service.MaschineService;
 import de.projektarbeit.maschinenverleih.service.ReservierungService;
 import de.projektarbeit.maschinenverleih.service.StandortService;
+import de.projektarbeit.maschinenverleih.service.mail.MailService;
 
 /**
  * US 1: Verfuegbarkeitssuche -> Maschine auswaehlen -> verbindlich reservieren -> Bestaetigung.
@@ -39,16 +40,18 @@ public class ReservierungSeitenController {
     private final KategorieService kategorieService;
     private final StandortService standortService;
     private final Formularpruefung pruefung;
+    private final MailService mailService;
 
     public ReservierungSeitenController(MaschineService maschineService, ReservierungService reservierungService,
             KundeService kundeService, KategorieService kategorieService, StandortService standortService,
-            Formularpruefung pruefung) {
+            Formularpruefung pruefung, MailService mailService) {
         this.maschineService = maschineService;
         this.reservierungService = reservierungService;
         this.kundeService = kundeService;
         this.kategorieService = kategorieService;
         this.standortService = standortService;
         this.pruefung = pruefung;
+        this.mailService = mailService;
     }
 
     @GetMapping("/suche")
@@ -134,17 +137,25 @@ public class ReservierungSeitenController {
 
     @GetMapping("/reservierungen/{id}")
     public String reservierung(@PathVariable Long id, Model model) {
+        var reservierung = reservierungService.finde(id);
         model.addAttribute("seite", "reservierungen");
-        model.addAttribute("reservierung", reservierungService.finde(id));
+        model.addAttribute("reservierung", reservierung);
+        // Fuer den Hinweis auf der Bestaetigungsseite: geht eine Mail raus - und wohin?
+        model.addAttribute("kundenEmail", kundeService.finde(reservierung.kundeId()).email());
+        model.addAttribute("mailAktiv", mailService.istVersandBereit());
         return "reservierungen/detail";
     }
 
     @PostMapping("/reservierungen/{id}/stornieren")
     public String stornieren(@PathVariable Long id, RedirectAttributes weiterleitung) {
         try {
-            reservierungService.stornieren(id);
+            var storniert = reservierungService.stornieren(id);
+            String email = kundeService.finde(storniert.kundeId()).email();
+            String mailHinweis = mailService.istVersandBereit() && email != null && !email.isBlank()
+                    ? " Eine Stornierungsbestätigung wird per E-Mail an " + email + " gesendet."
+                    : "";
             weiterleitung.addFlashAttribute("meldung",
-                    "Reservierung #" + id + " wurde storniert. Die Maschine ist im Zeitraum wieder frei.");
+                    "Reservierung #" + id + " wurde storniert. Die Maschine ist im Zeitraum wieder frei." + mailHinweis);
         } catch (ResponseStatusException e) {
             weiterleitung.addFlashAttribute("fehlermeldung", e.getReason());
         }

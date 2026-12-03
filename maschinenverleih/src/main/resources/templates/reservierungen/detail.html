@@ -2,7 +2,7 @@
 <html lang="de" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{fragments/layout :: layout(~{::title}, ~{::#seite})}">
 <head>
-    <title>Reservierung – Maschinenverleih</title>
+    <title th:text="'Reservierung #' + ${reservierung.id} + ' – Maschinenverleih'">Reservierung – Maschinenverleih</title>
 </head>
 <body>
 <div id="seite" th:with="r=${reservierung}, storniert=${reservierung.status.name() == 'STORNIERT'}">
@@ -75,8 +75,15 @@
                 </div>
             </div>
         </div>
-        <p class="sehr-leise abstand-oben" style="text-align:center" th:if="${neu}">
-            Eine Bestätigung per E-Mail folgt mit einer späteren Ausbaustufe (US 13).</p>
+        <!-- Hinweis zur Bestaetigungsmail (US 13) - nur direkt nach dem Reservieren -->
+        <th:block th:if="${neu}" th:with="hatEmail=${kundenEmail != null and !#strings.isEmpty(kundenEmail)}">
+            <p class="sehr-leise abstand-oben" style="text-align:center" th:if="${hatEmail and mailAktiv}">
+                Eine Reservierungsbestätigung wird per E-Mail an <strong th:text="${kundenEmail}">max@mustermann-bau.de</strong> gesendet.</p>
+            <p class="sehr-leise abstand-oben" style="text-align:center" th:if="${!hatEmail}">
+                Für dieses Kundenkonto ist keine E-Mail-Adresse hinterlegt. Bitte drucken Sie diese Bestätigung bei Bedarf aus.</p>
+            <p class="sehr-leise abstand-oben" style="text-align:center" th:if="${hatEmail and !mailAktiv}">
+                Der E-Mail-Versand ist derzeit nicht eingerichtet. Bitte drucken Sie diese Bestätigung bei Bedarf aus.</p>
+        </th:block>
     </article>
 </div>
 </body>

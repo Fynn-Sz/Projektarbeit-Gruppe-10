@@ -2,13 +2,13 @@
 <html lang="de" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{fragments/layout :: layout(~{::title}, ~{::#seite})}">
 <head>
-    <title>Reservierung prüfen – Maschinenverleih</title>
+    <title th:text="(${fehler} ? 'Fehler: ' : '') + 'Reservierung prüfen – Maschinenverleih'">Reservierung prüfen – Maschinenverleih</title>
 </head>
 <body>
 <div id="seite">
 
     <ol class="schritte" aria-label="Ablauf der Reservierung">
-        <li class="erledigt"><a th:href="@{/suche(von=${von}, bis=${bis})}" style="color:inherit">Maschine suchen</a></li>
+        <li class="erledigt"><a th:href="@{/suche(von=${von}, bis=${bis})}">Maschine suchen</a></li>
         <li aria-current="step">Kunde &amp; Zeitraum bestätigen</li>
         <li>Bestätigung erhalten</li>
     </ol>
@@ -22,7 +22,7 @@
         </div>
     </div>
 
-    <div th:if="${fehler}" class="meldung meldung--fehler" role="alert">
+    <div th:if="${fehler}" class="meldung meldung--fehler" role="alert" tabindex="-1" id="fehlerliste" data-fehlerliste>
         <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#warnung"/></svg>
         <div>
             <strong>Die Reservierung konnte nicht gespeichert werden</strong>

@@ -36,12 +36,12 @@
 
     <div th:if="${#lists.isEmpty(reservierungen)}" class="leer">
         <span class="leer-icon"><svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#kalender"/></svg></span>
-        <h3>Noch keine Reservierungen</h3>
+        <h2>Noch keine Reservierungen</h2>
         <p>Suchen Sie eine freie Maschine und reservieren Sie sie in wenigen Schritten.</p>
         <a class="btn btn-primaer" th:href="@{/suche}">Maschine suchen</a>
     </div>
 
-    <div class="tabelle-rahmen" th:unless="${#lists.isEmpty(reservierungen)}">
+    <div class="tabelle-rahmen" th:unless="${#lists.isEmpty(reservierungen)}" tabindex="0" role="region" aria-label="Reservierungsliste">
         <table class="tabelle">
             <caption th:text="${#lists.size(reservierungen)} + ' Reservierung(en)'">3 Reservierungen</caption>
             <thead>
