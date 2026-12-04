@@ -1,0 +1,12 @@
+# macOS: Ordner-Einstellungen des Finders (in allen Unterordnern)
+.DS_Store
+
+# IntelliJ IDEA: persönliche IDE-Einstellungen
+.idea/
+
+# Altdaten aus dem Excel-Altsystem: echte Kundendaten (DSGVO) - nie ins Repository
+Altdaten/
+
+# Zugangsdaten nie ins Repository
+.env
+*.env
