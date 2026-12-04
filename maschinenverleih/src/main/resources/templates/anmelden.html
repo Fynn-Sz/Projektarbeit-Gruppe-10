@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::#seite})}">
+<head>
+    <title th:text="(${param.fehler != null} ? 'Fehler: ' : '') + 'Anmelden – Maschinenverleih'">Anmelden – Maschinenverleih</title>
+</head>
+<body>
+<div id="seite" class="anmelden" th:with="fehler=${param.fehler != null}">
+    <!-- th:action fuegt das versteckte CSRF-Feld automatisch ein -->
+    <form class="karte anmelden-karte" th:action="@{/anmelden}" method="post">
+        <span class="ueberzeile">Maschinenverleih</span>
+        <h1>Anmelden</h1>
+        <p class="leise">Bitte melden Sie sich mit Ihrem Benutzernamen und Passwort an.</p>
+
+        <!-- Immer derselbe Text - egal ob Name unbekannt, Passwort falsch oder Konto gesperrt -->
+        <div th:if="${fehler}" class="meldung meldung--fehler" role="alert" id="anmelde-fehler">
+            <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#warnung"/></svg>
+            <p>Benutzername oder Passwort falsch</p>
+        </div>
+        <div th:if="${param.abgemeldet != null}" class="meldung meldung--erfolg" role="status">
+            <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#haken"/></svg>
+            <p>Sie wurden abgemeldet.</p>
+        </div>
+
+        <div class="feld" th:classappend="${fehler} ? 'feld--fehler'">
+            <label for="benutzername">Benutzername</label>
+            <input type="text" id="benutzername" name="benutzername" required maxlength="50"
+                   autocomplete="username" autocapitalize="none" spellcheck="false" autofocus
+                   th:aria-invalid="${fehler} ? 'true'" th:aria-describedby="${fehler} ? 'anmelde-fehler'">
+        </div>
+        <div class="feld" th:classappend="${fehler} ? 'feld--fehler'">
+            <label for="passwort">Passwort</label>
+            <input type="password" id="passwort" name="passwort" required autocomplete="current-password"
+                   th:aria-invalid="${fehler} ? 'true'" th:aria-describedby="${fehler} ? 'anmelde-fehler'">
+        </div>
+
+        <div class="aktionen">
+            <button class="btn btn-primaer" type="submit">
+                <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#schluessel"/></svg>Anmelden
+            </button>
+        </div>
+        <p class="feld-hinweis anmelden-hinweis">Nach 5 Fehlversuchen wird das Konto für 15 Minuten gesperrt.
+            Nach 30 Minuten ohne Aktivität werden Sie automatisch abgemeldet.</p>
+    </form>
+</div>
+</body>
+</html>
