@@ -1,5 +1,9 @@
 package de.projektarbeit.maschinenverleih.web;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.RecordComponent;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 
@@ -22,15 +26,25 @@ public class Formularpruefung {
         this.validator = validator;
     }
 
-    /** Prueft den Request und haengt jeden Fehler an das gleichnamige Formularfeld. */
+    /**
+     * Prueft den Request und haengt jeden Fehler an das gleichnamige Formularfeld.
+     * Der Validator liefert die Verstoesse ungeordnet - sortiert wird nach der Reihenfolge der Felder im
+     * Request-Record (= Reihenfolge im Formular), damit die Fehlerliste oben im Formular von oben nach unten
+     * zu den Feldern passt. Mehrere Verstoesse an einem Feld: immer derselbe (alphabetisch erste) wird gemeldet.
+     */
     public void pruefe(Object request, BindingResult ergebnis) {
-        for (var verstoss : validator.validate(request)) {
-            String feld = verstoss.getPropertyPath().toString();
-            // Feld hat schon einen Fehler (z. B. Text statt Zahl) - nicht doppelt melden
-            if (ergebnis.getFieldErrorCount(feld) == 0) {
-                ergebnis.rejectValue(feld, "ungueltig", verstoss.getMessage());
-            }
-        }
+        List<String> reihenfolge = feldReihenfolge(request.getClass());
+        validator.validate(request).stream()
+                .sorted(Comparator.<ConstraintViolation<Object>>comparingInt(
+                                v -> position(reihenfolge, v.getPropertyPath().toString()))
+                        .thenComparing(ConstraintViolation::getMessage))
+                .forEach(verstoss -> {
+                    String feld = verstoss.getPropertyPath().toString();
+                    // Feld hat schon einen Fehler (z. B. Text statt Zahl) - nicht doppelt melden
+                    if (ergebnis.getFieldErrorCount(feld) == 0) {
+                        ergebnis.rejectValue(feld, "ungueltig", verstoss.getMessage());
+                    }
+                });
     }
 
     /** Nur die Meldungen - fuer Formulare ohne Formularobjekt (z. B. Reservierung). */
@@ -53,5 +67,19 @@ public class Formularpruefung {
             }
         }
         ergebnis.reject("fachlich", meldung);
+    }
+
+    /** Feldnamen in der deklarierten Reihenfolge (Record-Komponenten, sonst Attribute der Klasse). */
+    private static List<String> feldReihenfolge(Class<?> typ) {
+        if (typ.isRecord()) {
+            return Arrays.stream(typ.getRecordComponents()).map(RecordComponent::getName).toList();
+        }
+        return Arrays.stream(typ.getDeclaredFields()).map(Field::getName).toList();
+    }
+
+    /** Position des Feldes; bei Pfaden wie "adresse.plz" zaehlt der erste Teil. Unbekannte Felder ans Ende. */
+    private static int position(List<String> reihenfolge, String pfad) {
+        int index = reihenfolge.indexOf(pfad.split("[.\\[]", 2)[0]);
+        return index < 0 ? Integer.MAX_VALUE : index;
     }
 }

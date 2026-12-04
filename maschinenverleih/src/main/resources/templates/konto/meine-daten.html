@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::#seite})}">
+<head>
+    <title>Meine Daten – Maschinenverleih</title>
+</head>
+<body>
+<!-- "Meine Daten" (Ticket 2): Ein Kunde sieht seine Stammdaten nur lesend. Die interne Bemerkung der
+     Verwaltung wird bewusst nicht angezeigt. Aendern darf nur die Verwaltung. -->
+<div id="seite" th:with="k=${kunde}">
+    <div class="seitenkopf">
+        <div>
+            <span class="ueberzeile">Mein Konto</span>
+            <h1>Meine Daten</h1>
+            <p>Diese Daten sind bei uns für Ihre Reservierungen hinterlegt. Angemeldet als
+                <strong th:text="${aktuellerBenutzer.benutzername}">max.mustermann</strong>.</p>
+        </div>
+    </div>
+
+    <div class="raster raster-seite">
+        <section class="karte" aria-labelledby="stammdaten-titel">
+            <div class="karte-kopf">
+                <h2 id="stammdaten-titel" th:text="${k.anzeigename}">Mustermann Bau GmbH</h2>
+                <span class="mono" th:text="${k.kundennummer}">K-1001</span>
+            </div>
+            <dl class="details">
+                <div><dt>Kundennummer</dt><dd class="mono" th:text="${k.kundennummer}">K-1001</dd></div>
+                <div><dt>Kundentyp</dt><dd th:text="${k.kundentyp.bezeichnung}">Gewerbekunde</dd></div>
+                <div th:if="${k.firma}"><dt>Firma</dt><dd th:text="${k.firma}">Mustermann Bau GmbH</dd></div>
+                <div><dt th:text="${k.firma} ? 'Ansprechpartner' : 'Name'">Name</dt>
+                    <dd th:text="(${k.anrede != null} ? ${k.anrede.bezeichnung} + ' ' : '') + (${k.vorname != null} ? ${k.vorname} + ' ' : '') + ${k.nachname}">Herr Max Mustermann</dd></div>
+                <div><dt>E-Mail</dt><dd th:text="${k.email != null} ? ${k.email} : 'nicht hinterlegt'">max@example.de</dd></div>
+                <div><dt>Telefon</dt><dd th:text="${k.telefon != null} ? ${k.telefon} : 'nicht hinterlegt'">0521 123456</dd></div>
+                <div><dt>Anschrift</dt>
+                    <dd><span th:text="${k.strasse}">Hauptstraße 1</span><br>
+                        <span th:text="${k.plz} + ' ' + ${k.ort}">33602 Bielefeld</span></dd></div>
+                <div th:if="${k.ustId}"><dt>USt-IdNr.</dt><dd class="mono" th:text="${k.ustId}">DE123456789</dd></div>
+                <div th:if="${k.kundeSeit}"><dt>Kunde seit</dt><dd th:text="${#temporals.format(k.kundeSeit, 'dd.MM.yyyy')}">01.03.2019</dd></div>
+            </dl>
+        </section>
+
+        <aside class="karte" aria-labelledby="aendern-titel">
+            <h2 id="aendern-titel">Etwas stimmt nicht?</h2>
+            <p class="leise">Änderungen an Anschrift oder Kontaktdaten nimmt unsere Verwaltung vor – bitte sprechen Sie
+                uns an. Ihr Passwort können Sie jederzeit selbst ändern.</p>
+            <div class="aktionen abstand-oben">
+                <a class="btn btn-zweit" th:href="@{/konto/passwort}">
+                    <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#schluessel"/></svg>
+                    Passwort ändern
+                </a>
+                <a class="btn btn-primaer" th:href="@{/reservierungen}">
+                    <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#kalender"/></svg>
+                    Meine Reservierungen
+                </a>
+            </div>
+        </aside>
+    </div>
+</div>
+</body>
+</html>

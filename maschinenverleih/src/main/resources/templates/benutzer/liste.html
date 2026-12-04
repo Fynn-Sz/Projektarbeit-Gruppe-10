@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::#seite})}">
+<head>
+    <title>Benutzer &amp; Rollen – Maschinenverleih</title>
+</head>
+<body>
+<!-- Benutzer- und Rollenverwaltung (Ticket 2). Nur fuer die Verwaltung: erzwungen durch /benutzer/** und @PreAuthorize. -->
+<div id="seite">
+    <div class="seitenkopf">
+        <div>
+            <span class="ueberzeile">Zugänge</span>
+            <h1>Benutzer &amp; Rollen</h1>
+            <p>Konten für die Verwaltung und für Kunden. Ein Kundenkonto ist genau einem Kunden zugeordnet und sieht nur
+                dessen Reservierungen. Jede Änderung wird im Audit-Trail protokolliert.</p>
+        </div>
+        <div class="aktionen">
+            <a class="btn btn-primaer" th:href="@{/benutzer/neu}">
+                <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#plus"/></svg>
+                Benutzer anlegen
+            </a>
+        </div>
+    </div>
+
+    <div th:if="${#lists.isEmpty(benutzerliste)}" class="leer">
+        <span class="leer-icon"><svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#benutzer-verwaltung"/></svg></span>
+        <h2>Noch keine Benutzerkonten</h2>
+        <p>Legen Sie das erste Konto an.</p>
+    </div>
+
+    <div class="tabelle-rahmen" th:unless="${#lists.isEmpty(benutzerliste)}" tabindex="0" role="region" aria-label="Benutzerliste">
+        <table class="tabelle">
+            <caption th:text="${#lists.size(benutzerliste)} + ' Benutzerkonto/-konten'">3 Benutzerkonten</caption>
+            <thead>
+            <tr>
+                <th scope="col">Benutzername</th>
+                <th scope="col">Rolle</th>
+                <th scope="col">Verknüpfter Kunde</th>
+                <th scope="col">Status</th>
+                <th scope="col">Letzte Anmeldung</th>
+                <th scope="col" class="rechts"><span class="sr-only">Aktionen</span></th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="b : ${benutzerliste}"
+                th:with="eigenes=${#strings.equalsIgnoreCase(b.benutzername, aktuellerBenutzer.benutzername)},
+                         letzterAdmin=${nurEinAdmin and b.aktiv and b.rolle.name() == 'VERWALTUNG'}">
+                <th scope="row">
+                    <span class="zelle-titel" th:text="${b.benutzername}">admin</span>
+                    <span class="zelle-unter" th:if="${eigenes}">Ihr eigenes Konto</span>
+                </th>
+                <td><span class="plakette" th:classappend="${'rolle-' + #strings.toLowerCase(b.rolle.name())}"
+                          th:text="${b.rolle.bezeichnung}">Verwaltung</span></td>
+                <td>
+                    <th:block th:if="${b.kundeId}">
+                        <span class="mono" th:text="${b.kundennummer}">K-1001</span>
+                        <span class="zelle-unter" th:text="${b.kundeAnzeigename}">Mustermann Bau GmbH</span>
+                    </th:block>
+                    <span th:unless="${b.kundeId}" class="sehr-leise">–<span class="sr-only">kein Kunde</span></span>
+                </td>
+                <td>
+                    <span th:if="${!b.aktiv}" class="plakette konto-deaktiviert">Deaktiviert</span>
+                    <span th:if="${b.aktiv and b.gesperrt}" class="plakette konto-gesperrt">Vorübergehend gesperrt</span>
+                    <span th:if="${b.aktiv and !b.gesperrt}" class="plakette konto-aktiv">Aktiv</span>
+                </td>
+                <td class="zahl" th:text="${b.letzteAnmeldung != null} ? ${#temporals.format(b.letzteAnmeldung, 'dd.MM.yyyy, HH:mm')} + ' Uhr' : 'noch nie'">01.12.2026, 08:15 Uhr</td>
+                <td class="knapp">
+                    <div class="zeilen-aktionen">
+                        <a class="btn btn-zweit btn-klein" th:href="@{/benutzer/{id}/bearbeiten(id=${b.id})}"
+                           th:aria-label="'Benutzer ' + ${b.benutzername} + ' bearbeiten'">Bearbeiten</a>
+
+                        <!-- Letztes aktives Verwaltungskonto: Deaktivieren ausgeblendet - der Server lehnt es ohnehin ab (409) -->
+                        <span th:if="${letzterAdmin}" class="zelle-unter">Letztes aktives Verwaltungskonto</span>
+                        <form th:if="${b.aktiv and !letzterAdmin}" method="post"
+                              th:action="@{/benutzer/{id}/deaktivieren(id=${b.id})}"
+                              data-rueckfrage-titel="Benutzerkonto deaktivieren?" data-rueckfrage-knopf="Ja, deaktivieren"
+                              th:with="text=${eigenes} ? 'Sie deaktivieren Ihr eigenes Konto „' + ${b.benutzername} + '“. Sie werden sofort abgemeldet und können sich danach nicht mehr anmelden.' : 'Das Konto „' + ${b.benutzername} + '“ kann sich danach nicht mehr anmelden. Laufende Sitzungen werden sofort beendet.'"
+                              th:attr="data-rueckfrage=${text}">
+                            <button class="btn btn-zweit btn-klein" type="submit"
+                                    th:aria-label="'Benutzer ' + ${b.benutzername} + ' deaktivieren'">Deaktivieren</button>
+                        </form>
+                        <form th:unless="${b.aktiv}" method="post" th:action="@{/benutzer/{id}/aktivieren(id=${b.id})}">
+                            <button class="btn btn-zweit btn-klein" type="submit"
+                                    th:aria-label="'Benutzer ' + ${b.benutzername} + ' aktivieren'">Aktivieren</button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <p class="sehr-leise abstand-oben">Gesperrt: nach 5 falschen Anmeldungen für 15 Minuten (hebt sich selbst auf oder unter
+        „Bearbeiten“). Deaktiviert: dauerhaft gesperrt, bis die Verwaltung das Konto wieder aktiviert.</p>
+</div>
+</body>
+</html>

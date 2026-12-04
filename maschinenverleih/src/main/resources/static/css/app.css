@@ -612,6 +612,15 @@ p {
     margin-left: auto;
 }
 
+/* Verwaltung (Ticket 2): Sieben Einträge passen mit Symbolen nicht in die Kopfzeile (Inhalt max. 1136 px) –
+   in der Zeile daher nur Text. Im aufgeklappten Menü (bis 1240 px) stehen die Symbole wieder davor.
+   "Passwort ändern" und "Abmelden" behalten ihr Symbol, sie sind in der Zeile nur Symbole. */
+@media (min-width: 1241px) {
+    .navigation--kompakt > ul:not(.nav-konto) svg {
+        display: none;
+    }
+}
+
 /* Sehr schmale Bildschirme (320 px, 400 % Zoom): Kopfzeile ohne waagerechtes Scrollen (WCAG 1.4.10) */
 @media (max-width: 400px) {
     .kopf-innen {
@@ -975,6 +984,39 @@ main {
     }
 }
 
+/* Ticket 2: Startseite je Rolle - drei Kacheln (Kunde) bzw. fünf Kacheln (Verwaltung) */
+.kacheln--3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.kacheln--5 {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+@media (max-width: 1240px) {
+    .kacheln--5 {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 1000px) {
+    .kacheln--5 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 760px) {
+    .kacheln--3 {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 520px) {
+    .kacheln--5 {
+        grid-template-columns: 1fr;
+    }
+}
+
 .kachel {
     display: flex;
     flex-direction: column;
@@ -1264,6 +1306,27 @@ main {
     color: var(--text-3);
 }
 
+/* Ankreuzfeld: Kästchen links, Beschriftung daneben, Hinweis darunter */
+.feld-auswahl {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 0.4rem 0.65rem;
+}
+
+.feld-auswahl input[type="checkbox"] {
+    width: 1.25rem;
+    height: 1.25rem;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    accent-color: var(--orange);
+}
+
+.feld-auswahl .feld-hinweis {
+    grid-column: 2;
+}
+
 .feld--fehler input,
 .feld--fehler select,
 .feld--fehler textarea {
@@ -1516,25 +1579,30 @@ main {
 
 .status-verfuegbar,
 .status-bestaetigt,
-.aktion-angelegt {
+.aktion-angelegt,
+.konto-aktiv {
     color: var(--gruen);
     background: var(--gruen-bg);
 }
 
 .status-in_wartung,
 .status-angefragt,
-.aktion-geaendert {
+.aktion-geaendert,
+.konto-gesperrt {
     color: var(--gelb);
     background: var(--gelb-bg);
 }
 
 .status-ausser_betrieb,
-.aktion-geloescht {
+.aktion-geloescht,
+.konto-deaktiviert {
     color: var(--rot);
     background: var(--rot-bg);
 }
 
-.aktion-importiert {
+/* Rolle Verwaltung hervorgehoben, Rolle Kunde in der neutralen Grundfarbe der Plakette */
+.aktion-importiert,
+.rolle-verwaltung {
     color: var(--orange-hell);
     background: rgba(255, 138, 61, 0.13);
 }
@@ -1607,8 +1675,13 @@ main {
     background: rgba(255, 150, 70, 0.045);
 }
 
-.tabelle tbody tr:last-child td {
+.tabelle tbody tr:last-child td,
+.tabelle tbody tr:last-child th {
     border-bottom: 0;
+}
+
+.tabelle tbody th {
+    font-weight: inherit;
 }
 
 .tabelle .rechts {
@@ -1653,6 +1726,10 @@ main {
 
 .zeilen-aktionen form {
     margin: 0;
+}
+
+.zeilen-aktionen .zelle-unter {
+    align-self: center;
 }
 
 /* ---------- Leere Zustände ---------- */

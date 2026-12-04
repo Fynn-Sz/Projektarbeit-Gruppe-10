@@ -70,7 +70,8 @@ class SicherheitAnmeldungIntegrationTest {
 
     @AfterEach
     void aufraeumen() {
-        jdbc.update("DELETE FROM audit_log WHERE tabelle = 'benutzer' AND benutzer LIKE 'test-anmeldung-%'");
+        // alle Eintraege der Testkonten - seit Ticket 2 auch ZUGRIFF_VERWEIGERT (z. B. fehlendes CSRF-Token)
+        jdbc.update("DELETE FROM audit_log WHERE benutzer LIKE 'test-anmeldung-%'");
         jdbc.update("DELETE FROM benutzer WHERE benutzername LIKE 'test-anmeldung-%'");
     }
 

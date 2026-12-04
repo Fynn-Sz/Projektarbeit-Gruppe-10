@@ -91,6 +91,21 @@ public class AngemeldeterBenutzer implements UserDetails, CredentialsContainer, 
         passwortHash = null;
     }
 
+    /**
+     * Gleich = dasselbe Benutzerkonto. Das SessionRegistry ordnet die Sitzungen ueber equals/hashCode
+     * ihrem Benutzer zu - so lassen sich alle Sitzungen eines Kontos gemeinsam beenden (SitzungsVerwaltung).
+     */
+    @Override
+    public boolean equals(Object anderes) {
+        return this == anderes
+                || anderes instanceof AngemeldeterBenutzer benutzer && id != null && id.equals(benutzer.id);
+    }
+
+    @Override
+    public int hashCode() {
+        return id == null ? 0 : id.hashCode();
+    }
+
     @Override
     public String toString() {
         return "AngemeldeterBenutzer[id=" + id + ", benutzername=" + benutzername + ", rolle=" + rolle + "]";

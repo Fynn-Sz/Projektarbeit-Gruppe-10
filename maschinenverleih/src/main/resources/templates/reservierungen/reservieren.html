@@ -17,7 +17,9 @@
         <div>
             <span class="ueberzeile">Schritt 2</span>
             <h1>Reservierung prüfen</h1>
-            <p>Bitte prüfen Sie Maschine, Zeitraum und Preis und wählen Sie den Kunden aus.
+            <p th:if="${aktuellerBenutzer.verwaltung}">Bitte prüfen Sie Maschine, Zeitraum und Preis und wählen Sie den Kunden aus.
+                Mit „Verbindlich reservieren“ wird die Maschine fest für den Kunden gebucht.</p>
+            <p th:unless="${aktuellerBenutzer.verwaltung}">Bitte prüfen Sie Maschine, Zeitraum und Preis.
                 Mit „Verbindlich reservieren“ wird die Maschine fest für Sie gebucht.</p>
         </div>
     </div>
@@ -65,7 +67,10 @@
             </div>
             <p class="sehr-leise" style="margin-top:.5rem">Preis zzgl. MwSt. Abgerechnet wird nach tatsächlicher Mietdauer.</p>
 
-            <div class="feld abstand-oben" th:classappend="${fehler != null and kundeId == null} ? 'feld--fehler'">
+            <!-- Verwaltung waehlt den Kunden. Ein Kunde bucht immer fuer sich selbst: keine Auswahl, kein kundeId-Feld -
+                 der Server setzt die eigene Kunden-ID (ZugriffsPruefung), auch wenn das Formular manipuliert wird. -->
+            <div class="feld abstand-oben" th:if="${aktuellerBenutzer.verwaltung}"
+                 th:classappend="${fehler != null and kundeId == null} ? 'feld--fehler'">
                 <label for="kunde">Kunde<span class="pflicht" aria-hidden="true">*</span></label>
                 <select id="kunde" name="kundeId" required aria-describedby="kunde-hinweis"
                         th:aria-invalid="${fehler != null and kundeId == null} ? 'true'">
@@ -79,6 +84,10 @@
                     <a th:href="@{/kunden/neu(maschineId=${maschine.id}, von=${von}, bis=${bis})}">Neuen Kunden anlegen</a>
                 </p>
             </div>
+            <dl class="details abstand-oben" th:if="${eigenerKunde}">
+                <div><dt>Buchung für</dt>
+                    <dd th:text="${eigenerKunde.anzeigename} + ' (' + ${eigenerKunde.kundennummer} + ')'">Mustermann Bau GmbH (K-0001)</dd></div>
+            </dl>
 
             <div class="formular-fuss">
                 <a class="btn btn-zweit" th:href="@{/suche(von=${von}, bis=${bis})}">

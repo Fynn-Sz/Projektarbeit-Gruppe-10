@@ -5,9 +5,12 @@ import java.time.LocalDateTime;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 
@@ -29,8 +32,10 @@ public class Benutzer {
     @Enumerated(EnumType.STRING)
     private Rolle rolle;
 
-    /** Nur bei Rolle KUNDE gesetzt (Ticket 2). */
-    private Long kundeId;
+    /** Nur bei Rolle KUNDE gesetzt: genau ein Kunde je Konto (Spalte kunde_id, UNIQUE). */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "kunde_id")
+    private Kunde kunde;
 
     private boolean aktiv = true;
     private int fehlversuche;
@@ -42,11 +47,12 @@ public class Benutzer {
     protected Benutzer() {
     }
 
-    public Benutzer(String benutzername, String passwortHash, Rolle rolle, Long kundeId) {
+    /** @param kunde nur bei Rolle KUNDE, sonst {@code null} */
+    public Benutzer(String benutzername, String passwortHash, Rolle rolle, Kunde kunde) {
         this.benutzername = benutzername;
         this.passwortHash = passwortHash;
         this.rolle = rolle;
-        this.kundeId = kundeId;
+        this.kunde = kunde;
     }
 
     @PrePersist
@@ -90,8 +96,22 @@ public class Benutzer {
         return rolle;
     }
 
+    /**
+     * Rolle und Kundenbezug immer gemeinsam setzen - so passen sie zur Regel der Datenbank
+     * (VERWALTUNG ohne Kunde, KUNDE mit genau einem Kunden).
+     */
+    public void setRolleUndKunde(Rolle rolle, Kunde kunde) {
+        this.rolle = rolle;
+        this.kunde = rolle == Rolle.KUNDE ? kunde : null;
+    }
+
+    public Kunde getKunde() {
+        return kunde;
+    }
+
+    /** Die ID liefert Hibernate auch bei nicht geladenem Kunden, ohne ihn nachzuladen. */
     public Long getKundeId() {
-        return kundeId;
+        return kunde == null ? null : kunde.getId();
     }
 
     public boolean isAktiv() {
@@ -137,7 +157,7 @@ public class Benutzer {
     /** Bewusst ohne Passwort-Hash - so kann er auch nicht versehentlich im Log oder Audit-Trail landen. */
     @Override
     public String toString() {
-        return "Benutzer[id=" + id + ", benutzername=" + benutzername + ", rolle=" + rolle + ", kundeId=" + kundeId
+        return "Benutzer[id=" + id + ", benutzername=" + benutzername + ", rolle=" + rolle + ", kundeId=" + getKundeId()
                 + ", aktiv=" + aktiv + "]";
     }
 }
