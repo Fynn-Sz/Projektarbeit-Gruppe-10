@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::#seite})}">
+<head>
+    <title th:text="(${#fields.hasErrors('${formular.*}')} ? 'Fehler: ' : '') + 'Passwort ändern – Maschinenverleih'">Passwort ändern – Maschinenverleih</title>
+</head>
+<body>
+<div id="seite">
+    <div class="seitenkopf">
+        <div>
+            <span class="ueberzeile">Mein Konto</span>
+            <h1>Passwort ändern</h1>
+            <p>Angemeldet als <strong th:text="${aktuellerBenutzer.benutzername}">admin</strong>.
+                Das neue Passwort muss mindestens 12 Zeichen lang sein.</p>
+        </div>
+    </div>
+
+    <!-- Die Passwortfelder haben bewusst kein th:field: eingegebene Passwoerter werden nie zurueck in die Seite geschrieben -->
+    <form class="karte formular-schmal" th:object="${formular}" th:action="@{/konto/passwort}" method="post" novalidate>
+        <div th:if="${#fields.hasErrors('*')}" class="meldung meldung--fehler" role="alert" tabindex="-1" id="fehlerliste" data-fehlerliste>
+            <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#warnung"/></svg>
+            <div>
+                <strong>Bitte prüfen Sie Ihre Eingaben</strong>
+                <ul>
+                    <li th:each="e : ${#fields.globalErrors()}" th:text="${e}">Allgemeiner Fehler</li>
+                    <li th:each="e : ${#fields.detailedErrors()}" th:if="${!e.global}">
+                        <a th:href="'#' + ${e.fieldName}" th:text="${e.message}">Feldfehler</a></li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="feld" th:classappend="${#fields.hasErrors('altesPasswort')} ? 'feld--fehler'">
+            <label for="altesPasswort">Aktuelles Passwort<span class="pflicht" aria-hidden="true">*</span></label>
+            <input type="password" id="altesPasswort" name="altesPasswort" required autocomplete="current-password"
+                   th:aria-describedby="${#fields.hasErrors('altesPasswort')} ? 'altesPasswort-fehler'"
+                   th:aria-invalid="${#fields.hasErrors('altesPasswort')} ? 'true'">
+            <p class="feld-fehler" id="altesPasswort-fehler" th:if="${#fields.hasErrors('altesPasswort')}" th:errors="*{altesPasswort}"></p>
+        </div>
+        <div class="feld" th:classappend="${#fields.hasErrors('neuesPasswort')} ? 'feld--fehler'">
+            <label for="neuesPasswort">Neues Passwort<span class="pflicht" aria-hidden="true">*</span></label>
+            <input type="password" id="neuesPasswort" name="neuesPasswort" required minlength="12" autocomplete="new-password"
+                   th:aria-describedby="${#fields.hasErrors('neuesPasswort')} ? 'neuesPasswort-hinweis neuesPasswort-fehler' : 'neuesPasswort-hinweis'"
+                   th:aria-invalid="${#fields.hasErrors('neuesPasswort')} ? 'true'">
+            <p class="feld-hinweis" id="neuesPasswort-hinweis">Mindestens 12 Zeichen. Ein langer Satz ist leichter zu merken und sicherer als ein kurzes, kompliziertes Wort.</p>
+            <p class="feld-fehler" id="neuesPasswort-fehler" th:if="${#fields.hasErrors('neuesPasswort')}" th:errors="*{neuesPasswort}"></p>
+        </div>
+        <div class="feld" th:classappend="${#fields.hasErrors('neuesPasswortWiederholung')} ? 'feld--fehler'">
+            <label for="neuesPasswortWiederholung">Neues Passwort wiederholen<span class="pflicht" aria-hidden="true">*</span></label>
+            <input type="password" id="neuesPasswortWiederholung" name="neuesPasswortWiederholung" required minlength="12" autocomplete="new-password"
+                   th:aria-describedby="${#fields.hasErrors('neuesPasswortWiederholung')} ? 'neuesPasswortWiederholung-fehler'"
+                   th:aria-invalid="${#fields.hasErrors('neuesPasswortWiederholung')} ? 'true'">
+            <p class="feld-fehler" id="neuesPasswortWiederholung-fehler" th:if="${#fields.hasErrors('neuesPasswortWiederholung')}" th:errors="*{neuesPasswortWiederholung}"></p>
+        </div>
+
+        <div class="aktionen">
+            <a class="btn btn-zweit" th:href="@{/}">Abbrechen</a>
+            <button class="btn btn-primaer" type="submit">
+                <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#haken"/></svg>Passwort speichern
+            </button>
+        </div>
+    </form>
+</div>
+</body>
+</html>

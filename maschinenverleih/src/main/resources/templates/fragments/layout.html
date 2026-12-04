@@ -29,7 +29,7 @@
 <a class="skip-link" href="#inhalt">Zum Inhalt springen</a>
 
 <header class="kopf">
-    <div class="container kopf-innen">
+    <div class="container kopf-innen" th:classappend="${aktuellerBenutzer == null} ? 'kopf-innen--gast'">
         <a class="marke" th:href="@{/}" aria-label="Maschinenverleih – Startseite">
             <span class="marke-logo" aria-hidden="true">
                 <svg focusable="false"><use href="/img/icons.svg#maschine"/></svg>
@@ -37,12 +37,14 @@
             <span>Maschinen<em>verleih</em></span>
         </a>
 
-        <button class="nav-schalter" type="button" aria-controls="hauptnavigation" aria-expanded="false">
+        <!-- Navigation nur fuer angemeldete Benutzer; auf der Anmeldeseite bleiben Logo und Hell/Dunkel-Schalter -->
+        <button class="nav-schalter" type="button" aria-controls="hauptnavigation" aria-expanded="false"
+                th:if="${aktuellerBenutzer != null}">
             <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#menue"/></svg>
             <span class="sr-only">Menü</span>
         </button>
 
-        <nav class="navigation" id="hauptnavigation" aria-label="Hauptnavigation">
+        <nav class="navigation" id="hauptnavigation" aria-label="Hauptnavigation" th:if="${aktuellerBenutzer != null}">
             <ul>
                 <li><a th:href="@{/}" th:aria-current="${seite == 'start'} ? 'page'">
                     <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#start"/></svg>Start</a></li>
@@ -56,6 +58,22 @@
                     <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#upload"/></svg>Import</a></li>
                 <li><a th:href="@{/kunden}" th:aria-current="${seite == 'kunden'} ? 'page'">
                     <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#kunden"/></svg>Kunden</a></li>
+            </ul>
+            <!-- Eigenes Konto. Breite Bildschirme: nur Symbole (Name bleibt fuer Screenreader und als Tooltip),
+                 im aufgeklappten Menue mit Text -->
+            <ul class="nav-konto">
+                <li class="nav-konto-name">Angemeldet als <strong th:text="${aktuellerBenutzer.benutzername}">admin</strong><span
+                        th:if="${aktuellerBenutzer.rolle}" th:text="' (' + ${aktuellerBenutzer.rolle} + ')'"> (Verwaltung)</span></li>
+                <li><a th:href="@{/konto/passwort}" th:aria-current="${seite == 'konto'} ? 'page'"
+                       th:title="'Passwort ändern (angemeldet als ' + ${aktuellerBenutzer.benutzername} + ')'">
+                    <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#schluessel"/></svg><span class="nav-text">Passwort ändern</span></a></li>
+                <li>
+                    <!-- Abmelden nur per POST mit CSRF-Token (th:action fuegt es ein) -->
+                    <form class="nav-abmelden" th:action="@{/abmelden}" method="post">
+                        <button type="submit" title="Abmelden">
+                            <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#abmelden"/></svg><span class="nav-text">Abmelden</span></button>
+                    </form>
+                </li>
             </ul>
         </nav>
 
@@ -89,7 +107,7 @@
     <div class="container fuss-innen">
         <p style="margin:0">© <span th:text="${#temporals.year(#temporals.createNow())}">2026</span>
             Maschinenverleih · Projektarbeit</p>
-        <nav aria-label="Weitere Links">
+        <nav aria-label="Weitere Links" th:if="${aktuellerBenutzer != null}">
             <a th:href="@{/swagger-ui.html}">API-Dokumentation (Swagger)</a>
             <a th:href="@{/vorlagen/Maschinen_Import_Vorlage.xlsx}">Excel-Vorlage</a>
         </nav>

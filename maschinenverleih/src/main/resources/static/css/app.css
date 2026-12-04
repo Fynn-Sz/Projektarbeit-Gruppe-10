@@ -467,13 +467,13 @@ p {
 .navigation a {
     display: inline-flex;
     align-items: center;
-    gap: 0.45rem;
-    padding: 0.5rem 0.85rem;
+    gap: 0.4rem;
+    padding: 0.5rem 0.7rem; /* kompakt, damit auch "Passwort ändern" und "Abmelden" in die Zeile passen */
     border-radius: 10px;
     color: var(--text-2);
     text-decoration: none;
     font-weight: 600;
-    font-size: 0.95rem;
+    font-size: 0.9rem;
     transition: color 0.15s, background-color 0.15s;
 }
 
@@ -543,6 +543,75 @@ p {
     display: block;
 }
 
+/* ---------- Eigenes Konto in der Kopfzeile (Ticket 1 zu US 8) ---------- */
+
+.navigation {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+/* Breite Bildschirme: "Passwort ändern" und "Abmelden" nur als Symbol, abgetrennt von der Navigation.
+   Der Text bleibt für Screenreader erhalten (wie .sr-only) und steht zusätzlich im Tooltip. */
+.navigation .nav-konto {
+    margin-left: 0.25rem;
+    padding-left: 0.4rem;
+    border-left: 1px solid var(--linie-stark);
+}
+
+.nav-konto-name,
+.nav-konto .nav-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.navigation .nav-konto a,
+.nav-abmelden button {
+    padding: 0.5rem 0.55rem;
+}
+
+.nav-abmelden {
+    margin: 0;
+}
+
+.nav-abmelden button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--text-2);
+    font: inherit;
+    font-weight: 600;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: color 0.15s, background-color 0.15s;
+}
+
+.nav-abmelden button:hover {
+    color: var(--text);
+    background: rgba(255, 150, 70, 0.08);
+}
+
+.nav-abmelden svg {
+    width: 1.05rem;
+    height: 1.05rem;
+    flex-shrink: 0;
+}
+
+/* Nicht angemeldet (Anmeldeseite): ohne Navigation steht der Hell/Dunkel-Schalter rechts */
+.kopf-innen--gast .icon-btn.theme-schalter {
+    margin-left: auto;
+}
+
 /* Sehr schmale Bildschirme (320 px, 400 % Zoom): Kopfzeile ohne waagerechtes Scrollen (WCAG 1.4.10) */
 @media (max-width: 400px) {
     .kopf-innen {
@@ -575,7 +644,7 @@ p {
 }
 
 /* Ab hier passt die Navigation samt Theme-Schalter nicht mehr in eine Zeile */
-@media (max-width: 1200px) {
+@media (max-width: 1240px) {
     .nav-schalter {
         display: inline-flex;
     }
@@ -601,6 +670,85 @@ p {
         width: 100%;
         padding: 0.75rem 0.9rem;
     }
+}
+
+/* Aufgeklapptes Menü: Konto-Einträge mit Text, abgetrennt unter der Navigation */
+@media (max-width: 1240px) {
+    .navigation.offen {
+        display: block;
+    }
+
+    .navigation .nav-konto {
+        margin: 0.5rem 0 0;
+        padding: 0.5rem 0 0;
+        border-left: 0;
+        border-top: 1px solid var(--linie);
+    }
+
+    .nav-konto-name,
+    .nav-konto .nav-text {
+        position: static;
+        width: auto;
+        height: auto;
+        margin: 0;
+        overflow: visible;
+        clip: auto;
+        white-space: normal;
+    }
+
+    .nav-konto-name {
+        padding: 0.5rem 0.9rem;
+        color: var(--text-3);
+        font-size: 0.9rem;
+    }
+
+    .navigation .nav-konto a,
+    .nav-abmelden button {
+        width: 100%;
+        padding: 0.75rem 0.9rem;
+    }
+}
+
+/* ---------- Anmeldung und eigenes Konto ---------- */
+
+.anmelden {
+    display: grid;
+    place-items: center;
+    padding-block: clamp(0.5rem, 4vw, 2.5rem);
+}
+
+.anmelden-karte {
+    width: min(100%, 27rem);
+}
+
+.anmelden-karte,
+.formular-schmal {
+    display: flex;
+    flex-direction: column;
+    gap: 1.1rem;
+}
+
+.formular-schmal {
+    max-width: 36rem;
+}
+
+.anmelden-karte h1 {
+    margin: 0;
+}
+
+.anmelden-karte .ueberzeile,
+.anmelden-karte .leise,
+.anmelden-karte .meldung {
+    margin: 0;
+}
+
+.anmelden-karte .btn-primaer {
+    width: 100%;
+    justify-content: center;
+}
+
+.anmelden-hinweis {
+    margin: 0;
 }
 
 /* ---------- Hauptbereich ---------- */

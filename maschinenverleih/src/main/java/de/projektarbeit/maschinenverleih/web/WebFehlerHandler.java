@@ -18,6 +18,8 @@ public class WebFehlerHandler {
         seite.setStatus(ex.getStatusCode());
         seite.addObject("status", ex.getStatusCode().value());
         seite.addObject("grund", ex.getReason());
+        // @ModelAttribute-Methoden laufen bei Fehlerseiten nicht - Navigation trotzdem anzeigen
+        seite.addObject("aktuellerBenutzer", AktuellerBenutzerAdvice.aktuellerBenutzer());
         return seite;
     }
 }
