@@ -2,16 +2,19 @@
 <html lang="de" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{fragments/layout :: layout(~{::title}, ~{::#seite})}">
 <head>
-    <title>Reservierungen – Maschinenverleih</title>
+    <title th:text="(${aktuellerBenutzer.verwaltung} ? 'Reservierungen' : 'Meine Reservierungen') + ' – Maschinenverleih'">Reservierungen – Maschinenverleih</title>
 </head>
 <body>
-<div id="seite">
+<!-- Verwaltung: alle Reservierungen mit Kundenfilter. Kunde: nur eigene, ohne Filter und Kundenspalte (Ticket 2) -->
+<div id="seite" th:with="verwaltung=${aktuellerBenutzer.verwaltung}">
     <div class="seitenkopf">
         <div>
             <span class="ueberzeile">Übersicht</span>
-            <h1>Reservierungen</h1>
-            <p>Alle Reservierungen, neueste Mietbeginne zuerst. Stornierte Reservierungen bleiben zur
+            <h1 th:text="${verwaltung} ? 'Reservierungen' : 'Meine Reservierungen'">Reservierungen</h1>
+            <p th:if="${verwaltung}">Alle Reservierungen, neueste Mietbeginne zuerst. Stornierte Reservierungen bleiben zur
                 Nachvollziehbarkeit sichtbar.</p>
+            <p th:unless="${verwaltung}">Ihre Reservierungen, neueste Mietbeginne zuerst. Stornierte Reservierungen bleiben
+                zur Nachvollziehbarkeit sichtbar.</p>
         </div>
         <div class="aktionen">
             <a class="btn btn-primaer" th:href="@{/suche}">
@@ -21,7 +24,8 @@
         </div>
     </div>
 
-    <form class="filterleiste" th:action="@{/reservierungen}" method="get" aria-label="Reservierungen filtern">
+    <form class="filterleiste" th:action="@{/reservierungen}" method="get" aria-label="Reservierungen filtern"
+          th:if="${verwaltung}">
         <div class="feld">
             <label for="filter-kunde">Kunde</label>
             <select id="filter-kunde" name="kundeId">
@@ -36,7 +40,7 @@
 
     <div th:if="${#lists.isEmpty(reservierungen)}" class="leer">
         <span class="leer-icon"><svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#kalender"/></svg></span>
-        <h2>Noch keine Reservierungen</h2>
+        <h2 th:text="${verwaltung} ? 'Noch keine Reservierungen' : 'Sie haben noch keine Reservierungen'">Noch keine Reservierungen</h2>
         <p>Suchen Sie eine freie Maschine und reservieren Sie sie in wenigen Schritten.</p>
         <a class="btn btn-primaer" th:href="@{/suche}">Maschine suchen</a>
     </div>
@@ -48,7 +52,7 @@
             <tr>
                 <th scope="col">Nr.</th>
                 <th scope="col">Maschine</th>
-                <th scope="col">Kunde</th>
+                <th scope="col" th:if="${verwaltung}">Kunde</th>
                 <th scope="col">Zeitraum</th>
                 <th scope="col" class="rechts">Preis</th>
                 <th scope="col">Status</th>
@@ -62,7 +66,7 @@
                     <span class="zelle-titel" th:text="${r.maschine}">Minibagger</span>
                     <span class="zelle-unter" th:text="${r.standort}">Bielefeld</span>
                 </td>
-                <td th:text="${r.kunde}">Max Mustermann</td>
+                <td th:if="${verwaltung}" th:text="${r.kunde}">Max Mustermann</td>
                 <td class="zahl">
                     <span class="zelle-titel" th:text="${#temporals.format(r.von, 'dd.MM.yyyy')} + ' – ' + ${#temporals.format(r.bis, 'dd.MM.yyyy')}">01.12.2026 – 05.12.2026</span>
                     <span class="zelle-unter" th:text="${r.mietTage == 1} ? '1 Tag' : ${r.mietTage} + ' Tage'">5 Tage</span>

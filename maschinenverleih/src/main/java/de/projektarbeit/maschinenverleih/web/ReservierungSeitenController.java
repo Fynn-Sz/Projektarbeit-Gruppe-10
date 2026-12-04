@@ -17,6 +17,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import de.projektarbeit.maschinenverleih.dto.MaschineResponse;
 import de.projektarbeit.maschinenverleih.dto.ReservierungRequest;
+import de.projektarbeit.maschinenverleih.security.ZugriffsPruefung;
 import de.projektarbeit.maschinenverleih.service.KategorieService;
 import de.projektarbeit.maschinenverleih.service.KundeService;
 import de.projektarbeit.maschinenverleih.service.MaschineService;
@@ -26,6 +27,8 @@ import de.projektarbeit.maschinenverleih.service.mail.MailService;
 
 /**
  * US 1: Verfuegbarkeitssuche -> Maschine auswaehlen -> verbindlich reservieren -> Bestaetigung.
+ * Ticket 2 zu US 8: Die Verwaltung bucht fuer jeden Kunden und sieht alle Reservierungen.
+ * Ein Kunde bucht nur fuer sich selbst und sieht/storniert nur eigene Reservierungen (ZugriffsPruefung).
  */
 @Controller
 public class ReservierungSeitenController {
@@ -41,10 +44,11 @@ public class ReservierungSeitenController {
     private final StandortService standortService;
     private final Formularpruefung pruefung;
     private final MailService mailService;
+    private final ZugriffsPruefung zugriff;
 
     public ReservierungSeitenController(MaschineService maschineService, ReservierungService reservierungService,
             KundeService kundeService, KategorieService kategorieService, StandortService standortService,
-            Formularpruefung pruefung, MailService mailService) {
+            Formularpruefung pruefung, MailService mailService, ZugriffsPruefung zugriff) {
         this.maschineService = maschineService;
         this.reservierungService = reservierungService;
         this.kundeService = kundeService;
@@ -52,6 +56,7 @@ public class ReservierungSeitenController {
         this.standortService = standortService;
         this.pruefung = pruefung;
         this.mailService = mailService;
+        this.zugriff = zugriff;
     }
 
     @GetMapping("/suche")
@@ -97,7 +102,8 @@ public class ReservierungSeitenController {
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate von,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate bis,
             @RequestParam(required = false) Long kundeId, Model model) {
-        befuelleReservierung(model, maschineId, von, bis, kundeId);
+        // Kunde: bucht immer fuer sich selbst - eine fremde kundeId wird abgelehnt (403 + Audit)
+        befuelleReservierung(model, maschineId, von, bis, zugriff.kundeFuerAnfrage(kundeId));
         return "reservierungen/reservieren";
     }
 
@@ -106,6 +112,8 @@ public class ReservierungSeitenController {
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate von,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate bis,
             @RequestParam(required = false) Long kundeId, Model model, RedirectAttributes weiterleitung) {
+        // Kunde: Gebucht wird zwingend mit der eigenen Kunden-ID, auch wenn das Formular manipuliert wurde
+        kundeId = zugriff.kundeFuerAnfrage(kundeId);
         var request = new ReservierungRequest(kundeId, maschineId, von, bis);
         var meldungen = pruefung.meldungen(request);
         if (!meldungen.isEmpty()) {
@@ -128,16 +136,23 @@ public class ReservierungSeitenController {
     @GetMapping("/reservierungen")
     public String reservierungen(@RequestParam(required = false) Long kundeId, Model model) {
         model.addAttribute("seite", "reservierungen");
-        model.addAttribute("reservierungen", reservierungService.alle(kundeId));
-        model.addAttribute("kunden", kundeService.alle());
-        model.addAttribute("kundeId", kundeId);
         model.addAttribute("heute", LocalDate.now());
+        if (zugriff.istVerwaltung()) {
+            model.addAttribute("reservierungen", reservierungService.alle(kundeId));
+            model.addAttribute("kunden", kundeService.alle());
+            model.addAttribute("kundeId", kundeId);
+        } else {
+            // Kunde: nur eigene Reservierungen, keine Kundenliste; ?kundeId=<fremd> -> 403 + Audit
+            model.addAttribute("reservierungen", reservierungService.alle(zugriff.kundeFuerAnfrage(kundeId)));
+        }
         return "reservierungen/liste";
     }
 
     @GetMapping("/reservierungen/{id}")
     public String reservierung(@PathVariable Long id, Model model) {
         var reservierung = reservierungService.finde(id);
+        // Fremde Reservierung eines anderen Kunden -> 403 + Audit (IDOR-Schutz)
+        zugriff.pruefeKundenZugriff(reservierung.kundeId(), "reservierung", id);
         model.addAttribute("seite", "reservierungen");
         model.addAttribute("reservierung", reservierung);
         // Fuer den Hinweis auf der Bestaetigungsseite: geht eine Mail raus - und wohin?
@@ -149,6 +164,9 @@ public class ReservierungSeitenController {
     @PostMapping("/reservierungen/{id}/stornieren")
     public String stornieren(@PathVariable Long id, RedirectAttributes weiterleitung) {
         try {
+            // Vor dem Stornieren: gehoert die Reservierung dem angemeldeten Kunden? Sonst 403 + Audit
+            // (die AccessDeniedException wird hier bewusst NICHT abgefangen)
+            zugriff.pruefeKundenZugriff(reservierungService.finde(id).kundeId(), "reservierung", id);
             var storniert = reservierungService.stornieren(id);
             String email = kundeService.finde(storniert.kundeId()).email();
             String mailHinweis = mailService.istVersandBereit() && email != null && !email.isBlank()
@@ -171,8 +189,13 @@ public class ReservierungSeitenController {
         model.addAttribute("bis", bis);
         model.addAttribute("tage", tage);
         model.addAttribute("gesamtpreis", maschine.tagesmietpreis().multiply(BigDecimal.valueOf(tage)));
-        model.addAttribute("kunden", kundeService.alle());
         model.addAttribute("kundeId", kundeId);
+        if (zugriff.istVerwaltung()) {
+            model.addAttribute("kunden", kundeService.alle());
+        } else {
+            // Kunde: keine Kundenliste - nur die eigenen Daten zur Anzeige "Buchung für ..."
+            model.addAttribute("eigenerKunde", kundeService.finde(zugriff.eigeneKundeId()));
+        }
     }
 
     // von und bis zaehlen beide als Miettag (wie in ReservierungResponse)

@@ -5,6 +5,8 @@ import java.util.List;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 import de.projektarbeit.maschinenverleih.dto.AuditLogResponse;
 import de.projektarbeit.maschinenverleih.model.AuditAktion;
@@ -22,6 +24,10 @@ public class AuditService {
 
     // Spalte audit_log.benutzer ist VARCHAR(100)
     private static final int MAX_BENUTZER_LAENGE = 100;
+
+    // Spalte audit_log.tabelle ist VARCHAR(50); Details (neue_werte, TEXT) auf eine lesbare Laenge begrenzen
+    private static final int MAX_TABELLE_LAENGE = 50;
+    private static final int MAX_DETAILS_LAENGE = 500;
 
     private final AuditLogRepository repository;
 
@@ -49,6 +55,23 @@ public class AuditService {
         repository.save(new AuditLog(name.isEmpty() ? UNBEKANNT : name, aktion, tabelle, datensatzId, null, details));
     }
 
+    /**
+     * Verweigerten Zugriff (HTTP 403) protokollieren - in eigener Transaktion (REQUIRES_NEW), damit der Eintrag
+     * in jedem Fall bestehen bleibt, auch wenn eine umgebende Transaktion zurueckgerollt wird.
+     * Bereich und Details enthalten Teile der aufgerufenen Adresse (Eingabe von aussen): Steuerzeichen werden
+     * entfernt und die Laenge begrenzt.
+     *
+     * @param tabelleOderBereich z. B. "reservierung" (fremder Datensatz) oder "maschinen" (gesperrter Bereich)
+     * @param datensatzId        ID des fremden Datensatzes, sonst {@code null}
+     */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void protokolliereZugriffVerweigert(String benutzername, String tabelleOderBereich, Long datensatzId,
+            String details) {
+        String bereich = bereinige(tabelleOderBereich, MAX_TABELLE_LAENGE);
+        protokolliereSicherheitsereignis(benutzername, AuditAktion.ZUGRIFF_VERWEIGERT,
+                bereich.isEmpty() ? UNBEKANNT : bereich, datensatzId, bereinige(details, MAX_DETAILS_LAENGE));
+    }
+
     public List<AuditLogResponse> historie(String tabelle, Long datensatzId) {
         return repository.findByTabelleAndDatensatzIdOrderByZeitpunktDesc(tabelle, datensatzId).stream()
                 .map(AuditLogResponse::von)
@@ -66,12 +89,16 @@ public class AuditService {
 
     /** Steuerzeichen (z. B. Zeilenumbrueche) entfernen und auf die Spaltenlaenge kuerzen. */
     static String bereinige(String text) {
+        return bereinige(text, MAX_BENUTZER_LAENGE);
+    }
+
+    static String bereinige(String text, int maxLaenge) {
         if (text == null) {
             return "";
         }
         String ohneSteuerzeichen = text.replaceAll("\\p{Cntrl}", " ").strip();
-        return ohneSteuerzeichen.length() > MAX_BENUTZER_LAENGE
-                ? ohneSteuerzeichen.substring(0, MAX_BENUTZER_LAENGE)
+        return ohneSteuerzeichen.length() > maxLaenge
+                ? ohneSteuerzeichen.substring(0, maxLaenge)
                 : ohneSteuerzeichen;
     }
 }

@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::#seite})}">
+<head>
+    <title th:text="(${#fields.hasErrors('${formular.*}')} ? 'Fehler: ' : '') + (${benutzer} ? 'Benutzer ' + ${benutzer.benutzername} + ' bearbeiten' : 'Benutzer anlegen') + ' – Maschinenverleih'">Benutzer anlegen – Maschinenverleih</title>
+</head>
+<body>
+<!-- Benutzer anlegen/bearbeiten (Ticket 2). "benutzer" ist beim Anlegen null.
+     Alle Regeln (Eindeutigkeit, Kunde bei Rolle Kunde, Passwortlaenge, letzter Administrator) prueft der Server. -->
+<div id="seite" th:with="neu=${benutzer == null},
+                         eigenes=${benutzer != null and #strings.equalsIgnoreCase(benutzer.benutzername, aktuellerBenutzer.benutzername)}">
+    <nav class="brotkrumen" aria-label="Brotkrumen">
+        <ol>
+            <li><a th:href="@{/benutzer}">Benutzer &amp; Rollen</a></li>
+            <li aria-current="page" th:text="${neu} ? 'Neues Konto' : 'Konto ' + ${benutzer.benutzername} + ' bearbeiten'">Neues Konto</li>
+        </ol>
+    </nav>
+
+    <div class="seitenkopf">
+        <div>
+            <span class="ueberzeile" th:text="${neu} ? 'Anlegen' : 'Bearbeiten'">Anlegen</span>
+            <h1 th:text="${neu} ? 'Benutzerkonto anlegen' : 'Konto ' + ${benutzer.benutzername} + ' bearbeiten'">Benutzerkonto anlegen</h1>
+            <p>Pflichtfelder sind mit <span class="pflicht">*</span> markiert.
+                <span th:unless="${neu}">Jede Änderung wird mit altem und neuem Wert im Audit-Trail protokolliert – Passwörter nie.</span></p>
+        </div>
+    </div>
+
+    <div th:if="${eigenes}" class="meldung meldung--info" role="note">
+        <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#info"/></svg>
+        <p>Sie bearbeiten Ihr eigenes Konto. Ändern Sie Ihre Rolle oder setzen Sie ein neues Passwort, werden Sie nach dem
+            Speichern abgemeldet und müssen sich neu anmelden.</p>
+    </div>
+
+    <form class="karte" th:object="${formular}" method="post" novalidate
+          th:action="${neu} ? @{/benutzer} : @{/benutzer/{id}(id=${benutzer.id})}">
+
+        <div th:if="${#fields.hasErrors('*')}" class="meldung meldung--fehler" role="alert" tabindex="-1" id="fehlerliste" data-fehlerliste>
+            <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#warnung"/></svg>
+            <div>
+                <strong>Bitte prüfen Sie Ihre Eingaben</strong>
+                <ul>
+                    <li th:each="e : ${#fields.globalErrors()}" th:text="${e}">Allgemeiner Fehler</li>
+                    <li th:each="e : ${#fields.detailedErrors()}" th:if="${!e.global}">
+                        <a th:href="'#' + ${e.fieldName}" th:text="${e.message}">Feldfehler</a></li>
+                </ul>
+            </div>
+        </div>
+
+        <fieldset class="feldgruppe">
+            <legend>Konto</legend>
+
+            <!-- Bearbeiten: Benutzername nur anzeigen - er ist unveraenderlich, weil er als Text im Audit-Trail steht -->
+            <dl class="details" th:unless="${neu}">
+                <div><dt>Benutzername</dt><dd id="benutzername" tabindex="-1" th:text="${benutzer.benutzername}">max.mustermann</dd></div>
+                <div><dt>Status</dt>
+                    <dd th:text="${!benutzer.aktiv} ? 'Deaktiviert' : (${benutzer.gesperrt} ? 'Vorübergehend gesperrt (zu viele Fehlversuche)' : 'Aktiv')">Aktiv</dd></div>
+                <div><dt>Letzte Anmeldung</dt>
+                    <dd th:text="${benutzer.letzteAnmeldung != null} ? ${#temporals.format(benutzer.letzteAnmeldung, 'dd.MM.yyyy, HH:mm')} + ' Uhr' : 'noch nie'">noch nie</dd></div>
+                <div><dt>Angelegt am</dt>
+                    <dd th:text="${#temporals.format(benutzer.erstelltAm, 'dd.MM.yyyy, HH:mm')} + ' Uhr'">01.12.2026, 08:00 Uhr</dd></div>
+            </dl>
+
+            <div class="formular-raster" th:classappend="${neu} ? '' : 'abstand-oben'">
+                <div class="feld" th:if="${neu}" th:classappend="${#fields.hasErrors('benutzername')} ? 'feld--fehler'">
+                    <label for="benutzername">Benutzername<span class="pflicht" aria-hidden="true">*</span></label>
+                    <input type="text" th:field="*{benutzername}" required minlength="3" maxlength="50"
+                           autocomplete="off" autocapitalize="none" spellcheck="false"
+                           th:aria-describedby="${#fields.hasErrors('benutzername')} ? 'benutzername-hinweis benutzername-fehler' : 'benutzername-hinweis'"
+                           th:aria-invalid="${#fields.hasErrors('benutzername')} ? 'true'">
+                    <p class="feld-hinweis" id="benutzername-hinweis">3 bis 50 Zeichen: Buchstaben, Ziffern und . _ @ -
+                        (keine Leerzeichen). Kann später nicht mehr geändert werden.</p>
+                    <p class="feld-fehler" id="benutzername-fehler" th:if="${#fields.hasErrors('benutzername')}" th:errors="*{benutzername}"></p>
+                </div>
+
+                <div class="feld" th:classappend="${#fields.hasErrors('rolle')} ? 'feld--fehler'">
+                    <label for="rolle">Rolle<span class="pflicht" aria-hidden="true">*</span></label>
+                    <select th:field="*{rolle}" required data-rolle-auswahl
+                            th:aria-describedby="${#fields.hasErrors('rolle')} ? 'rolle-hinweis rolle-fehler' : 'rolle-hinweis'"
+                            th:aria-invalid="${#fields.hasErrors('rolle')} ? 'true'">
+                        <option th:each="r : ${rollen}" th:value="${r}" th:text="${r.bezeichnung}">Kunde</option>
+                    </select>
+                    <p class="feld-hinweis" id="rolle-hinweis">Verwaltung: Maschinen, Kunden, Reservierungen und Benutzer
+                        verwalten. Kunde: sieht nur eigene Reservierungen und bucht nur für sich selbst.</p>
+                    <p class="feld-fehler" id="rolle-fehler" th:if="${#fields.hasErrors('rolle')}" th:errors="*{rolle}"></p>
+                </div>
+
+                <!-- Nur bei der Rolle Kunde. Mit JavaScript wird das Feld bei "Verwaltung" ausgeblendet;
+                     ohne JavaScript bleibt es sichtbar und der Server ignoriert es bei der Rolle Verwaltung. -->
+                <div class="feld" data-nur-kunde th:classappend="${#fields.hasErrors('kundeId')} ? 'feld--fehler'">
+                    <label for="kundeId">Kunde<span class="pflicht" aria-hidden="true">*</span></label>
+                    <select th:field="*{kundeId}"
+                            th:aria-describedby="${#fields.hasErrors('kundeId')} ? 'kundeId-hinweis kundeId-fehler' : 'kundeId-hinweis'"
+                            th:aria-invalid="${#fields.hasErrors('kundeId')} ? 'true'">
+                        <option value="">Bitte auswählen …</option>
+                        <option th:each="k : ${kunden}" th:value="${k.id}"
+                                th:text="${k.anzeigename} + ' (' + ${k.kundennummer} + ')'">Mustermann Bau GmbH (K-1001)</option>
+                    </select>
+                    <p class="feld-hinweis" id="kundeId-hinweis">
+                        Nur bei der Rolle Kunde. Wählbar sind Kunden, die noch kein Benutzerkonto haben.
+                        <th:block th:if="${#lists.isEmpty(kunden)}">Zurzeit hat jeder Kunde schon ein Konto –
+                            <a th:href="@{/kunden/neu}">neuen Kunden anlegen</a>.</th:block>
+                    </p>
+                    <p class="feld-fehler" id="kundeId-fehler" th:if="${#fields.hasErrors('kundeId')}" th:errors="*{kundeId}"></p>
+                </div>
+            </div>
+        </fieldset>
+
+        <!-- Die Passwortfelder haben bewusst kein th:field: eingegebene Passwoerter werden nie zurueck in die Seite geschrieben -->
+        <fieldset class="feldgruppe">
+            <legend th:text="${neu} ? 'Startpasswort' : 'Neues Passwort (optional)'">Startpasswort</legend>
+            <div class="formular-raster">
+                <div class="feld" th:classappend="${#fields.hasErrors('passwort')} ? 'feld--fehler'">
+                    <label for="passwort"><span th:text="${neu} ? 'Startpasswort' : 'Neues Passwort'">Startpasswort</span><span
+                            class="pflicht" aria-hidden="true" th:if="${neu}">*</span></label>
+                    <input type="password" id="passwort" name="passwort" minlength="12" autocomplete="new-password"
+                           th:required="${neu}"
+                           th:aria-describedby="${#fields.hasErrors('passwort')} ? 'passwort-hinweis passwort-fehler' : 'passwort-hinweis'"
+                           th:aria-invalid="${#fields.hasErrors('passwort')} ? 'true'">
+                    <p class="feld-hinweis" id="passwort-hinweis" th:if="${neu}">Mindestens 12 Zeichen. Teilen Sie es der Person auf
+                        sicherem Weg mit – sie kann es danach unter „Passwort ändern“ selbst ändern.</p>
+                    <p class="feld-hinweis" id="passwort-hinweis" th:unless="${neu}">Leer lassen, um das bisherige Passwort zu behalten.
+                        Ein neues Passwort (mindestens 12 Zeichen) hebt eine Sperre auf und beendet alle Sitzungen des Kontos.</p>
+                    <p class="feld-fehler" id="passwort-fehler" th:if="${#fields.hasErrors('passwort')}" th:errors="*{passwort}"></p>
+                </div>
+                <div class="feld" th:classappend="${#fields.hasErrors('passwortWiederholung')} ? 'feld--fehler'">
+                    <label for="passwortWiederholung"><span th:text="${neu} ? 'Startpasswort wiederholen' : 'Neues Passwort wiederholen'">Startpasswort wiederholen</span><span
+                            class="pflicht" aria-hidden="true" th:if="${neu}">*</span></label>
+                    <input type="password" id="passwortWiederholung" name="passwortWiederholung" minlength="12" autocomplete="new-password"
+                           th:required="${neu}"
+                           th:aria-describedby="${#fields.hasErrors('passwortWiederholung')} ? 'passwortWiederholung-fehler'"
+                           th:aria-invalid="${#fields.hasErrors('passwortWiederholung')} ? 'true'">
+                    <p class="feld-fehler" id="passwortWiederholung-fehler" th:if="${#fields.hasErrors('passwortWiederholung')}" th:errors="*{passwortWiederholung}"></p>
+                </div>
+            </div>
+
+            <div class="feld feld-auswahl abstand-oben" th:if="${!neu and benutzer.gesperrt}">
+                <input type="checkbox" id="sperreAufheben" th:field="*{sperreAufheben}" aria-describedby="sperreAufheben-hinweis">
+                <label for="sperreAufheben">Kontosperre jetzt aufheben</label>
+                <p class="feld-hinweis" id="sperreAufheben-hinweis">Das Konto ist nach zu vielen falschen Anmeldungen vorübergehend
+                    gesperrt. Aufheben setzt die Fehlversuche zurück.</p>
+            </div>
+        </fieldset>
+
+        <div class="formular-fuss">
+            <a class="btn btn-zweit" th:href="@{/benutzer}">Abbrechen</a>
+            <button class="btn btn-primaer" type="submit">
+                <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#haken"/></svg>
+                <span th:text="${neu} ? 'Konto anlegen' : 'Änderungen speichern'">Konto anlegen</span>
+            </button>
+        </div>
+    </form>
+</div>
+</body>
+</html>

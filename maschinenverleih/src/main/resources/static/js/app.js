@@ -135,6 +135,27 @@ document.addEventListener("DOMContentLoaded", () => {
         ["dragleave", "drop"].forEach((art) => ablage.addEventListener(art, () => ablage.classList.remove("ziehen")));
     });
 
+    // Benutzerformular: Feld "Kunde" nur bei der Rolle Kunde zeigen. Ausgeblendet ist die Auswahl auch deaktiviert
+    // und wird nicht gesendet. Ohne JavaScript bleibt das Feld sichtbar - der Server ignoriert den Kunden bei der
+    // Rolle Verwaltung ohnehin (die Regeln erzwingt immer der Server).
+    document.querySelectorAll("[data-rolle-auswahl]").forEach((rolle) => {
+        const kundenFeld = rolle.form && rolle.form.querySelector("[data-nur-kunde]");
+        if (!kundenFeld) {
+            return;
+        }
+        const auswahl = kundenFeld.querySelector("select");
+        const umschalten = () => {
+            const istKunde = rolle.value === "KUNDE";
+            kundenFeld.hidden = !istKunde;
+            if (auswahl) {
+                auswahl.disabled = !istKunde;
+                auswahl.required = istKunde;
+            }
+        };
+        rolle.addEventListener("change", umschalten);
+        umschalten();
+    });
+
     // Drucken-Knopf auf der Bestaetigungsseite
     document.querySelectorAll("[data-drucken]").forEach((knopf) => {
         knopf.addEventListener("click", () => window.print());

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::#seite})}">
+<head>
+    <title>Impressum – Maschinenverleih</title>
+</head>
+<body>
+<!-- Impressum: fuer alle erreichbar, auch ohne Anmeldung (SecurityConfig) -->
+<div id="seite">
+    <div class="seitenkopf">
+        <div>
+            <span class="ueberzeile">Rechtliches</span>
+            <h1>Impressum</h1>
+        </div>
+    </div>
+
+    <section class="karte" aria-labelledby="anbieter-titel" style="max-width: 40rem">
+        <h2 id="anbieter-titel">Angaben gemäß § 5 DDG</h2>
+        <dl class="details">
+            <div>
+                <dt>Name</dt>
+                <dd>Fynn Szepat</dd>
+            </div>
+            <div>
+                <dt>Anschrift</dt>
+                <dd>Allensteinerstr. 6<br>51643 Gummersbach</dd>
+            </div>
+            <div>
+                <dt>E-Mail</dt>
+                <dd><a href="mailto:fynn.coding@gmail.com">fynn.coding@gmail.com</a></dd>
+            </div>
+            <div>
+                <dt>Telefon</dt>
+                <dd><a href="tel:+491736302799">0173 6302799</a></dd>
+            </div>
+        </dl>
+    </section>
+</div>
+</body>
+</html>

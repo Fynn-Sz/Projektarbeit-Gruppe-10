@@ -15,13 +15,14 @@
 
     <nav class="brotkrumen" aria-label="Brotkrumen" th:unless="${neu}">
         <ol>
-            <li><a th:href="@{/reservierungen}">Reservierungen</a></li>
+            <li><a th:href="@{/reservierungen}" th:text="${aktuellerBenutzer.verwaltung} ? 'Reservierungen' : 'Meine Reservierungen'">Reservierungen</a></li>
             <li aria-current="page" th:text="'#' + ${r.id}">#12</li>
         </ol>
     </nav>
 
     <article class="bestaetigung">
-        <header class="bestaetigung-kopf" role="status">
+        <!-- div statt header: role="status" ist auf <header> nicht erlaubt (axe aria-allowed-role) -->
+        <div class="bestaetigung-kopf" role="status">
             <span class="haken" th:classappend="${storniert} ? 'haken--storniert'" aria-hidden="true">
                 <svg focusable="false" th:unless="${storniert}"><use href="/img/icons.svg#haken"/></svg>
                 <svg focusable="false" th:if="${storniert}"><use href="/img/icons.svg#storno"/></svg>
@@ -29,7 +30,7 @@
             <h1 th:text="${storniert} ? 'Reservierung storniert' : (${neu} ? 'Reservierung bestätigt!' : 'Reservierung')">Reservierung bestätigt!</h1>
             <p class="leise" th:if="${neu}">Die Maschine ist verbindlich für Sie reserviert. Bitte notieren Sie sich die Reservierungsnummer.</p>
             <span class="reservierungsnummer">Reservierungsnummer <strong th:text="'#' + ${r.id}">#12</strong></span>
-        </header>
+        </div>
 
         <div class="karte karte--akzent">
             <div class="karte-kopf">

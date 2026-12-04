@@ -2,7 +2,8 @@ package de.projektarbeit.maschinenverleih.model;
 
 /**
  * Rolle eines Benutzerkontos. Gespeichert wird der Name der Konstante (Spalte benutzer.rolle).
- * Welche Rolle was darf, regelt Ticket 2; hier gibt es nur die Werte.
+ * Was jede Rolle darf, legt SecurityConfig (Bereiche) und ZugriffsPruefung (einzelne Datensaetze) fest:
+ * VERWALTUNG betreut den gesamten Verleih, KUNDE sieht nur eigene Daten und bucht nur fuer sich selbst.
  */
 public enum Rolle {
     VERWALTUNG("Verwaltung"),
