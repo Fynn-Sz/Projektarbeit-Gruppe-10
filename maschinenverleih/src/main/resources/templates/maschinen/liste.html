@@ -5,7 +5,10 @@
     <title>Maschinen – Maschinenverleih</title>
 </head>
 <body>
-<div id="seite">
+<!-- Ansehen: alle mit STAMMDATEN_LESEN (auch Buchhaltung). Anlegen, Bearbeiten, Loeschen, Import nur mit
+     STAMMDATEN_BEARBEITEN, Historie nur mit HISTORIE_LESEN - erzwungen in der SecurityConfig. -->
+<div id="seite" th:with="bearbeiten=${aktuellerBenutzer.darf('STAMMDATEN_BEARBEITEN')},
+                         historie=${aktuellerBenutzer.darf('HISTORIE_LESEN')}">
     <div class="seitenkopf">
         <div>
             <span class="ueberzeile">Stammdaten</span>
@@ -13,7 +16,7 @@
             <p>Alle Maschinen mit ihren Stammdaten. Jede Änderung wird mit Zeitpunkt und altem bzw. neuem Wert
                 in der Historie protokolliert.</p>
         </div>
-        <div class="aktionen">
+        <div class="aktionen" th:if="${bearbeiten}">
             <a class="btn btn-zweit" th:href="@{/maschinen/import}">
                 <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#upload"/></svg>
                 Excel importieren
@@ -49,7 +52,7 @@
     <div th:if="${#lists.isEmpty(maschinen)}" class="leer">
         <span class="leer-icon"><svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#maschine"/></svg></span>
         <h2>Keine Maschinen gefunden</h2>
-        <p>Legen Sie eine Maschine an oder übernehmen Sie Ihren Bestand per Excel-Import.</p>
+        <p th:if="${bearbeiten}">Legen Sie eine Maschine an oder übernehmen Sie Ihren Bestand per Excel-Import.</p>
     </div>
 
     <div class="tabelle-rahmen" th:unless="${#lists.isEmpty(maschinen)}" tabindex="0" role="region" aria-label="Maschinenliste">
@@ -63,7 +66,7 @@
                 <th scope="col" class="rechts">Betriebsstd.</th>
                 <th scope="col" class="rechts">Preis / Tag</th>
                 <th scope="col">Status</th>
-                <th scope="col" class="rechts"><span class="sr-only">Aktionen</span></th>
+                <th scope="col" class="rechts" th:if="${bearbeiten or historie}"><span class="sr-only">Aktionen</span></th>
             </tr>
             </thead>
             <tbody>
@@ -81,17 +84,17 @@
                 <td class="rechts zahl" th:text="${#numbers.formatDecimal(m.tagesmietpreis, 1, 'POINT', 2, 'COMMA')} + ' €'">89,00 €</td>
                 <td><span class="plakette" th:classappend="${'status-' + #strings.toLowerCase(m.status.name())}"
                           th:text="${m.status.bezeichnung}">Verfügbar</span></td>
-                <td class="knapp">
+                <td class="knapp" th:if="${bearbeiten or historie}">
                     <div class="zeilen-aktionen">
-                        <a class="icon-btn" th:href="@{/maschinen/{id}/bearbeiten(id=${m.id})}" th:title="${m.inventarnummer} + ' bearbeiten'">
+                        <a class="icon-btn" th:if="${bearbeiten}" th:href="@{/maschinen/{id}/bearbeiten(id=${m.id})}" th:title="${m.inventarnummer} + ' bearbeiten'">
                             <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#bearbeiten"/></svg>
                             <span class="sr-only" th:text="${m.inventarnummer} + ' bearbeiten'">Bearbeiten</span>
                         </a>
-                        <a class="icon-btn" th:href="@{/maschinen/{id}/historie(id=${m.id})}" th:title="'Historie von ' + ${m.inventarnummer}">
+                        <a class="icon-btn" th:if="${historie}" th:href="@{/maschinen/{id}/historie(id=${m.id})}" th:title="'Historie von ' + ${m.inventarnummer}">
                             <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#historie"/></svg>
                             <span class="sr-only" th:text="'Historie von ' + ${m.inventarnummer}">Historie</span>
                         </a>
-                        <form method="post" th:action="@{/maschinen/{id}/loeschen(id=${m.id})}"
+                        <form method="post" th:if="${bearbeiten}" th:action="@{/maschinen/{id}/loeschen(id=${m.id})}"
                               data-rueckfrage-titel="Maschine löschen?" data-rueckfrage-knopf="Ja, löschen"
                               th:attr="data-rueckfrage=${m.inventarnummer} + ' (' + ${m.bezeichnung} + ') wird dauerhaft gelöscht. Maschinen mit Reservierungen können nicht gelöscht werden – setzen Sie dann den Status auf „Außer Betrieb“.'">
                             <button class="icon-btn icon-btn--gefahr" type="submit" th:title="${m.inventarnummer} + ' löschen'">

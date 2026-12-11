@@ -44,36 +44,34 @@
             <span class="sr-only">Menü</span>
         </button>
 
-        <!-- Menuepunkte je Rolle (Ticket 2). Ausblenden ist nur Komfort - die Rechte erzwingt der Server.
-             navigation--kompakt: Die sieben Eintraege der Verwaltung passen nur ohne Symbole in die Zeile (app.css). -->
+        <!-- Menuepunkte je Berechtigung (Ticket 2). Ausblenden ist nur Komfort - die Rechte erzwingt der Server.
+             navigation--kompakt: Bei Mitarbeitern passen die Eintraege nur ohne Symbole in die Zeile (app.css). -->
         <nav class="navigation" id="hauptnavigation" aria-label="Hauptnavigation" th:if="${aktuellerBenutzer != null}"
-             th:classappend="${aktuellerBenutzer.verwaltung} ? 'navigation--kompakt'">
+             th:classappend="${aktuellerBenutzer.mitarbeiter} ? 'navigation--kompakt'">
             <ul>
                 <li><a th:href="@{/}" th:aria-current="${seite == 'start'} ? 'page'">
                     <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#start"/></svg>Start</a></li>
-                <li><a th:href="@{/suche}" th:aria-current="${seite == 'suche'} ? 'page'">
+                <li th:if="${aktuellerBenutzer.darfReservieren()}"><a th:href="@{/suche}" th:aria-current="${seite == 'suche'} ? 'page'">
                     <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#suche"/></svg>Suchen &amp; Reservieren</a></li>
-                <li><a th:href="@{/reservierungen}" th:aria-current="${seite == 'reservierungen'} ? 'page'">
+                <li th:if="${aktuellerBenutzer.mitarbeiter or aktuellerBenutzer.kunde}"><a th:href="@{/reservierungen}" th:aria-current="${seite == 'reservierungen'} ? 'page'">
                     <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#kalender"/></svg><span
-                        th:text="${aktuellerBenutzer.verwaltung} ? 'Reservierungen' : 'Meine Reservierungen'">Reservierungen</span></a></li>
-                <th:block th:if="${aktuellerBenutzer.verwaltung}">
-                    <li><a th:href="@{/maschinen}" th:aria-current="${seite == 'maschinen'} ? 'page'">
-                        <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#maschine"/></svg>Maschinen</a></li>
-                    <li><a th:href="@{/maschinen/import}" th:aria-current="${seite == 'import'} ? 'page'">
-                        <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#upload"/></svg>Import</a></li>
-                    <li><a th:href="@{/kunden}" th:aria-current="${seite == 'kunden'} ? 'page'">
-                        <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#kunden"/></svg>Kunden</a></li>
-                    <li><a th:href="@{/benutzer}" th:aria-current="${seite == 'benutzer'} ? 'page'">
-                        <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#benutzer-verwaltung"/></svg>Benutzer</a></li>
-                </th:block>
-                <li th:if="${aktuellerBenutzer.kunde}"><a th:href="@{/meine-daten}" th:aria-current="${seite == 'meine-daten'} ? 'page'">
+                        th:text="${aktuellerBenutzer.mitarbeiter} ? 'Reservierungen' : 'Meine Reservierungen'">Reservierungen</span></a></li>
+                <li th:if="${aktuellerBenutzer.darf('STAMMDATEN_LESEN')}"><a th:href="@{/maschinen}" th:aria-current="${seite == 'maschinen' or seite == 'import'} ? 'page'">
+                    <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#maschine"/></svg>Maschinen</a></li>
+                <li th:if="${aktuellerBenutzer.darf('STAMMDATEN_LESEN')}"><a th:href="@{/kunden}" th:aria-current="${seite == 'kunden'} ? 'page'">
+                    <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#kunden"/></svg>Kunden</a></li>
+                <li th:if="${aktuellerBenutzer.darf('ABRECHNUNG_EXPORTIEREN')}"><a th:href="@{/abrechnung}" th:aria-current="${seite == 'abrechnung'} ? 'page'">
+                    <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#tabelle"/></svg>Abrechnung</a></li>
+                <li th:if="${aktuellerBenutzer.darf('BENUTZER_VERWALTEN')}"><a th:href="@{/benutzer}" th:aria-current="${seite == 'benutzer'} ? 'page'">
+                    <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#benutzer-verwaltung"/></svg>Benutzer</a></li>
+                <li th:if="${aktuellerBenutzer.darf('EIGENE_KUNDENDATEN')}"><a th:href="@{/meine-daten}" th:aria-current="${seite == 'meine-daten'} ? 'page'">
                     <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#benutzer"/></svg>Meine Daten</a></li>
             </ul>
             <!-- Eigenes Konto. Breite Bildschirme: nur Symbole (Name bleibt fuer Screenreader und als Tooltip),
                  im aufgeklappten Menue mit Text -->
             <ul class="nav-konto">
                 <li class="nav-konto-name">Angemeldet als <strong th:text="${aktuellerBenutzer.benutzername}">admin</strong><span
-                        th:if="${aktuellerBenutzer.rolle}" th:text="' (' + ${aktuellerBenutzer.rolle} + ')'"> (Verwaltung)</span></li>
+                        th:if="${aktuellerBenutzer.rolle}" th:text="' (' + ${aktuellerBenutzer.rolle} + ')'"> (Administrator)</span></li>
                 <li><a th:href="@{/konto/passwort}" th:aria-current="${seite == 'konto'} ? 'page'"
                        th:title="'Passwort ändern (angemeldet als ' + ${aktuellerBenutzer.benutzername} + ')'">
                     <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#schluessel"/></svg><span class="nav-text">Passwort ändern</span></a></li>
@@ -117,12 +115,13 @@
     <div class="container fuss-innen">
         <p style="margin:0">© <span th:text="${#temporals.year(#temporals.createNow())}">2026</span>
             Maschinenverleih · Projektarbeit</p>
-        <!-- Impressum fuer alle (auch ohne Anmeldung). REST-API/Swagger und Excel-Vorlage nur fuer die Verwaltung -->
+        <!-- Impressum fuer alle (auch ohne Anmeldung). REST-API/Swagger nur Administrator,
+             Excel-Vorlage nur wer Stammdaten importieren darf -->
         <nav aria-label="Weitere Links">
-            <th:block th:if="${aktuellerBenutzer != null and aktuellerBenutzer.verwaltung}">
-                <a th:href="@{/swagger-ui.html}">API-Dokumentation (Swagger)</a>
-                <a th:href="@{/vorlagen/Maschinen_Import_Vorlage.xlsx}">Excel-Vorlage</a>
-            </th:block>
+            <a th:if="${aktuellerBenutzer != null and aktuellerBenutzer.darf('API_NUTZEN')}"
+               th:href="@{/swagger-ui.html}">API-Dokumentation (Swagger)</a>
+            <a th:if="${aktuellerBenutzer != null and aktuellerBenutzer.darf('STAMMDATEN_BEARBEITEN')}"
+               th:href="@{/vorlagen/Maschinen_Import_Vorlage.xlsx}">Excel-Vorlage</a>
             <a th:href="@{/impressum}" th:aria-current="${seite == 'impressum'} ? 'page'">Impressum</a>
         </nav>
     </div>

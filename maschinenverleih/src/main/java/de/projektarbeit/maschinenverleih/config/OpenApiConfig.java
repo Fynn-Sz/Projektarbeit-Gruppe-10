@@ -19,7 +19,7 @@ public class OpenApiConfig {
                 .title("Maschinenverleih API")
                 .version("0.1.0")
                 .description("REST-API fuer Maschinenstammdaten (US 2) sowie Verfuegbarkeitssuche "
-                        + "und Reservierung (US 1). Nur fuer angemeldete Benutzer der Rolle Verwaltung (US 8); "
+                        + "und Reservierung (US 1). Nur fuer angemeldete Benutzer der Rolle Administrator (US 8); "
                         + "andere Rollen erhalten 403 als ProblemDetail."));
     }
 }

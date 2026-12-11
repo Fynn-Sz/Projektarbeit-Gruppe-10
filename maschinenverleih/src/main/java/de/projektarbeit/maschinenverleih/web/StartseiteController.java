@@ -20,7 +20,7 @@ import de.projektarbeit.maschinenverleih.service.StandortService;
 
 /**
  * Startseite mit Kennzahlen, Schnellsuche und den naechsten Reservierungen.
- * Verwaltung: Gesamtbestand und alle Reservierungen. Kunde: nur die EIGENEN Reservierungen -
+ * Mitarbeiter: Gesamtbestand und alle Reservierungen. Kunde: nur die EIGENEN Reservierungen -
  * die Daten anderer Kunden werden gar nicht erst geladen (DSGVO).
  */
 @Controller
@@ -47,14 +47,14 @@ public class StartseiteController {
     @GetMapping("/")
     public String start(Model model) {
         LocalDate heute = LocalDate.now();
-        boolean verwaltung = zugriff.istVerwaltung();
+        boolean mitarbeiter = zugriff.siehtAlleReservierungen();
         var maschinen = maschineService.alle(null, null);
         // Kunde: ausschliesslich eigene Reservierungen (eigeneKundeId() ist nie null)
-        List<ReservierungResponse> reservierungen = verwaltung
+        List<ReservierungResponse> reservierungen = mitarbeiter
                 ? reservierungService.alle(null)
                 : reservierungService.alle(zugriff.eigeneKundeId());
         var aktive = reservierungen.stream()
-                .filter(r -> r.status() == ReservierungsStatus.BESTAETIGT && !r.bis().isBefore(heute))
+                .filter(r -> r.status().istAktiv() && !r.bis().isBefore(heute))
                 .sorted(Comparator.comparing(ReservierungResponse::von))
                 .toList();
 
@@ -66,7 +66,10 @@ public class StartseiteController {
         model.addAttribute("kategorien", kategorieService.alle());
         model.addAttribute("standorte", standortService.alle());
         model.addAttribute("heute", heute);
-        if (verwaltung) {
+        // Offene Kundenanfragen: Arbeitsliste der Sachbearbeitung bzw. "wird geprueft" beim Kunden
+        model.addAttribute("offeneAnfragen",
+                reservierungen.stream().filter(r -> r.status() == ReservierungsStatus.ANGEFRAGT).count());
+        if (mitarbeiter) {
             model.addAttribute("inWartung",
                     maschinen.stream().filter(m -> m.status() == MaschinenStatus.IN_WARTUNG).count());
             model.addAttribute("anzahlKunden", kundeService.alle().size());

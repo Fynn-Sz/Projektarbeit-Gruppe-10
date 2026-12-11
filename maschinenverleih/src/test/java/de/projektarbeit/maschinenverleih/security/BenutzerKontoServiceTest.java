@@ -39,7 +39,7 @@ class BenutzerKontoServiceTest {
         repository = mock(BenutzerRepository.class);
         auditService = mock(AuditService.class);
         service = new BenutzerKontoService(repository, encoder, auditService);
-        benutzer = new Benutzer("verwaltung", encoder.encode(ALT), Rolle.VERWALTUNG, null);
+        benutzer = new Benutzer("verwaltung", encoder.encode(ALT), Rolle.ADMINISTRATOR, null);
         when(repository.findById(1L)).thenReturn(Optional.of(benutzer));
     }
 

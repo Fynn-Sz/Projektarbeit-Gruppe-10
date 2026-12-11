@@ -984,9 +984,26 @@ main {
     }
 }
 
-/* Ticket 2: Startseite je Rolle - drei Kacheln (Kunde) bzw. fünf Kacheln (Verwaltung) */
+/* Ticket 2: Startseite je Rolle - drei Kacheln (Kunde, Administrator in zwei Reihen) bzw. vier Kacheln
+   (Sachbearbeitung, Buchhaltung) */
 .kacheln--3 {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.kacheln--4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+@media (max-width: 1000px) {
+    .kacheln--4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 520px) {
+    .kacheln--4 {
+        grid-template-columns: 1fr;
+    }
 }
 
 .kacheln--5 {
@@ -1306,6 +1323,17 @@ main {
     color: var(--text-3);
 }
 
+/* Benutzerformular: was jede Rolle darf */
+.rollen-hinweis {
+    display: grid;
+    gap: 0.3rem;
+    padding-left: 1.1rem;
+}
+
+.rollen-hinweis strong {
+    color: var(--text-2);
+}
+
 /* Ankreuzfeld: Kästchen links, Beschriftung daneben, Hinweis darunter */
 .feld-auswahl {
     display: grid;
@@ -1386,6 +1414,40 @@ main {
 
 .suchleiste--kompakt {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* Abrechnung: nur Von und Bis */
+.suchleiste--zeitraum {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+}
+
+@media (max-width: 960px) {
+    .suchleiste--zeitraum .btn {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 520px) {
+    .suchleiste--zeitraum {
+        grid-template-columns: 1fr;
+    }
+}
+
+.zeitraum-schnell {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.1rem;
+    margin: 1rem 0 0;
+}
+
+.abrechnung-kopf {
+    margin-bottom: 1rem;
+}
+
+.leer h3 {
+    margin: 0;
+    font-size: 1.15rem;
+    color: var(--orange-hell);
 }
 
 .suchleiste--kompakt .btn {
@@ -1594,17 +1656,29 @@ main {
 }
 
 .status-ausser_betrieb,
+.status-abgelehnt,
 .aktion-geloescht,
 .konto-deaktiviert {
     color: var(--rot);
     background: var(--rot-bg);
 }
 
-/* Rolle Verwaltung hervorgehoben, Rolle Kunde in der neutralen Grundfarbe der Plakette */
+/* Rollen: Administrator orange, Sachbearbeitung gruen, Buchhaltung gelb, Kunde in der neutralen
+   Grundfarbe der Plakette. Nur die schon geprueften Zustandsfarben (Kontrast >= 5,9 : 1 auf der Plakette). */
 .aktion-importiert,
-.rolle-verwaltung {
+.rolle-administrator {
     color: var(--orange-hell);
     background: rgba(255, 138, 61, 0.13);
+}
+
+.rolle-sachbearbeitung {
+    color: var(--gruen);
+    background: var(--gruen-bg);
+}
+
+.rolle-buchhaltung {
+    color: var(--gelb);
+    background: var(--gelb-bg);
 }
 
 .chip {
@@ -2029,6 +2103,13 @@ main {
     height: 2.2rem;
 }
 
+/* Offene Anfrage: Uhr in Gelb - "wird geprueft" */
+.haken--angefragt {
+    background: var(--gelb-bg);
+    color: var(--gelb);
+    box-shadow: none;
+}
+
 .haken--storniert {
     background: var(--flaeche-3);
     color: var(--grau);
@@ -2436,4 +2517,55 @@ main {
     .leise {
         color: #000 !important;
     }
+}
+
+/* ---------- Freigabe von Kundenanfragen (Sachbearbeitung) ---------- */
+
+.freigabe {
+    margin-bottom: 1.25rem;
+}
+
+.freigabe-aktionen {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 1.5rem;
+    align-items: start;
+    margin-top: 1rem;
+}
+
+.freigabe-ablehnen {
+    display: grid;
+    gap: 0.75rem;
+    justify-items: start;
+    padding-left: 1.5rem;
+    border-left: 1px solid var(--linie);
+}
+
+.freigabe-ablehnen .feld {
+    width: 100%;
+}
+
+@media (max-width: 700px) {
+    .freigabe-aktionen {
+        grid-template-columns: 1fr;
+    }
+
+    .freigabe-ablehnen {
+        padding-left: 0;
+        padding-top: 1.25rem;
+        border-left: 0;
+        border-top: 1px solid var(--linie);
+    }
+}
+
+/* Hinweis "3 offene Anfragen" auf der Startseite ist ein Link auf die gefilterte Liste */
+a.anfragen-hinweis {
+    text-decoration: none;
+    color: inherit;
+    align-items: center;
+}
+
+a.anfragen-hinweis:hover strong,
+a.anfragen-hinweis:focus-visible strong {
+    text-decoration: underline;
 }

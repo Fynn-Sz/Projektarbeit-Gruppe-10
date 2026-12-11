@@ -21,7 +21,7 @@
             <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#haken"/></svg>
             <p>Sie wurden abgemeldet.</p>
         </div>
-        <!-- Ticket 2: Sitzung beendet, weil die Verwaltung Rolle, Kunde, Passwort oder Status des Kontos geaendert hat -->
+        <!-- Ticket 2: Sitzung beendet, weil ein Administrator Rolle, Kunde, Passwort oder Status des Kontos geaendert hat -->
         <div th:if="${param.abgelaufen != null and !fehler}" class="meldung meldung--info" role="status">
             <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#info"/></svg>
             <p>Ihre Sitzung wurde beendet, weil Ihr Benutzerkonto geändert wurde. Bitte melden Sie sich erneut an.</p>

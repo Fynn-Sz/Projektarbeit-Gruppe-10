@@ -24,7 +24,8 @@ import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 
 /**
- * Verschickt Reservierungs- und Stornierungsbestaetigungen per SMTP (US 1 / US 13).
+ * Verschickt Mails zu Reservierungen per SMTP (US 1 / US 13): Eingang einer Anfrage, Bestaetigung,
+ * Ablehnung (mit Begruendung) und Stornierung.
  *
  * Jede Mail hat einen Text- UND einen HTML-Teil (multipart/alternative): Spamfilter werten reine
  * HTML-Mails ab, und jeder Mail-Client - auch ein Screenreader oder reiner Text-Client - kann sie lesen.
@@ -96,41 +97,75 @@ public class MailService {
         }
     }
 
+    /**
+     * Die vier Mailarten. "frei" = Mail im Aufbau der Bestaetigung (orange, mit Preis),
+     * sonst im Aufbau der Stornierung (grau, ohne Preis, ggf. mit Begruendung).
+     */
+    private record Art(String betreff, String ueberschrift, String objekt, String einleitung, String schluss,
+            boolean mitPreis) {
+
+        static Art von(ReservierungsMailEvent.Typ typ) {
+            return switch (typ) {
+                case ANGEFRAGT -> new Art("Eingang Ihrer Reservierungsanfrage #", "Anfrage eingegangen", null,
+                        "vielen Dank für Ihre Reservierungsanfrage. Die Maschine ist für den Zeitraum vorgemerkt. "
+                                + "Unsere Sachbearbeitung prüft die Anfrage – Sie erhalten eine weitere E-Mail, "
+                                + "sobald sie bestätigt ist. Erst dann ist die Reservierung verbindlich.",
+                        "Bitte geben Sie bei Rückfragen Ihre Reservierungsnummer an.", true);
+                case BESTAETIGT -> new Art("Reservierungsbestätigung #", "Reservierung bestätigt", null,
+                        "vielen Dank für Ihre Reservierung. Die Maschine ist verbindlich für Sie reserviert.",
+                        "Bitte geben Sie bei Rückfragen Ihre Reservierungsnummer an.", true);
+                case ABGELEHNT -> new Art("Ihre Reservierungsanfrage #", "Anfrage abgelehnt", "Ihre Anfrage",
+                        "konnte leider nicht bestätigt werden. Die Maschine ist für Sie nicht reserviert.",
+                        "Gerne können Sie einen anderen Zeitraum oder eine andere Maschine anfragen.", false);
+                case STORNIERT -> new Art("Stornierungsbestätigung #", "Reservierung storniert", "Ihre Reservierung",
+                        "wurde verbindlich storniert. Die Maschine ist für den Zeitraum wieder freigegeben.",
+                        "Falls Sie die Maschine doch benötigen, können Sie jederzeit eine neue Reservierung vornehmen.",
+                        false);
+            };
+        }
+    }
+
     private MimeMessage baueNachricht(ReservierungsMailEvent event)
             throws MessagingException, UnsupportedEncodingException {
-        boolean storniert = event.typ() == ReservierungsMailEvent.Typ.STORNIERT;
+        var art = Art.von(event.typ());
+        String betreff = art.betreff() + event.reservierungId() + " – " + event.maschinenBezeichnung();
 
         var nachricht = mailSender.createMimeMessage();
         var helper = new MimeMessageHelper(nachricht, MimeMessageHelper.MULTIPART_MODE_MIXED_RELATED,
                 StandardCharsets.UTF_8.name());
         helper.setFrom(eigenschaften.absender(), eigenschaften.absenderName());
         helper.setTo(event.empfaengerEmail());
-        helper.setSubject((storniert ? "Stornierungsbestätigung #" : "Reservierungsbestätigung #")
-                + event.reservierungId() + " – " + event.maschinenBezeichnung());
-        helper.setText(textTeil(event, storniert), htmlTeil(event, storniert));
+        helper.setSubject(betreff);
+        helper.setText(textTeil(event, art), htmlTeil(event, art, betreff));
         return nachricht;
     }
 
-    private String htmlTeil(ReservierungsMailEvent event, boolean storniert) {
+    private String htmlTeil(ReservierungsMailEvent event, Art art, String betreff) {
         var kontext = new Context(Locale.GERMANY);
         kontext.setVariable("event", event);
+        kontext.setVariable("betreff", betreff);
+        kontext.setVariable("ueberschrift", art.ueberschrift());
+        kontext.setVariable("objekt", art.objekt());
+        kontext.setVariable("einleitung", art.einleitung());
+        kontext.setVariable("schluss", art.schluss());
         kontext.setVariable("von", datum(event.von()));
         kontext.setVariable("bis", datum(event.bis()));
         kontext.setVariable("tagesmietpreis", euro(event.tagesmietpreis()));
         kontext.setVariable("gesamtpreis", euro(event.voraussichtlicherPreis()));
         kontext.setVariable("absenderName", eigenschaften.absenderName());
-        return templateEngine.process(storniert ? "mail/reservierung-stornierung" : "mail/reservierung-bestaetigung",
+        return templateEngine.process(art.mitPreis() ? "mail/reservierung-bestaetigung" : "mail/reservierung-stornierung",
                 kontext);
     }
 
-    private String textTeil(ReservierungsMailEvent event, boolean storniert) {
+    private String textTeil(ReservierungsMailEvent event, Art art) {
         var text = new StringBuilder();
         text.append(event.briefanrede()).append(",\n\n");
-        if (storniert) {
-            text.append("Ihre Reservierung #").append(event.reservierungId())
-                    .append(" wurde verbindlich storniert. Die Maschine ist für den Zeitraum wieder freigegeben.\n\n");
-        } else {
-            text.append("vielen Dank für Ihre Reservierung. Die Maschine ist verbindlich für Sie reserviert.\n\n");
+        if (art.objekt() != null) {
+            text.append(art.objekt()).append(" #").append(event.reservierungId()).append(' ');
+        }
+        text.append(art.einleitung()).append("\n\n");
+        if (event.ablehnungsgrund() != null) {
+            text.append("Begründung: ").append(event.ablehnungsgrund()).append("\n\n");
         }
         text.append("Reservierungsnummer: #").append(event.reservierungId()).append('\n');
         if (event.kundennummer() != null) {
@@ -143,16 +178,14 @@ public class MailService {
             text.append(", ").append(event.standortAdresse());
         }
         text.append('\n');
-        text.append(storniert ? "Ursprünglicher Zeitraum: " : "Zeitraum: ")
+        text.append(art.mitPreis() ? "Zeitraum: " : "Ursprünglicher Zeitraum: ")
                 .append(datum(event.von())).append(" – ").append(datum(event.bis()))
                 .append(" (").append(event.mietTage()).append(event.mietTage() == 1 ? " Miettag)\n" : " Miettage)\n");
-        if (!storniert) {
+        if (art.mitPreis()) {
             text.append("Tagesmietpreis: ").append(euro(event.tagesmietpreis())).append('\n');
             text.append("Voraussichtlicher Preis: ").append(euro(event.voraussichtlicherPreis())).append('\n');
-            text.append("\nBitte geben Sie bei Rückfragen Ihre Reservierungsnummer an.\n");
-        } else {
-            text.append("\nFalls Sie die Maschine doch benötigen, können Sie jederzeit eine neue Reservierung vornehmen.\n");
         }
+        text.append('\n').append(art.schluss()).append('\n');
         text.append("\nMit freundlichen Grüßen\n").append(eigenschaften.absenderName()).append('\n');
         return text.toString();
     }

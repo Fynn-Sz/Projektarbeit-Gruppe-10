@@ -24,6 +24,8 @@ import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -97,7 +99,7 @@ class BenutzerVerwaltungIntegrationTest {
     @BeforeEach
     void testdatenAnlegen() {
         kennung = UUID.randomUUID().toString().substring(0, 8);
-        admin = repository.save(new Benutzer(PRAEFIX + "admin-" + kennung, SCHNELL.encode(PASSWORT), Rolle.VERWALTUNG, null));
+        admin = repository.save(new Benutzer(PRAEFIX + "admin-" + kennung, SCHNELL.encode(PASSWORT), Rolle.ADMINISTRATOR, null));
         kunde1 = kunde("KB1-" + kennung);
         kunde2 = kunde("KB2-" + kennung);
     }
@@ -191,12 +193,15 @@ class BenutzerVerwaltungIntegrationTest {
                 .andExpect(authenticated().withUsername(name).withRoles("KUNDE"));
     }
 
-    @Test
-    void verwaltungskontoHatNieEinenKunden() {
+    /** Mitarbeiterkonten (Administrator, Sachbearbeitung, Buchhaltung) haben nie einen Kunden - auch wenn einer mitkommt. */
+    @ParameterizedTest
+    @EnumSource(value = Rolle.class, names = { "ADMINISTRATOR", "SACHBEARBEITUNG", "BUCHHALTUNG" })
+    void mitarbeiterkontoHatNieEinenKunden(Rolle rolle) {
         alsAngemeldet(admin);
-        var neu = service.anlegen(anlegen(PRAEFIX + "verw-" + kennung, Rolle.VERWALTUNG, kunde2.id(), PASSWORT, PASSWORT));
+        var neu = service.anlegen(anlegen(PRAEFIX + "ma-" + rolle.name().toLowerCase() + "-" + kennung, rolle,
+                kunde2.id(), PASSWORT, PASSWORT));
 
-        assertThat(neu.rolle()).isEqualTo(Rolle.VERWALTUNG);
+        assertThat(neu.rolle()).isEqualTo(rolle);
         assertThat(neu.kundeId()).isNull();
     }
 
@@ -209,12 +214,12 @@ class BenutzerVerwaltungIntegrationTest {
 
         erwarteFehler(() -> service.anlegen(anlegen(name, Rolle.KUNDE, null, PASSWORT, PASSWORT)),
                 HttpStatus.BAD_REQUEST, "Kunde ist bei der Rolle Kunde ein Pflichtfeld");
-        erwarteFehler(() -> service.anlegen(anlegen(name, Rolle.VERWALTUNG, null, "zu-kurz-11", "zu-kurz-11")),
+        erwarteFehler(() -> service.anlegen(anlegen(name, Rolle.ADMINISTRATOR, null, "zu-kurz-11", "zu-kurz-11")),
                 HttpStatus.BAD_REQUEST, "mindestens 12 Zeichen");
         String zuLang = "ä".repeat(37); // 37 Zeichen, aber 74 Bytes - BCrypt verarbeitet nur 72
-        erwarteFehler(() -> service.anlegen(anlegen(name, Rolle.VERWALTUNG, null, zuLang, zuLang)),
+        erwarteFehler(() -> service.anlegen(anlegen(name, Rolle.ADMINISTRATOR, null, zuLang, zuLang)),
                 HttpStatus.BAD_REQUEST, "höchstens 72 Zeichen");
-        erwarteFehler(() -> service.anlegen(anlegen(name, Rolle.VERWALTUNG, null, PASSWORT, PASSWORT + "x")),
+        erwarteFehler(() -> service.anlegen(anlegen(name, Rolle.ADMINISTRATOR, null, PASSWORT, PASSWORT + "x")),
                 HttpStatus.BAD_REQUEST, "Wiederholung stimmt nicht");
         erwarteFehler(() -> service.anlegen(anlegen(name, Rolle.KUNDE, -1L, PASSWORT, PASSWORT)),
                 HttpStatus.NOT_FOUND, "Kunde mit ID -1");
@@ -222,14 +227,14 @@ class BenutzerVerwaltungIntegrationTest {
 
         // Eindeutigkeit: Benutzername (Gross-/Kleinschreibung egal) und ein Konto je Kunde
         service.anlegen(anlegen(name, Rolle.KUNDE, kunde1.id(), PASSWORT, PASSWORT));
-        erwarteFehler(() -> service.anlegen(anlegen(name.toUpperCase(), Rolle.VERWALTUNG, null, PASSWORT, PASSWORT)),
+        erwarteFehler(() -> service.anlegen(anlegen(name.toUpperCase(), Rolle.ADMINISTRATOR, null, PASSWORT, PASSWORT)),
                 HttpStatus.CONFLICT, "bereits vergeben");
         erwarteFehler(() -> service.anlegen(anlegen(PRAEFIX + "zweites-" + kennung, Rolle.KUNDE, kunde1.id(), PASSWORT, PASSWORT)),
                 HttpStatus.CONFLICT, "Kunde " + kunde1.kundennummer() + " hat bereits ein Benutzerkonto");
         var anderes = kundenkonto("anderes", kunde2);
         erwarteFehler(() -> service.aendern(anderes.getId(), new BenutzerAendernRequest(Rolle.KUNDE, kunde1.id(), null, null, false)),
                 HttpStatus.CONFLICT, "hat bereits ein Benutzerkonto");
-        erwarteFehler(() -> service.aendern(-1L, new BenutzerAendernRequest(Rolle.VERWALTUNG, null, null, null, false)),
+        erwarteFehler(() -> service.aendern(-1L, new BenutzerAendernRequest(Rolle.ADMINISTRATOR, null, null, null, false)),
                 HttpStatus.NOT_FOUND, "Benutzerkonto mit ID -1 nicht gefunden");
         assertThat(repository.existsByBenutzernameIgnoreCase(PRAEFIX + "zweites-" + kennung)).isFalse();
     }
@@ -264,17 +269,17 @@ class BenutzerVerwaltungIntegrationTest {
         mvc.perform(get("/meine-daten").session(sitzung)).andExpect(status().isOk());
 
         mvc.perform(post("/benutzer/" + konto.getId()).with(alsAdmin()).with(csrf())
-                        .param("rolle", "VERWALTUNG").param("kundeId", kunde1.id().toString()))
+                        .param("rolle", "ADMINISTRATOR").param("kundeId", kunde1.id().toString()))
                 .andExpect(redirectedUrl("/benutzer"));
 
         assertThat(jdbc.queryForObject("SELECT rolle FROM benutzer WHERE id = ?", String.class, konto.getId()))
-                .isEqualTo("VERWALTUNG");
+                .isEqualTo("ADMINISTRATOR");
         assertThat(jdbc.queryForObject("SELECT kunde_id FROM benutzer WHERE id = ?", Long.class, konto.getId())).isNull();
         var audit = jdbc.queryForMap("SELECT benutzer, alte_werte, neue_werte FROM audit_log "
                 + "WHERE tabelle = 'benutzer' AND datensatz_id = ? AND aktion = 'GEAENDERT'", konto.getId());
         assertThat(audit.get("benutzer")).isEqualTo(admin.getBenutzername());
         assertThat((String) audit.get("alte_werte")).contains("rolle=KUNDE", "kundeId=" + kunde1.id());
-        assertThat((String) audit.get("neue_werte")).contains("rolle=VERWALTUNG", "kundeId=null");
+        assertThat((String) audit.get("neue_werte")).contains("rolle=ADMINISTRATOR", "kundeId=null");
 
         // Die alte Sitzung (noch mit den Rechten der Rolle KUNDE) gilt nicht mehr
         mvc.perform(get("/meine-daten").session(sitzung)).andExpect(redirectedUrl("/anmelden?abgelaufen"));
@@ -368,8 +373,8 @@ class BenutzerVerwaltungIntegrationTest {
 
     @Test
     void letzterAktiverAdministratorKannWederDeaktiviertNochZumKundenWerden() throws Exception {
-        // Nur in dieser Transaktion (wird zurueckgerollt): alle anderen Verwaltungskonten deaktivieren
-        jdbc.update("UPDATE benutzer SET aktiv = false WHERE rolle = 'VERWALTUNG' AND id <> ?", admin.getId());
+        // Nur in dieser Transaktion (wird zurueckgerollt): alle anderen Administratorkonten deaktivieren
+        jdbc.update("UPDATE benutzer SET aktiv = false WHERE rolle = 'ADMINISTRATOR' AND id <> ?", admin.getId());
         alsAngemeldet(admin);
 
         erwarteFehler(() -> service.statusWechseln(admin.getId(), false),
@@ -382,14 +387,14 @@ class BenutzerVerwaltungIntegrationTest {
                 .andExpect(redirectedUrl("/benutzer"))
                 .andExpect(flash().attribute("fehlermeldung", BenutzerVerwaltungService.LETZTER_ADMIN));
         mvc.perform(get("/benutzer").with(alsAdmin()))
-                .andExpect(content().string(containsString("Letztes aktives Verwaltungskonto")))
+                .andExpect(content().string(containsString("Letztes aktives Administratorkonto")))
                 .andExpect(content().string(not(containsString("/benutzer/" + admin.getId() + "/deaktivieren"))));
         assertThat(jdbc.queryForObject("SELECT aktiv FROM benutzer WHERE id = ?", Boolean.class, admin.getId())).isTrue();
         assertThat(jdbc.queryForObject("SELECT rolle FROM benutzer WHERE id = ?", String.class, admin.getId()))
-                .isEqualTo("VERWALTUNG");
+                .isEqualTo("ADMINISTRATOR");
 
         // Mit einem zweiten aktiven Administrator ist es erlaubt - danach ist dieser der letzte
-        var zweiter = repository.save(new Benutzer(PRAEFIX + "admin2-" + kennung, SCHNELL.encode(PASSWORT), Rolle.VERWALTUNG, null));
+        var zweiter = repository.save(new Benutzer(PRAEFIX + "admin2-" + kennung, SCHNELL.encode(PASSWORT), Rolle.ADMINISTRATOR, null));
         alsAngemeldet(admin);
         assertThat(service.statusWechseln(admin.getId(), false).aktiv()).isFalse();
         erwarteFehler(() -> service.statusWechseln(zweiter.getId(), false),

@@ -5,7 +5,9 @@
     <title>Kunden – Maschinenverleih</title>
 </head>
 <body>
-<div id="seite">
+<!-- Ansehen: alle mit STAMMDATEN_LESEN (auch Buchhaltung). Anlegen, Bearbeiten, Import nur mit
+     STAMMDATEN_BEARBEITEN - erzwungen in der SecurityConfig. -->
+<div id="seite" th:with="bearbeiten=${aktuellerBenutzer.darf('STAMMDATEN_BEARBEITEN')}">
     <div class="seitenkopf">
         <div>
             <span class="ueberzeile">Stammdaten</span>
@@ -13,7 +15,7 @@
             <p>Kunden, für die reserviert werden kann. Kundennummer und E-Mail-Adresse sind eindeutig.
                 Jede Änderung wird im Audit-Trail protokolliert.</p>
         </div>
-        <div class="aktionen">
+        <div class="aktionen" th:if="${bearbeiten}">
             <a class="btn btn-zweit" th:href="@{/kunden/import}">
                 <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#upload"/></svg>
                 Altdaten importieren
@@ -41,7 +43,7 @@
     <div th:if="${#lists.isEmpty(kunden)}" class="leer">
         <span class="leer-icon"><svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#kunden"/></svg></span>
         <h2 th:text="${#strings.isEmpty(suche)} ? 'Noch keine Kunden' : 'Keine Kunden gefunden'">Noch keine Kunden</h2>
-        <p th:if="${#strings.isEmpty(suche)}">Legen Sie den ersten Kunden an oder übernehmen Sie die Kunden aus dem alten Excel-System.</p>
+        <p th:if="${bearbeiten and #strings.isEmpty(suche)}">Legen Sie den ersten Kunden an oder übernehmen Sie die Kunden aus dem alten Excel-System.</p>
         <p th:unless="${#strings.isEmpty(suche)}" th:text="'Für „' + ${suche} + '“ gibt es keinen Treffer.'">Kein Treffer.</p>
     </div>
 
@@ -77,7 +79,7 @@
                     <span class="zelle-unter" th:text="${k.plz} + ' ' + ${k.ort}">33602 Bielefeld</span>
                 </td>
                 <td class="knapp">
-                    <a class="btn btn-zweit btn-klein" th:href="@{/kunden/{id}/bearbeiten(id=${k.id})}"
+                    <a class="btn btn-zweit btn-klein" th:if="${bearbeiten}" th:href="@{/kunden/{id}/bearbeiten(id=${k.id})}"
                        th:aria-label="'Kunde ' + ${k.kundennummer} + ' bearbeiten'">Bearbeiten</a>
                     <a class="btn btn-zweit btn-klein" th:href="@{/reservierungen(kundeId=${k.id})}"
                        th:aria-label="'Reservierungen von ' + ${k.kundennummer}">Reservierungen</a>

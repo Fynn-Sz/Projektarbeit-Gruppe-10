@@ -137,7 +137,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Benutzerformular: Feld "Kunde" nur bei der Rolle Kunde zeigen. Ausgeblendet ist die Auswahl auch deaktiviert
     // und wird nicht gesendet. Ohne JavaScript bleibt das Feld sichtbar - der Server ignoriert den Kunden bei der
-    // Rolle Verwaltung ohnehin (die Regeln erzwingt immer der Server).
+    // Mitarbeiterrollen ohnehin (die Regeln erzwingt immer der Server).
     document.querySelectorAll("[data-rolle-auswahl]").forEach((rolle) => {
         const kundenFeld = rolle.form && rolle.form.querySelector("[data-nur-kunde]");
         if (!kundenFeld) {

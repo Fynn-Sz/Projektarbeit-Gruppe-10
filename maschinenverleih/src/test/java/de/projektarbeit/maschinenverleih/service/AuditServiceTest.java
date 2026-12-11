@@ -42,7 +42,7 @@ class AuditServiceTest {
     @Test
     void angemeldeterBenutzerStehtImProtokoll() {
         SecurityContextHolder.getContext().setAuthentication(UsernamePasswordAuthenticationToken.authenticated(
-                "verwaltung", null, AuthorityUtils.createAuthorityList("ROLE_VERWALTUNG")));
+                "verwaltung", null, AuthorityUtils.createAuthorityList("ROLE_ADMINISTRATOR")));
 
         service.protokolliere(AuditAktion.GEAENDERT, "maschine", 1L, "alt", "neu");
 

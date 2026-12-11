@@ -98,11 +98,11 @@ public class Benutzer {
 
     /**
      * Rolle und Kundenbezug immer gemeinsam setzen - so passen sie zur Regel der Datenbank
-     * (VERWALTUNG ohne Kunde, KUNDE mit genau einem Kunden).
+     * (Mitarbeiterrollen ohne Kunde, KUNDE mit genau einem Kunden).
      */
     public void setRolleUndKunde(Rolle rolle, Kunde kunde) {
         this.rolle = rolle;
-        this.kunde = rolle == Rolle.KUNDE ? kunde : null;
+        this.kunde = rolle.brauchtKunde() ? kunde : null;
     }
 
     public Kunde getKunde() {

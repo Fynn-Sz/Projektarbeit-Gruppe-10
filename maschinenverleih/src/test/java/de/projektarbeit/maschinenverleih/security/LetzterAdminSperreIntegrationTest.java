@@ -52,7 +52,7 @@ class LetzterAdminSperreIntegrationTest {
     @BeforeEach
     void testkontoAnlegen() {
         testadmin = repository.save(new Benutzer(PRAEFIX + UUID.randomUUID().toString().substring(0, 8),
-                new BCryptPasswordEncoder(4).encode("wird-nicht-benutzt"), Rolle.VERWALTUNG, null));
+                new BCryptPasswordEncoder(4).encode("wird-nicht-benutzt"), Rolle.ADMINISTRATOR, null));
     }
 
     @AfterEach
@@ -67,9 +67,9 @@ class LetzterAdminSperreIntegrationTest {
         var freigeben = new CountDownLatch(1);
         ExecutorService threads = Executors.newFixedThreadPool(2);
         try {
-            // Transaktion 1: sperrt alle aktiven Verwaltungskonten, deaktiviert das Testkonto und committet erst spaeter
+            // Transaktion 1: sperrt alle aktiven Administratorkonten, deaktiviert das Testkonto und committet erst spaeter
             Future<?> erste = threads.submit(() -> transaktion.executeWithoutResult(status -> {
-                var konto = repository.findeUndSperreAktiveVerwaltung().stream()
+                var konto = repository.findeUndSperreAktiveAdministratoren().stream()
                         .filter(b -> b.getId().equals(testadmin.getId()))
                         .findFirst().orElseThrow();
                 konto.setAktiv(false);
@@ -81,7 +81,7 @@ class LetzterAdminSperreIntegrationTest {
 
             // Transaktion 2: dieselbe Pruefung muss warten, solange Transaktion 1 laeuft
             Future<List<Long>> zweite = threads.submit(() -> transaktion.execute(status ->
-                    repository.findeUndSperreAktiveVerwaltung().stream().map(Benutzer::getId).toList()));
+                    repository.findeUndSperreAktiveAdministratoren().stream().map(Benutzer::getId).toList()));
             assertThat(wartetAufZeilensperre()).as("zweite Pruefung wartet auf die Zeilensperre").isTrue();
             assertThat(zweite.isDone()).isFalse();
 

@@ -17,6 +17,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import de.projektarbeit.maschinenverleih.dto.MaschineResponse;
 import de.projektarbeit.maschinenverleih.dto.ReservierungRequest;
+import de.projektarbeit.maschinenverleih.model.ReservierungsStatus;
 import de.projektarbeit.maschinenverleih.security.ZugriffsPruefung;
 import de.projektarbeit.maschinenverleih.service.KategorieService;
 import de.projektarbeit.maschinenverleih.service.KundeService;
@@ -26,9 +27,11 @@ import de.projektarbeit.maschinenverleih.service.StandortService;
 import de.projektarbeit.maschinenverleih.service.mail.MailService;
 
 /**
- * US 1: Verfuegbarkeitssuche -> Maschine auswaehlen -> verbindlich reservieren -> Bestaetigung.
- * Ticket 2 zu US 8: Die Verwaltung bucht fuer jeden Kunden und sieht alle Reservierungen.
- * Ein Kunde bucht nur fuer sich selbst und sieht/storniert nur eigene Reservierungen (ZugriffsPruefung).
+ * US 1: Verfuegbarkeitssuche -> Maschine auswaehlen -> reservieren -> Bestaetigung.
+ * Ticket 2 zu US 8: Administrator und Sachbearbeitung buchen fuer jeden Kunden (sofort verbindlich) und stornieren
+ * jede Reservierung. Ein Kunde stellt eine ANFRAGE, die die Sachbearbeitung bestaetigt oder mit Begruendung ablehnt.
+ * Die Buchhaltung sieht alle Reservierungen, aendert aber keine. Ein Kunde bucht nur fuer sich selbst und
+ * sieht/storniert nur eigene Reservierungen (ZugriffsPruefung).
  */
 @Controller
 public class ReservierungSeitenController {
@@ -103,7 +106,7 @@ public class ReservierungSeitenController {
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate bis,
             @RequestParam(required = false) Long kundeId, Model model) {
         // Kunde: bucht immer fuer sich selbst - eine fremde kundeId wird abgelehnt (403 + Audit)
-        befuelleReservierung(model, maschineId, von, bis, zugriff.kundeFuerAnfrage(kundeId));
+        befuelleReservierung(model, maschineId, von, bis, zugriff.kundeFuerBuchung(kundeId));
         return "reservierungen/reservieren";
     }
 
@@ -113,7 +116,7 @@ public class ReservierungSeitenController {
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate bis,
             @RequestParam(required = false) Long kundeId, Model model, RedirectAttributes weiterleitung) {
         // Kunde: Gebucht wird zwingend mit der eigenen Kunden-ID, auch wenn das Formular manipuliert wurde
-        kundeId = zugriff.kundeFuerAnfrage(kundeId);
+        kundeId = zugriff.kundeFuerBuchung(kundeId);
         var request = new ReservierungRequest(kundeId, maschineId, von, bis);
         var meldungen = pruefung.meldungen(request);
         if (!meldungen.isEmpty()) {
@@ -122,7 +125,10 @@ public class ReservierungSeitenController {
             return "reservierungen/reservieren";
         }
         try {
-            var reservierung = reservierungService.reservieren(request);
+            // Mitarbeiter buchen sofort verbindlich, Kunden stellen eine Anfrage (Freigabe durch die Sachbearbeitung)
+            var reservierung = zugriff.bearbeitetAlleReservierungen()
+                    ? reservierungService.reservieren(request)
+                    : reservierungService.anfragen(request);
             weiterleitung.addFlashAttribute("neu", true);
             return "redirect:/reservierungen/" + reservierung.id();
         } catch (ResponseStatusException e) {
@@ -134,16 +140,19 @@ public class ReservierungSeitenController {
     }
 
     @GetMapping("/reservierungen")
-    public String reservierungen(@RequestParam(required = false) Long kundeId, Model model) {
+    public String reservierungen(@RequestParam(required = false) Long kundeId,
+            @RequestParam(required = false) ReservierungsStatus status, Model model) {
         model.addAttribute("seite", "reservierungen");
         model.addAttribute("heute", LocalDate.now());
-        if (zugriff.istVerwaltung()) {
-            model.addAttribute("reservierungen", reservierungService.alle(kundeId));
+        model.addAttribute("status", status);
+        model.addAttribute("statusWerte", ReservierungsStatus.values());
+        if (zugriff.siehtAlleReservierungen()) {
+            model.addAttribute("reservierungen", reservierungService.alle(kundeId, status));
             model.addAttribute("kunden", kundeService.alle());
             model.addAttribute("kundeId", kundeId);
         } else {
             // Kunde: nur eigene Reservierungen, keine Kundenliste; ?kundeId=<fremd> -> 403 + Audit
-            model.addAttribute("reservierungen", reservierungService.alle(zugriff.kundeFuerAnfrage(kundeId)));
+            model.addAttribute("reservierungen", reservierungService.alle(zugriff.kundeFuerListe(kundeId), status));
         }
         return "reservierungen/liste";
     }
@@ -152,7 +161,7 @@ public class ReservierungSeitenController {
     public String reservierung(@PathVariable Long id, Model model) {
         var reservierung = reservierungService.finde(id);
         // Fremde Reservierung eines anderen Kunden -> 403 + Audit (IDOR-Schutz)
-        zugriff.pruefeKundenZugriff(reservierung.kundeId(), "reservierung", id);
+        zugriff.pruefeLesezugriff(reservierung.kundeId(), "reservierung", id);
         model.addAttribute("seite", "reservierungen");
         model.addAttribute("reservierung", reservierung);
         // Fuer den Hinweis auf der Bestaetigungsseite: geht eine Mail raus - und wohin?
@@ -166,18 +175,61 @@ public class ReservierungSeitenController {
         try {
             // Vor dem Stornieren: gehoert die Reservierung dem angemeldeten Kunden? Sonst 403 + Audit
             // (die AccessDeniedException wird hier bewusst NICHT abgefangen)
-            zugriff.pruefeKundenZugriff(reservierungService.finde(id).kundeId(), "reservierung", id);
+            var vorher = reservierungService.finde(id);
+            zugriff.pruefeSchreibzugriff(vorher.kundeId(), "reservierung", id);
+            // Eine offene Anfrage zieht nur der Kunde selbst zurueck. Mitarbeiter entscheiden darueber -
+            // mit Begruendung fuer den Kunden (ablehnen) statt mit einer kommentarlosen Stornierung.
+            if (vorher.status() == ReservierungsStatus.ANGEFRAGT && zugriff.bearbeitetAlleReservierungen()) {
+                weiterleitung.addFlashAttribute("fehlermeldung",
+                        "Offene Anfragen bitte bestätigen oder mit Begründung ablehnen.");
+                return "redirect:/reservierungen/" + id;
+            }
             var storniert = reservierungService.stornieren(id);
             String email = kundeService.finde(storniert.kundeId()).email();
             String mailHinweis = mailService.istVersandBereit() && email != null && !email.isBlank()
                     ? " Eine Stornierungsbestätigung wird per E-Mail an " + email + " gesendet."
                     : "";
-            weiterleitung.addFlashAttribute("meldung",
-                    "Reservierung #" + id + " wurde storniert. Die Maschine ist im Zeitraum wieder frei." + mailHinweis);
+            weiterleitung.addFlashAttribute("meldung", (vorher.status() == ReservierungsStatus.ANGEFRAGT
+                    ? "Anfrage #" + id + " wurde zurückgezogen."
+                    : "Reservierung #" + id + " wurde storniert.")
+                    + " Die Maschine ist im Zeitraum wieder frei." + mailHinweis);
         } catch (ResponseStatusException e) {
             weiterleitung.addFlashAttribute("fehlermeldung", e.getReason());
         }
         return "redirect:/reservierungen/" + id;
+    }
+
+    /** Sachbearbeitung gibt eine Kundenanfrage frei (Berechtigung RESERVIERUNGEN_FREIGEBEN, SecurityConfig + Service). */
+    @PostMapping("/reservierungen/{id}/bestaetigen")
+    public String bestaetigen(@PathVariable Long id, RedirectAttributes weiterleitung) {
+        try {
+            var r = reservierungService.bestaetigen(id);
+            weiterleitung.addFlashAttribute("meldung", "Anfrage #" + id + " wurde bestätigt. " + r.kunde()
+                    + mailHinweis(r.kundeId(), " erhält die Reservierungsbestätigung per E-Mail.", " ist jetzt verbindlich reserviert."));
+        } catch (ResponseStatusException e) {
+            weiterleitung.addFlashAttribute("fehlermeldung", e.getReason());
+        }
+        return "redirect:/reservierungen/" + id;
+    }
+
+    /** Ablehnen nur mit Begruendung - die sieht der Kunde in der Mail und auf seiner Reservierung. */
+    @PostMapping("/reservierungen/{id}/ablehnen")
+    public String ablehnen(@PathVariable Long id, @RequestParam(required = false) String grund,
+            RedirectAttributes weiterleitung) {
+        try {
+            var r = reservierungService.ablehnen(id, grund);
+            weiterleitung.addFlashAttribute("meldung", "Anfrage #" + id + " wurde abgelehnt. " + r.kunde()
+                    + mailHinweis(r.kundeId(), " wird per E-Mail mit Ihrer Begründung informiert.", " sieht die Begründung in der Reservierung."));
+        } catch (ResponseStatusException e) {
+            weiterleitung.addFlashAttribute("fehlermeldung", e.getReason());
+            weiterleitung.addFlashAttribute("grund", grund);
+        }
+        return "redirect:/reservierungen/" + id;
+    }
+
+    private String mailHinweis(Long kundeId, String mitMail, String ohneMail) {
+        String email = kundeService.finde(kundeId).email();
+        return mailService.istVersandBereit() && email != null && !email.isBlank() ? mitMail : ohneMail;
     }
 
     private void befuelleReservierung(Model model, Long maschineId, LocalDate von, LocalDate bis, Long kundeId) {
@@ -190,7 +242,7 @@ public class ReservierungSeitenController {
         model.addAttribute("tage", tage);
         model.addAttribute("gesamtpreis", maschine.tagesmietpreis().multiply(BigDecimal.valueOf(tage)));
         model.addAttribute("kundeId", kundeId);
-        if (zugriff.istVerwaltung()) {
+        if (zugriff.bearbeitetAlleReservierungen()) {
             model.addAttribute("kunden", kundeService.alle());
         } else {
             // Kunde: keine Kundenliste - nur die eigenen Daten zur Anzeige "Buchung für ..."

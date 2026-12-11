@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::#seite})}">
+<head>
+    <title th:text="(${fehler} ? 'Fehler: ' : '') + 'Abrechnung – Maschinenverleih'">Abrechnung – Maschinenverleih</title>
+</head>
+<body>
+<!-- Abrechnung (Rolle Buchhaltung und Administrator). Nur mit ABRECHNUNG_EXPORTIEREN:
+     erzwungen durch die URL-Regel /abrechnung/** und @PreAuthorize am AbrechnungService. -->
+<div id="seite">
+    <div class="seitenkopf">
+        <div>
+            <span class="ueberzeile">Buchhaltung</span>
+            <h1>Abrechnung</h1>
+            <p>Umsätze eines Zeitraums nach Leistungszeitraum: Eine Reservierung über das Monatsende zählt in jedem
+                Monat nur mit ihren Tagen darin. Berechnet wird der bei der Buchung vereinbarte Preis, netto
+                zzgl. 19 % MwSt. Stornierte Reservierungen werden nicht berechnet.</p>
+        </div>
+    </div>
+
+    <form class="karte karte--akzent" th:action="@{/abrechnung}" method="get" data-zeitraum
+          aria-label="Abrechnungszeitraum wählen">
+        <div class="suchleiste suchleiste--zeitraum">
+            <div class="feld">
+                <label for="von">Von<span class="pflicht" aria-hidden="true">*</span></label>
+                <input id="von" type="date" name="von" required th:value="${von}">
+            </div>
+            <div class="feld">
+                <label for="bis">Bis<span class="pflicht" aria-hidden="true">*</span></label>
+                <input id="bis" type="date" name="bis" required th:value="${bis}">
+            </div>
+            <button class="btn btn-primaer" type="submit">
+                <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#tabelle"/></svg>
+                Abrechnung anzeigen
+            </button>
+        </div>
+        <p class="zeitraum-schnell">
+            <span class="leise">Schnellauswahl:</span>
+            <a th:href="@{/abrechnung(von=${vormonatVon}, bis=${vormonatBis})}">Letzter Monat</a>
+            <a th:href="@{/abrechnung(von=${dieserMonatVon}, bis=${dieserMonatBis})}">Dieser Monat</a>
+            <a th:href="@{/abrechnung(von=${jahrVon}, bis=${jahrBis})}">Dieses Jahr</a>
+        </p>
+    </form>
+
+    <div th:if="${fehler}" class="meldung meldung--fehler abstand-oben" role="alert">
+        <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#warnung"/></svg>
+        <p th:text="${fehler}">Das Enddatum darf nicht vor dem Startdatum liegen.</p>
+    </div>
+
+    <th:block th:if="${abrechnung}" th:with="a=${abrechnung}">
+        <section class="abstand-oben" aria-labelledby="ergebnis-titel">
+            <div class="karte-kopf abrechnung-kopf">
+                <h2 id="ergebnis-titel" th:text="'Zeitraum ' + ${#temporals.format(a.von, 'dd.MM.yyyy')} + ' – '
+                        + ${#temporals.format(a.bis, 'dd.MM.yyyy')} + ' (' + ${a.tage} + ' Tage)'">Zeitraum 01.11.2026 – 30.11.2026 (30 Tage)</h2>
+                <a class="btn btn-primaer" th:href="@{/abrechnung/export(von=${a.von}, bis=${a.bis})}">
+                    <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#download"/></svg>
+                    Als Excel herunterladen
+                </a>
+            </div>
+
+            <div class="kennzahlen">
+                <div class="kennzahl">
+                    <span class="kennzahl-wert" th:text="${#lists.size(a.positionen)}">12</span>
+                    <span class="kennzahl-name">abgerechnete Reservierungen</span>
+                </div>
+                <div class="kennzahl">
+                    <span class="kennzahl-wert" th:text="${#numbers.formatDecimal(a.summeNetto, 1, 'POINT', 2, 'COMMA')} + ' €'">3.450,00 €</span>
+                    <span class="kennzahl-name">Umsatz netto</span>
+                </div>
+                <div class="kennzahl">
+                    <span class="kennzahl-wert" th:text="${#numbers.formatDecimal(a.summeMwst, 1, 'POINT', 2, 'COMMA')} + ' €'">655,50 €</span>
+                    <span class="kennzahl-name">MwSt. 19 %</span>
+                </div>
+                <div class="kennzahl">
+                    <span class="kennzahl-wert" th:text="${#numbers.formatDecimal(a.summeBrutto, 1, 'POINT', 2, 'COMMA')} + ' €'">4.105,50 €</span>
+                    <span class="kennzahl-name">Umsatz brutto</span>
+                </div>
+            </div>
+            <p class="leise" th:if="${!#lists.isEmpty(a.stornierungen)}"
+               th:text="${#lists.size(a.stornierungen)} + ' stornierte Reservierung(en) im Zeitraum – nicht berechnet, in der Excel-Datei im Blatt „Stornierungen“ aufgeführt.'">
+                2 stornierte Reservierungen im Zeitraum.</p>
+        </section>
+
+        <section class="karte abstand-oben" aria-labelledby="kunden-titel">
+            <h2 id="kunden-titel">Summen je Kunde</h2>
+            <p class="leise">Grundlage für die Rechnungen – höchster Umsatz zuerst.</p>
+            <div th:if="${#lists.isEmpty(a.kunden)}" class="leer">
+                <span class="leer-icon"><svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#kalender"/></svg></span>
+                <h3>Keine Umsätze</h3>
+                <p>Im gewählten Zeitraum gibt es keine bestätigten Reservierungen.</p>
+            </div>
+            <div class="tabelle-rahmen" th:unless="${#lists.isEmpty(a.kunden)}" tabindex="0" role="region" aria-label="Summen je Kunde">
+                <table class="tabelle">
+                    <caption th:text="${#lists.size(a.kunden)} + ' Kunde(n) mit Umsatz'">3 Kunden mit Umsatz</caption>
+                    <thead>
+                    <tr>
+                        <th scope="col">Kunden-Nr.</th>
+                        <th scope="col">Kunde</th>
+                        <th scope="col" class="rechts">Reservierungen</th>
+                        <th scope="col" class="rechts">Miettage</th>
+                        <th scope="col" class="rechts">Netto</th>
+                        <th scope="col" class="rechts">Brutto</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="k : ${a.kunden}">
+                        <td class="mono" th:text="${k.kundennummer}">K-1001</td>
+                        <td th:text="${k.kunde}">Mustermann Bau GmbH</td>
+                        <td class="rechts zahl" th:text="${k.anzahl}">2</td>
+                        <td class="rechts zahl" th:text="${k.tage}">6</td>
+                        <td class="rechts zahl" th:text="${#numbers.formatDecimal(k.netto, 1, 'POINT', 2, 'COMMA')} + ' €'">534,00 €</td>
+                        <td class="rechts zahl" th:text="${#numbers.formatDecimal(k.brutto, 1, 'POINT', 2, 'COMMA')} + ' €'">635,46 €</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="karte abstand-oben" aria-labelledby="auslastung-titel">
+            <h2 id="auslastung-titel">Auslastung je Maschine</h2>
+            <p class="leise">Vermietete Tage im Verhältnis zu den Tagen des Zeitraums – am stärksten ausgelastete
+                zuerst. Maschinen ohne Vermietung stehen mit 0 % am Ende.</p>
+            <div class="tabelle-rahmen" tabindex="0" role="region" aria-label="Auslastung je Maschine">
+                <table class="tabelle">
+                    <caption th:text="${#lists.size(a.maschinen)} + ' Maschine(n)'">12 Maschinen</caption>
+                    <thead>
+                    <tr>
+                        <th scope="col">Inventar-Nr.</th>
+                        <th scope="col">Maschine</th>
+                        <th scope="col" class="rechts">Vermietete Tage</th>
+                        <th scope="col" class="rechts">Auslastung</th>
+                        <th scope="col" class="rechts">Umsatz netto</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="m : ${a.maschinen}">
+                        <td class="mono" th:text="${m.inventarnummer}">M-0001</td>
+                        <td th:text="${m.maschine}">Minibagger CAT 301.7</td>
+                        <td class="rechts zahl" th:text="${m.vermieteteTage}">12</td>
+                        <td class="rechts zahl" th:text="${#numbers.formatDecimal(m.prozent, 1, 'POINT', 1, 'COMMA')} + ' %'">40,0 %</td>
+                        <td class="rechts zahl" th:text="${#numbers.formatDecimal(m.netto, 1, 'POINT', 2, 'COMMA')} + ' €'">1.068,00 €</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </th:block>
+</div>
+</body>
+</html>

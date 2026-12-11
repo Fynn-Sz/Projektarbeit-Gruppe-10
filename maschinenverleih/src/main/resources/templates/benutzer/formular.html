@@ -79,13 +79,16 @@
                             th:aria-invalid="${#fields.hasErrors('rolle')} ? 'true'">
                         <option th:each="r : ${rollen}" th:value="${r}" th:text="${r.bezeichnung}">Kunde</option>
                     </select>
-                    <p class="feld-hinweis" id="rolle-hinweis">Verwaltung: Maschinen, Kunden, Reservierungen und Benutzer
-                        verwalten. Kunde: sieht nur eigene Reservierungen und bucht nur für sich selbst.</p>
+                    <!-- Was jede Rolle darf - direkt aus dem Enum Rolle, damit Text und Rechte nie auseinanderlaufen -->
+                    <ul class="feld-hinweis rollen-hinweis" id="rolle-hinweis">
+                        <li th:each="r : ${rollen}"><strong th:text="${r.bezeichnung} + ':'">Kunde:</strong>
+                            <span th:text="${r.beschreibung}">Sieht nur eigene Reservierungen.</span></li>
+                    </ul>
                     <p class="feld-fehler" id="rolle-fehler" th:if="${#fields.hasErrors('rolle')}" th:errors="*{rolle}"></p>
                 </div>
 
-                <!-- Nur bei der Rolle Kunde. Mit JavaScript wird das Feld bei "Verwaltung" ausgeblendet;
-                     ohne JavaScript bleibt es sichtbar und der Server ignoriert es bei der Rolle Verwaltung. -->
+                <!-- Nur bei der Rolle Kunde. Mit JavaScript wird das Feld bei den Mitarbeiterrollen ausgeblendet;
+                     ohne JavaScript bleibt es sichtbar und der Server ignoriert es bei diesen Rollen. -->
                 <div class="feld" data-nur-kunde th:classappend="${#fields.hasErrors('kundeId')} ? 'feld--fehler'">
                     <label for="kundeId">Kunde<span class="pflicht" aria-hidden="true">*</span></label>
                     <select th:field="*{kundeId}"

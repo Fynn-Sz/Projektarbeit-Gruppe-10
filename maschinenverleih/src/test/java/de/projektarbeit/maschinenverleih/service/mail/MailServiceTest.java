@@ -63,7 +63,8 @@ class MailServiceTest {
         return new ReservierungsMailEvent(typ, 42L, email, "Sehr geehrte Frau Krause", "Testbau Krause GmbH (Birgit Krause)",
                 "K-1001", "Minibagger CAT 301.7", "M-0001", "Bielefeld", "Industriestrasse 12, 33602 Bielefeld",
                 LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 5), 5,
-                new BigDecimal("89.00"), new BigDecimal("445.00"), LocalDateTime.of(2026, 11, 26, 10, 15));
+                new BigDecimal("89.00"), new BigDecimal("445.00"), LocalDateTime.of(2026, 11, 26, 10, 15),
+                typ == ReservierungsMailEvent.Typ.ABGELEHNT ? "Die Maschine ist an diesen Tagen zur Wartung eingeplant." : null);
     }
 
     private MimeMessage versendeteNachricht() throws Exception {

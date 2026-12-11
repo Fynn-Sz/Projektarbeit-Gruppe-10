@@ -13,6 +13,7 @@ import java.time.LocalDateTime;
  * Deshalb fuellt der ReservierungService dieses Record, solange die Transaktion noch offen ist.
  *
  * @param empfaengerEmail darf null sein (importierte Altkunden ohne E-Mail) - dann wird nichts versendet
+ * @param ablehnungsgrund nur bei Typ ABGELEHNT gesetzt, sonst null
  * @param standortAdresse "Industriestrasse 12, 33602 Bielefeld" oder null, falls keine Adresse hinterlegt ist
  */
 public record ReservierungsMailEvent(
@@ -31,10 +32,14 @@ public record ReservierungsMailEvent(
         long mietTage,
         BigDecimal tagesmietpreis,
         BigDecimal voraussichtlicherPreis,
-        LocalDateTime zeitpunkt) {
+        LocalDateTime zeitpunkt,
+        String ablehnungsgrund) {
 
+    /** Welche Mail: Anfrage eingegangen, Reservierung bestaetigt, Anfrage abgelehnt, Reservierung storniert. */
     public enum Typ {
+        ANGEFRAGT,
         BESTAETIGT,
+        ABGELEHNT,
         STORNIERT
     }
 }

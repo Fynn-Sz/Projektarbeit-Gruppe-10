@@ -28,14 +28,16 @@ import de.projektarbeit.maschinenverleih.service.AuditService;
 import de.projektarbeit.maschinenverleih.service.KundeService;
 
 /**
- * Benutzer- und Rollenverwaltung (Ticket 2 zu US 8) - nur fuer die Verwaltung.
+ * Benutzer- und Rollenverwaltung (Ticket 2 zu US 8) - nur mit der Berechtigung BENUTZER_VERWALTEN (Administrator).
  * Zusaetzlich zur URL-Regel /benutzer/** in der SecurityConfig ist der Service selbst geschuetzt (@PreAuthorize).
  * <p>
  * Regeln:
  * <ul>
  *   <li>Benutzername eindeutig (Gross-/Kleinschreibung egal), danach unveraenderlich.</li>
- *   <li>Rolle KUNDE: genau ein Kunde, und jeder Kunde hat hoechstens ein Konto. Rolle VERWALTUNG: kein Kunde.</li>
- *   <li>Der letzte aktive Administrator kann weder deaktiviert noch zur Rolle Kunde geaendert werden.</li>
+ *   <li>Rolle KUNDE: genau ein Kunde, und jeder Kunde hat hoechstens ein Konto. Mitarbeiterrollen
+ *       (Administrator, Sachbearbeitung, Buchhaltung): kein Kunde.</li>
+ *   <li>Der letzte aktive Administrator kann weder deaktiviert noch einer anderen Rolle zugeordnet werden -
+ *       sonst koennte niemand mehr Benutzer verwalten.</li>
  *   <li>Jede Aenderung steht mit vorher/nachher im Audit-Log; Passwoerter und Hashes nie.</li>
  *   <li>Nach Rollenwechsel, anderem Kunden, neuem Passwort oder Deaktivierung enden alle Sitzungen des Kontos sofort.</li>
  * </ul>
@@ -43,11 +45,11 @@ import de.projektarbeit.maschinenverleih.service.KundeService;
  * damit das Formular sie dem richtigen Feld zuordnen kann.
  */
 @Service
-@PreAuthorize("hasRole('VERWALTUNG')")
+@PreAuthorize("hasAuthority('BENUTZER_VERWALTEN')")
 public class BenutzerVerwaltungService {
 
-    public static final String LETZTER_ADMIN = "Der letzte aktive Administrator (Verwaltung) kann weder deaktiviert "
-            + "noch zur Rolle Kunde geändert werden.";
+    public static final String LETZTER_ADMIN = "Der letzte aktive Administrator kann weder deaktiviert "
+            + "noch einer anderen Rolle zugeordnet werden.";
 
     private static final String TABELLE = "benutzer";
 
@@ -76,10 +78,10 @@ public class BenutzerVerwaltungService {
         return BenutzerResponse.von(lade(id));
     }
 
-    /** Anzahl aktiver Verwaltungskonten - bei genau einem blendet die Liste dessen "Deaktivieren" aus. */
+    /** Anzahl aktiver Administratorkonten - bei genau einem blendet die Liste dessen "Deaktivieren" aus. */
     @Transactional(readOnly = true)
-    public long anzahlAktiveVerwaltung() {
-        return repository.countByRolleAndAktivTrue(Rolle.VERWALTUNG);
+    public long anzahlAktiveAdministratoren() {
+        return repository.countByRolleAndAktivTrue(Rolle.ADMINISTRATOR);
     }
 
     /**
@@ -106,7 +108,7 @@ public class BenutzerVerwaltungService {
         if (request.rolle() == null) {
             throw fehler(HttpStatus.BAD_REQUEST, "Rolle ist ein Pflichtfeld");
         }
-        Kunde kunde = request.rolle() == Rolle.KUNDE ? pruefeKunde(request.kundeId(), null) : null;
+        Kunde kunde = request.rolle().brauchtKunde() ? pruefeKunde(request.kundeId(), null) : null;
         pruefePasswort(request.passwort(), request.passwortWiederholung());
 
         var benutzer = new Benutzer(name, passwordEncoder.encode(request.passwort()), request.rolle(), kunde);
@@ -121,13 +123,14 @@ public class BenutzerVerwaltungService {
         if (request.rolle() == null) {
             throw fehler(HttpStatus.BAD_REQUEST, "Rolle ist ein Pflichtfeld");
         }
-        // Erst die aktiven Verwaltungskonten sperren, dann das Konto laden - siehe pruefeNichtLetzterAdmin
-        List<Benutzer> aktiveVerwaltung = request.rolle() == Rolle.KUNDE ? repository.findeUndSperreAktiveVerwaltung() : null;
+        // Erst die aktiven Administratorkonten sperren, dann das Konto laden - siehe pruefeNichtLetzterAdmin
+        List<Benutzer> aktiveAdmins = request.rolle() != Rolle.ADMINISTRATOR
+                ? repository.findeUndSperreAktiveAdministratoren() : null;
         var benutzer = lade(id);
-        if (aktiveVerwaltung != null) {
-            pruefeNichtLetzterAdmin(aktiveVerwaltung, id);
+        if (aktiveAdmins != null) {
+            pruefeNichtLetzterAdmin(aktiveAdmins, id);
         }
-        Kunde kunde = request.rolle() == Rolle.KUNDE ? pruefeKunde(request.kundeId(), id) : null;
+        Kunde kunde = request.rolle().brauchtKunde() ? pruefeKunde(request.kundeId(), id) : null;
         boolean neuesPasswort = request.neuesPasswort() != null && !request.neuesPasswort().isEmpty();
         if (neuesPasswort) {
             pruefePasswort(request.neuesPasswort(), request.neuesPasswortWiederholung());
@@ -141,7 +144,7 @@ public class BenutzerVerwaltungService {
             benutzer.aenderePasswortHash(passwordEncoder.encode(request.neuesPasswort()), LocalDateTime.now());
         }
         if (neuesPasswort || request.sperreAufheben()) {
-            // Neues Passwort von der Verwaltung (z. B. vergessen) hebt eine Sperre gleich mit auf
+            // Neues Passwort vom Administrator (z. B. vergessen) hebt eine Sperre gleich mit auf
             benutzer.setFehlversuche(0);
             benutzer.setGesperrtBis(null);
         }
@@ -152,9 +155,9 @@ public class BenutzerVerwaltungService {
             auditService.protokolliere(AuditAktion.GEAENDERT, TABELLE, id, alt, neu);
         }
         if (neuesPasswort) {
-            // wer (die Verwaltung), wann, fuer welches Konto - niemals das Passwort selbst
+            // wer (der Administrator), wann, fuer welches Konto - niemals das Passwort selbst
             auditService.protokolliere(AuditAktion.PASSWORT_GEAENDERT, TABELLE, id, null,
-                    "Passwort von der Verwaltung neu gesetzt");
+                    "Passwort vom Administrator neu gesetzt");
         }
         if (rechteGeaendert || neuesPasswort) {
             sitzungen.beendeAlleSitzungen(id);
@@ -165,13 +168,13 @@ public class BenutzerVerwaltungService {
     /** Aktivieren oder deaktivieren. Ein deaktiviertes Konto kann sich nicht mehr anmelden. */
     @Transactional
     public BenutzerResponse statusWechseln(Long id, boolean aktiv) {
-        List<Benutzer> aktiveVerwaltung = aktiv ? null : repository.findeUndSperreAktiveVerwaltung();
+        List<Benutzer> aktiveAdmins = aktiv ? null : repository.findeUndSperreAktiveAdministratoren();
         var benutzer = lade(id);
         if (benutzer.isAktiv() == aktiv) {
             return BenutzerResponse.von(benutzer);
         }
-        if (aktiveVerwaltung != null) {
-            pruefeNichtLetzterAdmin(aktiveVerwaltung, id);
+        if (aktiveAdmins != null) {
+            pruefeNichtLetzterAdmin(aktiveAdmins, id);
         }
         var alt = BenutzerResponse.von(benutzer);
         benutzer.setAktiv(aktiv);
@@ -185,15 +188,15 @@ public class BenutzerVerwaltungService {
     }
 
     /**
-     * Schutz des letzten aktiven Administrators (AK 6). {@code aktiveVerwaltung} kommt aus
-     * {@link BenutzerRepository#findeUndSperreAktiveVerwaltung()}: Die Zeilen sind gesperrt, und die Liste zeigt
-     * den Stand der Datenbank - auch wenn eine gleichzeitige Anfrage gerade ein anderes Verwaltungskonto
+     * Schutz des letzten aktiven Administrators (AK 6). {@code aktiveAdmins} kommt aus
+     * {@link BenutzerRepository#findeUndSperreAktiveAdministratoren()}: Die Zeilen sind gesperrt, und die Liste zeigt
+     * den Stand der Datenbank - auch wenn eine gleichzeitige Anfrage gerade ein anderes Administratorkonto
      * deaktiviert hat (die zweite Anfrage wartet und sieht danach eines weniger).
      * Gesperrt wird VOR dem Laden des Kontos, damit dessen Stand nach der Sperre aktuell ist.
      */
-    private static void pruefeNichtLetzterAdmin(List<Benutzer> aktiveVerwaltung, Long id) {
-        boolean istAktiverAdmin = aktiveVerwaltung.stream().anyMatch(b -> b.getId().equals(id));
-        if (istAktiverAdmin && aktiveVerwaltung.size() <= 1) {
+    private static void pruefeNichtLetzterAdmin(List<Benutzer> aktiveAdmins, Long id) {
+        boolean istAktiverAdmin = aktiveAdmins.stream().anyMatch(b -> b.getId().equals(id));
+        if (istAktiverAdmin && aktiveAdmins.size() <= 1) {
             throw fehler(HttpStatus.CONFLICT, LETZTER_ADMIN);
         }
     }
