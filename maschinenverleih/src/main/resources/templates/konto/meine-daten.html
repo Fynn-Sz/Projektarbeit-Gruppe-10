@@ -6,7 +6,7 @@
 </head>
 <body>
 <!-- "Meine Daten" (Ticket 2): Ein Kunde sieht seine Stammdaten nur lesend. Die interne Bemerkung der
-     Verwaltung wird bewusst nicht angezeigt. Aendern darf nur die Verwaltung. -->
+     Mitarbeiter wird bewusst nicht angezeigt. Aendern duerfen nur Administrator und Sachbearbeitung. -->
 <div id="seite" th:with="k=${kunde}">
     <div class="seitenkopf">
         <div>
@@ -41,7 +41,7 @@
 
         <aside class="karte" aria-labelledby="aendern-titel">
             <h2 id="aendern-titel">Etwas stimmt nicht?</h2>
-            <p class="leise">Änderungen an Anschrift oder Kontaktdaten nimmt unsere Verwaltung vor – bitte sprechen Sie
+            <p class="leise">Änderungen an Anschrift oder Kontaktdaten nimmt unsere Sachbearbeitung vor – bitte sprechen Sie
                 uns an. Ihr Passwort können Sie jederzeit selbst ändern.</p>
             <div class="aktionen abstand-oben">
                 <a class="btn btn-zweit" th:href="@{/konto/passwort}">

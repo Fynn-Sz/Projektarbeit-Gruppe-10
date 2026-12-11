@@ -1,10 +1,23 @@
 package de.projektarbeit.maschinenverleih.config;
 
+import static de.projektarbeit.maschinenverleih.model.Berechtigung.ABRECHNUNG_EXPORTIEREN;
+import static de.projektarbeit.maschinenverleih.model.Berechtigung.API_NUTZEN;
+import static de.projektarbeit.maschinenverleih.model.Berechtigung.BENUTZER_VERWALTEN;
+import static de.projektarbeit.maschinenverleih.model.Berechtigung.EIGENE_KUNDENDATEN;
+import static de.projektarbeit.maschinenverleih.model.Berechtigung.HISTORIE_LESEN;
+import static de.projektarbeit.maschinenverleih.model.Berechtigung.RESERVIERUNGEN_ALLE_BEARBEITEN;
+import static de.projektarbeit.maschinenverleih.model.Berechtigung.RESERVIERUNGEN_ALLE_LESEN;
+import static de.projektarbeit.maschinenverleih.model.Berechtigung.RESERVIERUNGEN_EIGENE;
+import static de.projektarbeit.maschinenverleih.model.Berechtigung.RESERVIERUNGEN_FREIGEBEN;
+import static de.projektarbeit.maschinenverleih.model.Berechtigung.STAMMDATEN_BEARBEITEN;
+import static de.projektarbeit.maschinenverleih.model.Berechtigung.STAMMDATEN_LESEN;
+
 import java.util.Set;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -23,7 +36,8 @@ import de.projektarbeit.maschinenverleih.security.CsrfCookieFilter;
 import de.projektarbeit.maschinenverleih.security.ZugriffVerweigertHandler;
 
 /**
- * Anmeldung (Ticket 1 zu US 8) und Rollen (Ticket 2 zu US 8).
+ * Anmeldung (Ticket 1 zu US 8) und Rollensystem (Ticket 2 zu US 8): Administrator, Sachbearbeitung,
+ * Buchhaltung, Kunde - jeweils mit festen Berechtigungen (siehe Rolle, Berechtigung).
  * <ul>
  *   <li>Alle Seiten und die REST-API nur nach Anmeldung, CSRF-Schutz fuer alle Formulare, HTTPS auf dem Server.</li>
  *   <li>Welche Rolle welchen Bereich aufrufen darf, steht unten in authorizeHttpRequests - serverseitig erzwungen,
@@ -33,7 +47,7 @@ import de.projektarbeit.maschinenverleih.security.ZugriffVerweigertHandler;
  * </ul>
  */
 @Configuration
-@EnableMethodSecurity // erlaubt zusaetzlich @PreAuthorize an Services (z. B. BenutzerVerwaltungService)
+@EnableMethodSecurity // erlaubt zusaetzlich @PreAuthorize an Services (z. B. BenutzerVerwaltungService, AbrechnungService)
 public class SecurityConfig {
 
     // Der Gesundheitscheck im Deploy fragt die App direkt auf dem Server ab (http://127.0.0.1:8080/)
@@ -74,22 +88,45 @@ public class SecurityConfig {
             SessionRegistry sessionRegistry,
             @Value("${app.security.https-erzwingen:false}") boolean httpsErzwingen) throws Exception {
         http
-                // Rechte-Matrix (Ticket 2). Die erste passende Regel gilt - deshalb von speziell nach allgemein.
+                // Rechte-Matrix. Geprueft werden Berechtigungen, nicht Rollen - welche Rolle welche Berechtigung
+                // hat, steht im Enum Rolle. Die erste passende Regel gilt - deshalb von speziell nach allgemein.
                 .authorizeHttpRequests(regeln -> regeln
                         // Impressum muss ohne Anmeldung erreichbar sein (Anbieterkennzeichnung, § 5 DDG)
                         .requestMatchers("/anmelden", "/impressum", "/css/**", "/js/**", "/img/**", "/favicon.svg", "/error")
                         .permitAll()
-                        // REST-API und Swagger/OpenAPI nur fuer die Verwaltung
+                        // REST-API und Swagger/OpenAPI: nur Administrator
                         .requestMatchers("/api/**", "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**")
-                        .hasRole("VERWALTUNG")
-                        // Stammdaten, Importe, Excel-Vorlagen und Benutzerverwaltung nur fuer die Verwaltung
-                        .requestMatchers("/maschinen/**", "/kunden/**", "/benutzer/**", "/vorlagen/**")
-                        .hasRole("VERWALTUNG")
-                        // Eigene Kundendaten nur fuer Kunden (die Verwaltung hat keinen Kundenbezug)
-                        .requestMatchers("/meine-daten").hasRole("KUNDE")
-                        // Startseite, Suche, Reservieren, Reservierungen, Passwort aendern: beide Rollen.
-                        // Welche Reservierungen ein Kunde sieht, prueft ZugriffsPruefung im Controller.
-                        .anyRequest().hasAnyRole("VERWALTUNG", "KUNDE"))
+                        .hasAuthority(API_NUTZEN.name())
+                        // Benutzer- und Rollenverwaltung: nur Administrator
+                        .requestMatchers("/benutzer/**").hasAuthority(BENUTZER_VERWALTEN.name())
+                        // Abrechnungsexport: Administrator und Buchhaltung
+                        .requestMatchers("/abrechnung/**").hasAuthority(ABRECHNUNG_EXPORTIEREN.name())
+                        // Aenderungshistorie (Audit-Trail) einzelner Maschinen: Administrator und Sachbearbeitung
+                        .requestMatchers("/maschinen/*/historie").hasAuthority(HISTORIE_LESEN.name())
+                        // Maschinen- und Kundenliste nur ANSEHEN: auch die Buchhaltung
+                        .requestMatchers(HttpMethod.GET, "/maschinen", "/kunden").hasAuthority(STAMMDATEN_LESEN.name())
+                        // Alles andere an den Stammdaten (anlegen, aendern, loeschen, importieren, Vorlagen):
+                        // Administrator und Sachbearbeitung
+                        .requestMatchers("/maschinen/**", "/kunden/**", "/vorlagen/**")
+                        .hasAuthority(STAMMDATEN_BEARBEITEN.name())
+                        // Eigene Kundendaten nur fuer Kunden (Mitarbeiter haben keinen Kundenbezug)
+                        .requestMatchers("/meine-daten").hasAuthority(EIGENE_KUNDENDATEN.name())
+                        // Suchen, Reservieren und Stornieren: wer fuer alle buchen darf, und Kunden (nur fuer sich).
+                        // Nicht die Buchhaltung - sie aendert keine Daten.
+                        .requestMatchers("/suche", "/reservieren")
+                        .hasAnyAuthority(RESERVIERUNGEN_ALLE_BEARBEITEN.name(), RESERVIERUNGEN_EIGENE.name())
+                        // Kundenanfragen bestaetigen oder ablehnen: Administrator und Sachbearbeitung
+                        .requestMatchers(HttpMethod.POST, "/reservierungen/*/bestaetigen", "/reservierungen/*/ablehnen")
+                        .hasAuthority(RESERVIERUNGEN_FREIGEBEN.name())
+                        .requestMatchers(HttpMethod.POST, "/reservierungen/*/stornieren")
+                        .hasAnyAuthority(RESERVIERUNGEN_ALLE_BEARBEITEN.name(), RESERVIERUNGEN_EIGENE.name())
+                        // Reservierungen ansehen: alle Mitarbeiter (alle Kunden), Kunden (nur eigene).
+                        // Welche einzelnen Reservierungen ein Kunde sieht, prueft ZugriffsPruefung im Controller.
+                        .requestMatchers("/reservierungen/**")
+                        .hasAnyAuthority(RESERVIERUNGEN_ALLE_LESEN.name(), RESERVIERUNGEN_EIGENE.name())
+                        // Bleibt fuer jeden Angemeldeten: Startseite (Inhalt je Rolle) und eigenes Passwort aendern.
+                        // Unbekannte Adressen ergeben fuer Angemeldete weiter 404 statt 403 (kein Audit-Rauschen).
+                        .anyRequest().authenticated())
                 // Angemeldet, aber nicht berechtigt -> 403 + Audit-Eintrag (nicht angemeldet -> Anmeldeseite)
                 .exceptionHandling(fehler -> fehler.accessDeniedHandler(zugriffVerweigertHandler))
                 // Beliebig viele Sitzungen je Benutzer, aber alle im SessionRegistry: Eine beendete Sitzung

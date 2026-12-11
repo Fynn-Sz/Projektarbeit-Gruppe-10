@@ -19,7 +19,8 @@ import de.projektarbeit.maschinenverleih.security.BenutzerVerwaltungService;
 
 /**
  * Benutzer- und Rollenverwaltung (Ticket 2 zu US 8): Konten anzeigen, anlegen, bearbeiten, (de)aktivieren.
- * Nur fuer die Verwaltung - erzwungen durch die URL-Regel /benutzer/** und @PreAuthorize am Service.
+ * Nur fuer den Administrator (BENUTZER_VERWALTEN) - erzwungen durch die URL-Regel /benutzer/** und @PreAuthorize
+ * am Service.
  */
 @Controller
 @RequestMapping("/benutzer")
@@ -49,8 +50,8 @@ public class BenutzerSeitenController {
     @GetMapping
     public String liste(Model model) {
         model.addAttribute("benutzerliste", service.alle());
-        // Gibt es nur noch ein aktives Verwaltungskonto, wird dessen "Deaktivieren" ausgeblendet
-        model.addAttribute("nurEinAdmin", service.anzahlAktiveVerwaltung() <= 1);
+        // Gibt es nur noch ein aktives Administratorkonto, wird dessen "Deaktivieren" ausgeblendet
+        model.addAttribute("nurEinAdmin", service.anzahlAktiveAdministratoren() <= 1);
         return "benutzer/liste";
     }
 

@@ -49,7 +49,8 @@ import de.projektarbeit.maschinenverleih.service.ReservierungService;
 import de.projektarbeit.maschinenverleih.service.StandortService;
 
 /**
- * Ticket 2 zu US 8: Rechte der Rollen VERWALTUNG und KUNDE von aussen geprueft - echte Security-Filterkette
+ * Ticket 2 zu US 8: Rechte der Rollen ADMINISTRATOR und KUNDE von aussen geprueft (Sachbearbeitung und
+ * Buchhaltung: {@link RechteMatrixIntegrationTest}) - echte Security-Filterkette
  * (MockMvc) und echte Datenbank (in der CI: Wegwerf-PostgreSQL mit schema.sql, Migrationen und data.sql).
  * <p>
  * Jeder Test laeuft in einer Transaktion, die am Ende zurueckgerollt wird (Testkonten, Kunden, Maschine,
@@ -94,7 +95,7 @@ class SicherheitRollenIntegrationTest {
     @Autowired
     private JdbcTemplate jdbc;
 
-    private Benutzer verwaltung;
+    private Benutzer admin;
     private Benutzer kundeA;
     private KundeResponse kundendatenA;
     private KundeResponse kundendatenB;
@@ -114,7 +115,7 @@ class SicherheitRollenIntegrationTest {
         reservierungB = reservierungService.reservieren(
                 new ReservierungRequest(kundendatenB.id(), maschineId, VON.plusDays(10), BIS.plusDays(10)));
 
-        verwaltung = benutzerRepository.save(new Benutzer(PRAEFIX + "verwaltung-" + kennung, HASH, Rolle.VERWALTUNG, null));
+        admin = benutzerRepository.save(new Benutzer(PRAEFIX + "admin-" + kennung, HASH, Rolle.ADMINISTRATOR, null));
         kundeA = benutzerRepository.save(new Benutzer(PRAEFIX + "kunde-a-" + kennung, HASH, Rolle.KUNDE,
                 kundeService.lade(kundendatenA.id())));
         benutzerRepository.save(new Benutzer(PRAEFIX + "kunde-b-" + kennung, HASH, Rolle.KUNDE,
@@ -153,7 +154,7 @@ class SicherheitRollenIntegrationTest {
     }
 
     @Test
-    void kundeErreichtKeineVerwaltungsbereicheUndJederVersuchWirdProtokolliert() throws Exception {
+    void kundeErreichtKeineMitarbeiterbereicheUndJederVersuchWirdProtokolliert() throws Exception {
         List<String> seiten = List.of("/maschinen", "/maschinen/neu", "/maschinen/import", "/maschinen/" + maschineId
                 + "/bearbeiten", "/kunden", "/kunden/neu", "/kunden/import", "/benutzer", "/benutzer/neu",
                 "/vorlagen/Maschinen_Import_Vorlage.xlsx", "/swagger-ui.html");
@@ -167,7 +168,7 @@ class SicherheitRollenIntegrationTest {
         mvc.perform(post("/maschinen").with(als(kundeA)).with(csrf()).param("bezeichnung", "Fremdbagger"))
                 .andExpect(status().isForbidden());
         mvc.perform(post("/benutzer").with(als(kundeA)).with(csrf())
-                .param("benutzername", PRAEFIX + "eingeschleust").param("rolle", "VERWALTUNG")
+                .param("benutzername", PRAEFIX + "eingeschleust").param("rolle", "ADMINISTRATOR")
                 .param("passwort", "langes-Passwort-123").param("passwortWiederholung", "langes-Passwort-123"))
                 .andExpect(status().isForbidden());
 
@@ -193,15 +194,16 @@ class SicherheitRollenIntegrationTest {
     }
 
     @Test
-    void verwaltungErreichtAlleBereicheAusserMeineDaten() throws Exception {
+    void administratorErreichtAlleBereicheAusserMeineDaten() throws Exception {
         for (String seite : List.of("/", "/suche", "/reservierungen", "/reservierungen/" + reservierungB.id(),
-                "/maschinen", "/maschinen/import", "/kunden", "/benutzer", "/benutzer/neu", "/konto/passwort")) {
-            mvc.perform(get(seite).with(als(verwaltung))).andExpect(status().isOk());
+                "/maschinen", "/maschinen/import", "/kunden", "/benutzer", "/benutzer/neu", "/abrechnung",
+                "/konto/passwort")) {
+            mvc.perform(get(seite).with(als(admin))).andExpect(status().isOk());
         }
-        mvc.perform(get("/api/maschinen").with(als(verwaltung))).andExpect(status().isOk());
-        // "Meine Daten" gehoert zu einem Kundenkonto - die Verwaltung hat keinen Kundenbezug
-        mvc.perform(get("/meine-daten").with(als(verwaltung))).andExpect(status().isForbidden());
-        assertThat(verweigert(verwaltung)).singleElement()
+        mvc.perform(get("/api/maschinen").with(als(admin))).andExpect(status().isOk());
+        // "Meine Daten" gehoert zu einem Kundenkonto - Mitarbeiter haben keinen Kundenbezug
+        mvc.perform(get("/meine-daten").with(als(admin))).andExpect(status().isForbidden());
+        assertThat(verweigert(admin)).singleElement()
                 .satisfies(zeile -> assertThat(zeile.get("tabelle")).isEqualTo("meine-daten"));
     }
 
@@ -259,8 +261,8 @@ class SicherheitRollenIntegrationTest {
     }
 
     @Test
-    void verwaltungSiehtAlleReservierungen() throws Exception {
-        mvc.perform(get("/reservierungen").with(als(verwaltung)))
+    void administratorSiehtAlleReservierungen() throws Exception {
+        mvc.perform(get("/reservierungen").with(als(admin)))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("/reservierungen/" + reservierungA.id() + "\"")))
                 .andExpect(content().string(containsString("/reservierungen/" + reservierungB.id() + "\"")))
@@ -327,7 +329,7 @@ class SicherheitRollenIntegrationTest {
                 .andExpect(content().string(containsString("Meine Reservierungen")))
                 .andExpect(content().string(containsString("Meine Kundendaten")))
                 .andExpect(content().string(containsString("Maschine suchen")))
-                // keine Verwaltungs-Menuepunkte und -Kacheln
+                // keine Mitarbeiter-Menuepunkte und -Kacheln
                 .andExpect(content().string(not(containsString("href=\"/maschinen\""))))
                 .andExpect(content().string(not(containsString("href=\"/maschinen/import\""))))
                 .andExpect(content().string(not(containsString("href=\"/kunden\""))))
@@ -343,8 +345,8 @@ class SicherheitRollenIntegrationTest {
     }
 
     @Test
-    void navigationUndStartseiteDerVerwaltung() throws Exception {
-        mvc.perform(get("/").with(als(verwaltung)))
+    void navigationUndStartseiteDesAdministrators() throws Exception {
+        mvc.perform(get("/").with(als(admin)))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("href=\"/maschinen\"")))
                 .andExpect(content().string(containsString("href=\"/maschinen/import\"")))
@@ -353,7 +355,7 @@ class SicherheitRollenIntegrationTest {
                 .andExpect(content().string(containsString("swagger-ui.html")))
                 .andExpect(content().string(containsString("Benutzer &amp; Rollen")))
                 .andExpect(content().string(containsString("Maschine anlegen")))
-                .andExpect(content().string(containsString("(Verwaltung)")))
+                .andExpect(content().string(containsString("(Administrator)")))
                 .andExpect(content().string(not(containsString("href=\"/meine-daten\""))));
     }
 

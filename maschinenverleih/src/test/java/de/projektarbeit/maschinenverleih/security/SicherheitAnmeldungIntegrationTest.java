@@ -25,6 +25,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -65,7 +66,7 @@ class SicherheitAnmeldungIntegrationTest {
     @BeforeEach
     void testkontoAnlegen() {
         name = "test-anmeldung-" + UUID.randomUUID().toString().substring(0, 8);
-        benutzer = repository.save(new Benutzer(name, passwordEncoder.encode(PASSWORT), Rolle.VERWALTUNG, null));
+        benutzer = repository.save(new Benutzer(name, passwordEncoder.encode(PASSWORT), Rolle.ADMINISTRATOR, null));
     }
 
     @AfterEach
@@ -153,7 +154,9 @@ class SicherheitAnmeldungIntegrationTest {
     void richtigesPasswortMeldetAnUndMerktDenZeitpunkt() throws Exception {
         anmelden(name.toUpperCase(), PASSWORT) // Gross-/Kleinschreibung des Namens egal
                 .andExpect(redirectedUrl("/"))
-                .andExpect(authenticated().withUsername(name).withRoles("VERWALTUNG"));
+                .andExpect(authenticated().withUsername(name).withAuthentication(auth -> assertThat(auth.getAuthorities())
+                        .extracting(GrantedAuthority::getAuthority)
+                        .contains("ROLE_ADMINISTRATOR", "BENUTZER_VERWALTEN", "API_NUTZEN")));
         assertThat(neuGeladen().getLetzteAnmeldung()).isNotNull();
     }
 

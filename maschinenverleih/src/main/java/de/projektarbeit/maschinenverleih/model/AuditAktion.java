@@ -5,6 +5,7 @@ public enum AuditAktion {
     GEAENDERT("Geändert"),
     GELOESCHT("Gelöscht"),
     IMPORTIERT("Importiert"),
+    EXPORTIERT("Exportiert"),
     // Sicherheitsereignisse rund um die Anmeldung (Tabelle "benutzer")
     ANMELDUNG_FEHLGESCHLAGEN("Anmeldung fehlgeschlagen"),
     KONTO_GESPERRT("Konto gesperrt"),

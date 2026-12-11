@@ -5,13 +5,13 @@
     <title>Benutzer &amp; Rollen – Maschinenverleih</title>
 </head>
 <body>
-<!-- Benutzer- und Rollenverwaltung (Ticket 2). Nur fuer die Verwaltung: erzwungen durch /benutzer/** und @PreAuthorize. -->
+<!-- Benutzer- und Rollenverwaltung (Ticket 2). Nur fuer den Administrator: erzwungen durch /benutzer/** und @PreAuthorize. -->
 <div id="seite">
     <div class="seitenkopf">
         <div>
             <span class="ueberzeile">Zugänge</span>
             <h1>Benutzer &amp; Rollen</h1>
-            <p>Konten für die Verwaltung und für Kunden. Ein Kundenkonto ist genau einem Kunden zugeordnet und sieht nur
+            <p>Konten für Mitarbeiter (Administrator, Sachbearbeitung, Buchhaltung) und für Kunden. Ein Kundenkonto ist genau einem Kunden zugeordnet und sieht nur
                 dessen Reservierungen. Jede Änderung wird im Audit-Trail protokolliert.</p>
         </div>
         <div class="aktionen">
@@ -44,13 +44,13 @@
             <tbody>
             <tr th:each="b : ${benutzerliste}"
                 th:with="eigenes=${#strings.equalsIgnoreCase(b.benutzername, aktuellerBenutzer.benutzername)},
-                         letzterAdmin=${nurEinAdmin and b.aktiv and b.rolle.name() == 'VERWALTUNG'}">
+                         letzterAdmin=${nurEinAdmin and b.aktiv and b.rolle.name() == 'ADMINISTRATOR'}">
                 <th scope="row">
                     <span class="zelle-titel" th:text="${b.benutzername}">admin</span>
                     <span class="zelle-unter" th:if="${eigenes}">Ihr eigenes Konto</span>
                 </th>
                 <td><span class="plakette" th:classappend="${'rolle-' + #strings.toLowerCase(b.rolle.name())}"
-                          th:text="${b.rolle.bezeichnung}">Verwaltung</span></td>
+                          th:text="${b.rolle.bezeichnung}">Administrator</span></td>
                 <td>
                     <th:block th:if="${b.kundeId}">
                         <span class="mono" th:text="${b.kundennummer}">K-1001</span>
@@ -69,8 +69,8 @@
                         <a class="btn btn-zweit btn-klein" th:href="@{/benutzer/{id}/bearbeiten(id=${b.id})}"
                            th:aria-label="'Benutzer ' + ${b.benutzername} + ' bearbeiten'">Bearbeiten</a>
 
-                        <!-- Letztes aktives Verwaltungskonto: Deaktivieren ausgeblendet - der Server lehnt es ohnehin ab (409) -->
-                        <span th:if="${letzterAdmin}" class="zelle-unter">Letztes aktives Verwaltungskonto</span>
+                        <!-- Letztes aktives Administratorkonto: Deaktivieren ausgeblendet - der Server lehnt es ohnehin ab (409) -->
+                        <span th:if="${letzterAdmin}" class="zelle-unter">Letztes aktives Administratorkonto</span>
                         <form th:if="${b.aktiv and !letzterAdmin}" method="post"
                               th:action="@{/benutzer/{id}/deaktivieren(id=${b.id})}"
                               data-rueckfrage-titel="Benutzerkonto deaktivieren?" data-rueckfrage-knopf="Ja, deaktivieren"
@@ -91,7 +91,7 @@
     </div>
 
     <p class="sehr-leise abstand-oben">Gesperrt: nach 5 falschen Anmeldungen für 15 Minuten (hebt sich selbst auf oder unter
-        „Bearbeiten“). Deaktiviert: dauerhaft gesperrt, bis die Verwaltung das Konto wieder aktiviert.</p>
+        „Bearbeiten“). Deaktiviert: dauerhaft gesperrt, bis ein Administrator das Konto wieder aktiviert.</p>
 </div>
 </body>
 </html>

@@ -3,6 +3,7 @@ package de.projektarbeit.maschinenverleih.security;
 import java.io.Serial;
 import java.io.Serializable;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 
@@ -60,10 +61,16 @@ public class AngemeldeterBenutzer implements UserDetails, CredentialsContainer, 
         return kundeId;
     }
 
-    /** ROLE_VERWALTUNG bzw. ROLE_KUNDE - fuer hasRole(...) in Ticket 2. */
+    /**
+     * Die Rolle (z. B. ROLE_SACHBEARBEITUNG) und jede einzelne Berechtigung der Rolle (z. B. STAMMDATEN_LESEN).
+     * Geprueft werden ueberall die Berechtigungen (hasAuthority) - die Rolle steht nur zur Anzeige und fuers Log dabei.
+     */
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        return List.of(new SimpleGrantedAuthority("ROLE_" + rolle.name()));
+        List<GrantedAuthority> rechte = new ArrayList<>();
+        rechte.add(new SimpleGrantedAuthority("ROLE_" + rolle.name()));
+        rolle.getBerechtigungen().forEach(b -> rechte.add(new SimpleGrantedAuthority(b.name())));
+        return List.copyOf(rechte);
     }
 
     @Override

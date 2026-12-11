@@ -36,7 +36,8 @@ public interface MaschineRepository extends JpaRepository<Maschine, Long> {
               AND NOT EXISTS (
                   SELECT r FROM Reservierung r
                   WHERE r.maschine = m
-                    AND r.status <> de.projektarbeit.maschinenverleih.model.ReservierungsStatus.STORNIERT
+                    AND r.status IN (de.projektarbeit.maschinenverleih.model.ReservierungsStatus.ANGEFRAGT,
+                                 de.projektarbeit.maschinenverleih.model.ReservierungsStatus.BESTAETIGT)
                     AND r.von <= :bis AND r.bis >= :von)
             ORDER BY m.bezeichnung
             """)

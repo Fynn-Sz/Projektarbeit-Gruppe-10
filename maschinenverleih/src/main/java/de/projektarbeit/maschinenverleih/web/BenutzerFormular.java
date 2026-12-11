@@ -30,11 +30,11 @@ public class BenutzerFormular {
 
     public BenutzerAnlegenRequest alsAnlegenRequest() {
         return new BenutzerAnlegenRequest(benutzername == null ? null : benutzername.trim(), rolle,
-                rolle == Rolle.KUNDE ? kundeId : null, passwort, passwortWiederholung);
+                rolle != null && rolle.brauchtKunde() ? kundeId : null, passwort, passwortWiederholung);
     }
 
     public BenutzerAendernRequest alsAendernRequest() {
-        return new BenutzerAendernRequest(rolle, rolle == Rolle.KUNDE ? kundeId : null, passwort, passwortWiederholung,
+        return new BenutzerAendernRequest(rolle, rolle != null && rolle.brauchtKunde() ? kundeId : null, passwort, passwortWiederholung,
                 sperreAufheben);
     }
 

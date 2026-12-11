@@ -21,16 +21,18 @@ public record ReservierungResponse(
         BigDecimal tagesmietpreis,
         BigDecimal voraussichtlicherPreis,
         ReservierungsStatus status,
-        LocalDateTime erstelltAm) {
+        LocalDateTime erstelltAm,
+        String ablehnungsgrund) {
 
     public static ReservierungResponse von(Reservierung r) {
         var maschine = r.getMaschine();
         // von und bis zaehlen beide als Miettag
         long tage = ChronoUnit.DAYS.between(r.getVon(), r.getBis()) + 1;
-        BigDecimal preis = maschine.getTagesmietpreis().multiply(BigDecimal.valueOf(tage));
+        // Preis-Snapshot der Reservierung, nicht der heutige Preis der Maschine
+        BigDecimal preis = r.getTagesmietpreis().multiply(BigDecimal.valueOf(tage));
         return new ReservierungResponse(r.getId(), r.getKunde().getId(), r.getKunde().getName(),
                 maschine.getId(), maschine.getBezeichnung(), maschine.getStandort().getName(),
-                r.getVon(), r.getBis(), tage, maschine.getTagesmietpreis(), preis, r.getStatus(),
-                r.getErstelltAm());
+                r.getVon(), r.getBis(), tage, r.getTagesmietpreis(), preis, r.getStatus(),
+                r.getErstelltAm(), r.getAblehnungsgrund());
     }
 }

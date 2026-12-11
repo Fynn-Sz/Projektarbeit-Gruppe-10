@@ -42,7 +42,7 @@ class AnmeldeversuchServiceTest {
         repository = mock(BenutzerRepository.class);
         auditService = mock(AuditService.class);
         service = new AnmeldeversuchService(repository, auditService);
-        benutzer = new Benutzer("verwaltung", "$2a$04$" + "x".repeat(53), Rolle.VERWALTUNG, null);
+        benutzer = new Benutzer("verwaltung", "$2a$04$" + "x".repeat(53), Rolle.ADMINISTRATOR, null);
         when(repository.findByBenutzernameIgnoreCase("verwaltung")).thenReturn(Optional.of(benutzer));
     }
 
@@ -111,7 +111,7 @@ class AnmeldeversuchServiceTest {
     void erfolgreicheAnmeldungSetztZaehlerUndSperreZurueck() {
         benutzer.setFehlversuche(3);
         when(repository.findById(7L)).thenReturn(Optional.of(benutzer));
-        var angemeldet = new AngemeldeterBenutzer(7L, "verwaltung", null, Rolle.VERWALTUNG, null, true, null);
+        var angemeldet = new AngemeldeterBenutzer(7L, "verwaltung", null, Rolle.ADMINISTRATOR, null, true, null);
 
         service.erfolg(new AuthenticationSuccessEvent(
                 UsernamePasswordAuthenticationToken.authenticated(angemeldet, null, angemeldet.getAuthorities())));

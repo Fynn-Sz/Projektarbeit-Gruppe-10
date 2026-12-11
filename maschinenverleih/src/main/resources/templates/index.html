@@ -11,17 +11,22 @@
         <div>
             <span class="ueberzeile">Baumaschinen mieten</span>
             <h1 id="held-titel">Die passende Maschine. Genau dann, wenn Sie sie brauchen.</h1>
-            <p class="held-text">Freie Maschinen nach Kategorie, Standort und Zeitraum finden und direkt verbindlich
-                reservieren – ohne Rückruf, ohne Wartezeit.</p>
+            <p class="held-text" th:unless="${aktuellerBenutzer.kunde}">Freie Maschinen nach Kategorie, Standort und Zeitraum
+                finden und für Kunden direkt verbindlich reservieren.</p>
+            <p class="held-text" th:if="${aktuellerBenutzer.kunde}">Freie Maschinen nach Kategorie, Standort und Zeitraum
+                finden und online anfragen – die Maschine ist sofort für Sie vorgemerkt.</p>
             <ul class="held-punkte">
                 <li><svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#schild"/></svg>Nur wirklich freie Maschinen</li>
-                <li><svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#haken"/></svg>Sofortige Bestätigung</li>
+                <li><svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#haken"/></svg><span
+                        th:text="${aktuellerBenutzer.kunde} ? 'Bestätigung per E-Mail' : 'Sofort verbindlich'">Sofort verbindlich</span></li>
                 <li><svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#ort"/></svg><span th:text="${#lists.size(standorte)} + ' Standorte'">2 Standorte</span></li>
             </ul>
         </div>
 
+        <!-- Schnellsuche nur fuer Rollen, die reservieren duerfen. Die Buchhaltung aendert nichts und bekommt
+             stattdessen den direkten Weg zur Abrechnung. -->
         <form class="karte karte--glas karte--akzent" th:action="@{/suche}" method="get" data-zeitraum
-              aria-labelledby="schnellsuche-titel">
+              aria-labelledby="schnellsuche-titel" th:if="${aktuellerBenutzer.darfReservieren()}">
             <div class="karte-kopf">
                 <h2 id="schnellsuche-titel">Verfügbarkeit prüfen</h2>
             </div>
@@ -54,10 +59,36 @@
                 </button>
             </div>
         </form>
+        <div class="karte karte--glas karte--akzent" th:unless="${aktuellerBenutzer.darfReservieren()}">
+            <div class="karte-kopf">
+                <h2>Abrechnung</h2>
+            </div>
+            <p class="leise">Umsätze nach Zeitraum, Summen je Kunde und Auslastung je Maschine – als Vorschau und als
+                Excel-Datei für die Buchhaltung.</p>
+            <a class="btn btn-primaer btn-gross" th:href="@{/abrechnung}"
+               th:if="${aktuellerBenutzer.darf('ABRECHNUNG_EXPORTIEREN')}">
+                <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#tabelle"/></svg>
+                Abrechnung des Vormonats öffnen
+            </a>
+        </div>
     </section>
 
-    <!-- Verwaltung: Gesamtbestand und alle Reservierungen. Kunde: nur eigene Reservierungen (Ticket 2) -->
-    <section aria-labelledby="kennzahlen-titel" th:with="verwaltung=${aktuellerBenutzer.verwaltung}">
+    <!-- Arbeitsliste der Sachbearbeitung: offene Kundenanfragen (nur wer freigeben darf) -->
+    <a class="meldung meldung--info anfragen-hinweis" th:if="${aktuellerBenutzer.darf('RESERVIERUNGEN_FREIGEBEN') and offeneAnfragen > 0}"
+       th:href="@{/reservierungen(status='ANGEFRAGT')}">
+        <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#uhr"/></svg>
+        <span><strong th:text="${offeneAnfragen == 1} ? '1 offene Anfrage' : ${offeneAnfragen} + ' offene Anfragen'">3 offene Anfragen</strong>
+            warten auf Ihre Freigabe – jetzt prüfen</span>
+    </a>
+    <div class="meldung meldung--info" th:if="${aktuellerBenutzer.kunde and offeneAnfragen > 0}" role="status">
+        <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#uhr"/></svg>
+        <p th:text="(${offeneAnfragen == 1} ? 'Eine Ihrer Anfragen wird' : ${offeneAnfragen} + ' Ihrer Anfragen werden')
+                    + ' gerade von unserer Sachbearbeitung geprüft. Sie erhalten eine E-Mail, sobald sie bestätigt ist.'">
+            Eine Ihrer Anfragen wird gerade geprüft.</p>
+    </div>
+
+    <!-- Mitarbeiter: Gesamtbestand und alle Reservierungen. Kunde: nur eigene Reservierungen (Ticket 2) -->
+    <section aria-labelledby="kennzahlen-titel" th:with="mitarbeiter=${aktuellerBenutzer.mitarbeiter}">
         <h2 id="kennzahlen-titel" class="sr-only">Kennzahlen</h2>
         <div class="kennzahlen">
             <div class="kennzahl">
@@ -70,9 +101,9 @@
             </div>
             <div class="kennzahl">
                 <span class="kennzahl-wert" th:text="${aktiveReservierungen}">4</span>
-                <span class="kennzahl-name" th:text="${verwaltung} ? 'aktive Reservierungen' : 'meine aktiven Reservierungen'">aktive Reservierungen</span>
+                <span class="kennzahl-name" th:text="${mitarbeiter} ? 'aktive Reservierungen' : 'meine aktiven Reservierungen'">aktive Reservierungen</span>
             </div>
-            <div class="kennzahl" th:if="${verwaltung}">
+            <div class="kennzahl" th:if="${mitarbeiter}">
                 <span class="kennzahl-wert" th:text="${inWartung}">1</span>
                 <span class="kennzahl-name">in Wartung</span>
             </div>
@@ -85,7 +116,7 @@
             <a class="kachel" th:href="@{/suche}">
                 <span class="kachel-icon"><svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#suche"/></svg></span>
                 <strong>Maschine suchen</strong>
-                <span>Freie Maschinen nach Kategorie, Standort und Zeitraum finden und direkt reservieren.</span>
+                <span>Freie Maschinen nach Kategorie, Standort und Zeitraum finden und online anfragen.</span>
             </a>
             <a class="kachel" th:href="@{/reservierungen}">
                 <span class="kachel-icon"><svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#kalender"/></svg></span>
@@ -100,53 +131,69 @@
         </div>
     </section>
 
-    <section aria-labelledby="schnellzugriff-titel" th:if="${aktuellerBenutzer.verwaltung}">
+    <!-- Mitarbeiter: nur die Kacheln, fuer die die Rolle die Berechtigung hat.
+         Administrator 6 (3 Spalten, zwei Reihen), Sachbearbeitung und Buchhaltung je 4. -->
+    <section aria-labelledby="schnellzugriff-titel" th:if="${aktuellerBenutzer.mitarbeiter}"
+             th:with="admin=${aktuellerBenutzer.darf('BENUTZER_VERWALTEN')},
+                      bearbeiten=${aktuellerBenutzer.darf('STAMMDATEN_BEARBEITEN')},
+                      abrechnung=${aktuellerBenutzer.darf('ABRECHNUNG_EXPORTIEREN')}">
         <h2 id="schnellzugriff-titel" class="sr-only">Schnellzugriff</h2>
-        <div class="kacheln kacheln--5">
-            <a class="kachel" th:href="@{/maschinen/neu}">
+        <div class="kacheln" th:classappend="${admin} ? 'kacheln--3' : 'kacheln--4'">
+            <a class="kachel" th:href="@{/maschinen/neu}" th:if="${bearbeiten}">
                 <span class="kachel-icon"><svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#plus"/></svg></span>
                 <strong>Maschine anlegen</strong>
                 <span>Stammdaten mit Baujahr, Betriebsstunden und Wartungsintervall erfassen.</span>
             </a>
-            <a class="kachel" th:href="@{/maschinen/import}">
+            <a class="kachel" th:href="@{/maschinen/import}" th:if="${bearbeiten}">
                 <span class="kachel-icon"><svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#tabelle"/></svg></span>
                 <strong>Excel importieren</strong>
                 <span>Bestehende Maschinenlisten übernehmen – mit Prüfung jeder Zeile.</span>
             </a>
+            <a class="kachel" th:href="@{/abrechnung}" th:if="${abrechnung}">
+                <span class="kachel-icon"><svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#download"/></svg></span>
+                <strong>Abrechnung</strong>
+                <span>Umsätze je Zeitraum, Summen je Kunde und Auslastung – als Excel-Datei.</span>
+            </a>
+            <a class="kachel" th:href="@{/reservierungen}" th:unless="${bearbeiten}">
+                <span class="kachel-icon"><svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#kalender"/></svg></span>
+                <strong>Alle Reservierungen</strong>
+                <span>Buchungen aller Kunden ansehen – nur lesend.</span>
+            </a>
             <a class="kachel" th:href="@{/maschinen}">
                 <span class="kachel-icon"><svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#liste"/></svg></span>
                 <strong>Maschinenbestand</strong>
-                <span th:text="${anzahlMaschinen} + ' Maschinen bearbeiten und Historie ansehen.'">Maschinen bearbeiten.</span>
+                <span th:text="${anzahlMaschinen} + (${bearbeiten} ? ' Maschinen bearbeiten und Historie ansehen.' : ' Maschinen ansehen.')">Maschinen bearbeiten.</span>
             </a>
             <a class="kachel" th:href="@{/kunden}">
                 <span class="kachel-icon"><svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#kunden"/></svg></span>
                 <strong>Kunden</strong>
-                <span th:text="${anzahlKunden} + ' Kunden verwalten.'">Kunden verwalten.</span>
+                <span th:text="${anzahlKunden} + (${bearbeiten} ? ' Kunden verwalten.' : ' Kunden ansehen.')">Kunden verwalten.</span>
             </a>
-            <a class="kachel" th:href="@{/benutzer}">
+            <a class="kachel" th:href="@{/benutzer}" th:if="${admin}">
                 <span class="kachel-icon"><svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#benutzer-verwaltung"/></svg></span>
                 <strong>Benutzer &amp; Rollen</strong>
-                <span>Konten für Verwaltung und Kunden anlegen, sperren und Rollen vergeben.</span>
+                <span>Konten für Mitarbeiter und Kunden anlegen, sperren und Rollen vergeben.</span>
             </a>
         </div>
     </section>
 
-    <section class="karte abstand-oben" aria-labelledby="naechste-titel" th:with="verwaltung=${aktuellerBenutzer.verwaltung}">
+    <section class="karte abstand-oben" aria-labelledby="naechste-titel" th:with="mitarbeiter=${aktuellerBenutzer.mitarbeiter}">
         <div class="karte-kopf">
-            <h2 id="naechste-titel" th:text="${verwaltung} ? 'Nächste Reservierungen' : 'Meine nächsten Reservierungen'">Nächste Reservierungen</h2>
+            <h2 id="naechste-titel" th:text="${mitarbeiter} ? 'Nächste Reservierungen' : 'Meine nächsten Reservierungen'">Nächste Reservierungen</h2>
             <a class="btn btn-zweit btn-klein" th:href="@{/reservierungen}">Alle anzeigen</a>
         </div>
         <div th:if="${#lists.isEmpty(naechste)}" class="leer">
             <span class="leer-icon"><svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#kalender"/></svg></span>
-            <p th:text="${verwaltung} ? 'Zurzeit gibt es keine anstehenden Reservierungen.' : 'Sie haben zurzeit keine anstehenden Reservierungen.'">Zurzeit gibt es keine anstehenden Reservierungen.</p>
+            <p th:text="${mitarbeiter} ? 'Zurzeit gibt es keine anstehenden Reservierungen.' : 'Sie haben zurzeit keine anstehenden Reservierungen.'">Zurzeit gibt es keine anstehenden Reservierungen.</p>
         </div>
         <dl class="details" th:unless="${#lists.isEmpty(naechste)}">
             <div th:each="r : ${naechste}">
                 <dt>
                     <a th:href="@{/reservierungen/{id}(id=${r.id})}" th:text="${r.maschine}">Minibagger</a>
-                    <span class="zelle-unter" th:text="${verwaltung} ? ${r.kunde} + ' · ' + ${r.standort} : 'Standort ' + ${r.standort}">Max Mustermann · Bielefeld</span>
+                    <span class="zelle-unter" th:text="${mitarbeiter} ? ${r.kunde} + ' · ' + ${r.standort} : 'Standort ' + ${r.standort}">Max Mustermann · Bielefeld</span>
                 </dt>
-                <dd th:text="${#temporals.format(r.von, 'dd.MM.')} + ' – ' + ${#temporals.format(r.bis, 'dd.MM.yyyy')}">10.12. – 12.12.2026</dd>
+                <dd><span th:text="${#temporals.format(r.von, 'dd.MM.')} + ' – ' + ${#temporals.format(r.bis, 'dd.MM.yyyy')}">10.12. – 12.12.2026</span>
+                    <span class="plakette status-angefragt" th:if="${r.status.name() == 'ANGEFRAGT'}">Angefragt</span></dd>
             </div>
         </dl>
     </section>

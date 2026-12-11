@@ -2,21 +2,23 @@
 <html lang="de" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{fragments/layout :: layout(~{::title}, ~{::#seite})}">
 <head>
-    <title th:text="(${aktuellerBenutzer.verwaltung} ? 'Reservierungen' : 'Meine Reservierungen') + ' – Maschinenverleih'">Reservierungen – Maschinenverleih</title>
+    <title th:text="(${aktuellerBenutzer.mitarbeiter} ? 'Reservierungen' : 'Meine Reservierungen') + ' – Maschinenverleih'">Reservierungen – Maschinenverleih</title>
 </head>
 <body>
-<!-- Verwaltung: alle Reservierungen mit Kundenfilter. Kunde: nur eigene, ohne Filter und Kundenspalte (Ticket 2) -->
-<div id="seite" th:with="verwaltung=${aktuellerBenutzer.verwaltung}">
+<!-- Mitarbeiter: alle Reservierungen mit Kundenfilter. Kunde: nur eigene, ohne Filter und Kundenspalte (Ticket 2).
+     Neue Reservierung und Stornieren nur, wer reservieren darf - nicht die Buchhaltung (nur lesen). -->
+<div id="seite" th:with="mitarbeiter=${aktuellerBenutzer.mitarbeiter}, darfAendern=${aktuellerBenutzer.darfReservieren()}">
     <div class="seitenkopf">
         <div>
             <span class="ueberzeile">Übersicht</span>
-            <h1 th:text="${verwaltung} ? 'Reservierungen' : 'Meine Reservierungen'">Reservierungen</h1>
-            <p th:if="${verwaltung}">Alle Reservierungen, neueste Mietbeginne zuerst. Stornierte Reservierungen bleiben zur
+            <h1 th:text="${mitarbeiter} ? 'Reservierungen' : 'Meine Reservierungen'">Reservierungen</h1>
+            <p th:if="${mitarbeiter}">Alle Reservierungen, neueste Mietbeginne zuerst. Anfragen von Kunden haben den Status
+                „Angefragt“, bis die Sachbearbeitung sie bestätigt oder ablehnt. Stornierte und abgelehnte bleiben zur
                 Nachvollziehbarkeit sichtbar.</p>
-            <p th:unless="${verwaltung}">Ihre Reservierungen, neueste Mietbeginne zuerst. Stornierte Reservierungen bleiben
-                zur Nachvollziehbarkeit sichtbar.</p>
+            <p th:unless="${mitarbeiter}">Ihre Reservierungen, neueste Mietbeginne zuerst. „Angefragt“ heißt: Unsere
+                Sachbearbeitung prüft die Anfrage, Sie erhalten eine E-Mail, sobald sie bestätigt ist.</p>
         </div>
-        <div class="aktionen">
+        <div class="aktionen" th:if="${darfAendern}">
             <a class="btn btn-primaer" th:href="@{/suche}">
                 <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#plus"/></svg>
                 Neue Reservierung
@@ -25,7 +27,7 @@
     </div>
 
     <form class="filterleiste" th:action="@{/reservierungen}" method="get" aria-label="Reservierungen filtern"
-          th:if="${verwaltung}">
+          th:if="${mitarbeiter}">
         <div class="feld">
             <label for="filter-kunde">Kunde</label>
             <select id="filter-kunde" name="kundeId">
@@ -34,15 +36,24 @@
                         th:text="${k.anzeigename} + ' (' + ${k.kundennummer} + ')'">Mustermann Bau GmbH (Max Mustermann) (K-0001)</option>
             </select>
         </div>
+        <div class="feld">
+            <label for="filter-status">Status</label>
+            <select id="filter-status" name="status">
+                <option value="">Alle Status</option>
+                <option th:each="s : ${statusWerte}" th:value="${s.name()}" th:selected="${s == status}"
+                        th:text="${s.bezeichnung}">Angefragt</option>
+            </select>
+        </div>
         <button class="btn btn-zweit" type="submit">Filtern</button>
-        <a class="btn btn-zweit" th:if="${kundeId}" th:href="@{/reservierungen}">Filter zurücksetzen</a>
+        <a class="btn btn-zweit" th:if="${kundeId != null or status != null}" th:href="@{/reservierungen}">Filter zurücksetzen</a>
     </form>
 
     <div th:if="${#lists.isEmpty(reservierungen)}" class="leer">
         <span class="leer-icon"><svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#kalender"/></svg></span>
-        <h2 th:text="${verwaltung} ? 'Noch keine Reservierungen' : 'Sie haben noch keine Reservierungen'">Noch keine Reservierungen</h2>
-        <p>Suchen Sie eine freie Maschine und reservieren Sie sie in wenigen Schritten.</p>
-        <a class="btn btn-primaer" th:href="@{/suche}">Maschine suchen</a>
+        <h2 th:text="${status} ? 'Keine Reservierungen mit Status „' + ${status.bezeichnung} + '“'
+                   : (${mitarbeiter} ? 'Noch keine Reservierungen' : 'Sie haben noch keine Reservierungen')">Noch keine Reservierungen</h2>
+        <p th:unless="${status}">Suchen Sie eine freie Maschine und reservieren Sie sie in wenigen Schritten.</p>
+        <a class="btn btn-primaer" th:href="@{/suche}" th:if="${darfAendern}">Maschine suchen</a>
     </div>
 
     <div class="tabelle-rahmen" th:unless="${#lists.isEmpty(reservierungen)}" tabindex="0" role="region" aria-label="Reservierungsliste">
@@ -52,7 +63,7 @@
             <tr>
                 <th scope="col">Nr.</th>
                 <th scope="col">Maschine</th>
-                <th scope="col" th:if="${verwaltung}">Kunde</th>
+                <th scope="col" th:if="${mitarbeiter}">Kunde</th>
                 <th scope="col">Zeitraum</th>
                 <th scope="col" class="rechts">Preis</th>
                 <th scope="col">Status</th>
@@ -66,7 +77,7 @@
                     <span class="zelle-titel" th:text="${r.maschine}">Minibagger</span>
                     <span class="zelle-unter" th:text="${r.standort}">Bielefeld</span>
                 </td>
-                <td th:if="${verwaltung}" th:text="${r.kunde}">Max Mustermann</td>
+                <td th:if="${mitarbeiter}" th:text="${r.kunde}">Max Mustermann</td>
                 <td class="zahl">
                     <span class="zelle-titel" th:text="${#temporals.format(r.von, 'dd.MM.yyyy')} + ' – ' + ${#temporals.format(r.bis, 'dd.MM.yyyy')}">01.12.2026 – 05.12.2026</span>
                     <span class="zelle-unter" th:text="${r.mietTage == 1} ? '1 Tag' : ${r.mietTage} + ' Tage'">5 Tage</span>
@@ -80,7 +91,8 @@
                             <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#pfeil"/></svg>
                             <span class="sr-only" th:text="'Reservierung #' + ${r.id} + ' öffnen'">Öffnen</span>
                         </a>
-                        <form th:if="${r.status.name() != 'STORNIERT'}" method="post"
+                        <!-- Offene Anfragen bearbeitet die Sachbearbeitung auf der Detailseite (bestaetigen/ablehnen) -->
+                        <form th:if="${darfAendern and r.status.istAktiv() and !(mitarbeiter and r.status.name() == 'ANGEFRAGT')}" method="post"
                               th:action="@{/reservierungen/{id}/stornieren(id=${r.id})}"
                               data-rueckfrage-titel="Reservierung stornieren?" data-rueckfrage-knopf="Ja, stornieren"
                               th:attr="data-rueckfrage='Reservierung #' + ${r.id} + ' (' + ${r.maschine} + ') wird storniert.'">

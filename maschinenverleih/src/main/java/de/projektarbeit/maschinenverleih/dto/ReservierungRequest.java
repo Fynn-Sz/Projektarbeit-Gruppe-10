@@ -7,7 +7,7 @@ import jakarta.validation.constraints.FutureOrPresent;
 import jakarta.validation.constraints.NotNull;
 
 public record ReservierungRequest(
-        @Schema(example = "1", description = "Kunde, fuer den reserviert wird. Die REST-API steht nur der Verwaltung "
+        @Schema(example = "1", description = "Kunde, fuer den reserviert wird. Die REST-API steht nur dem Administrator "
                 + "zur Verfuegung; Kunden buchen ueber die Weboberflaeche immer fuer sich selbst.")
         @NotNull(message = "Kunde ist ein Pflichtfeld")
         Long kundeId,

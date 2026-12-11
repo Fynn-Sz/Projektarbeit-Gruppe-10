@@ -1,5 +1,6 @@
 package de.projektarbeit.maschinenverleih.model;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
@@ -39,6 +40,16 @@ public class Reservierung {
 
     private LocalDateTime erstelltAm;
 
+    /**
+     * Tagesmietpreis zum Zeitpunkt der Buchung (Preis-Snapshot). Wird beim Reservieren aus der Maschine kopiert
+     * und danach nie mehr geaendert: Erhoeht jemand spaeter den Preis der Maschine, bleiben bestehende
+     * Reservierungen und damit die Abrechnung beim vereinbarten Preis.
+     */
+    private BigDecimal tagesmietpreis;
+
+    /** Begruendung der Sachbearbeitung, wenn eine Anfrage abgelehnt wurde - sonst null. Der Kunde sieht sie. */
+    private String ablehnungsgrund;
+
     protected Reservierung() {
     }
 
@@ -48,6 +59,7 @@ public class Reservierung {
         this.von = von;
         this.bis = bis;
         this.status = status;
+        this.tagesmietpreis = maschine.getTagesmietpreis();
     }
 
     @PrePersist
@@ -85,5 +97,20 @@ public class Reservierung {
 
     public LocalDateTime getErstelltAm() {
         return erstelltAm;
+    }
+
+    public String getAblehnungsgrund() {
+        return ablehnungsgrund;
+    }
+
+    /** Anfrage ablehnen: Status und Begruendung gehoeren zusammen (die Datenbank prueft das ebenfalls). */
+    public void ablehnen(String grund) {
+        this.status = ReservierungsStatus.ABGELEHNT;
+        this.ablehnungsgrund = grund;
+    }
+
+    /** Vereinbarter Tagesmietpreis (Stand bei der Buchung) - nicht der aktuelle Preis der Maschine. */
+    public BigDecimal getTagesmietpreis() {
+        return tagesmietpreis;
     }
 }

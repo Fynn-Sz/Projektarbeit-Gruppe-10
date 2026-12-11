@@ -41,18 +41,18 @@ public interface BenutzerRepository extends JpaRepository<Benutzer, Long> {
     long countByRolleAndAktivTrue(Rolle rolle);
 
     /**
-     * Alle aktiven Verwaltungskonten - und sperrt diese Zeilen (SELECT ... FOR UPDATE), bis die Transaktion endet.
+     * Alle aktiven Administratorkonten - und sperrt diese Zeilen (SELECT ... FOR UPDATE), bis die Transaktion endet.
      * Wie MaschineRepository.findeUndSperre: Zwei gleichzeitige Anfragen, die die letzten beiden
-     * Verwaltungskonten deaktivieren oder herabstufen wollen, laufen dadurch nacheinander - die zweite
-     * sieht danach nur noch ein aktives Verwaltungskonto und wird abgelehnt.
+     * Administratorkonten deaktivieren oder herabstufen wollen, laufen dadurch nacheinander - die zweite
+     * sieht danach nur noch ein aktives Administratorkonto und wird abgelehnt.
      * ORDER BY: Alle Anfragen sperren die Zeilen in derselben Reihenfolge - so koennen sie sich nicht
      * gegenseitig blockieren (Deadlock).
      */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
             SELECT b FROM Benutzer b
-            WHERE b.rolle = de.projektarbeit.maschinenverleih.model.Rolle.VERWALTUNG AND b.aktiv = true
+            WHERE b.rolle = de.projektarbeit.maschinenverleih.model.Rolle.ADMINISTRATOR AND b.aktiv = true
             ORDER BY b.id
             """)
-    List<Benutzer> findeUndSperreAktiveVerwaltung();
+    List<Benutzer> findeUndSperreAktiveAdministratoren();
 }

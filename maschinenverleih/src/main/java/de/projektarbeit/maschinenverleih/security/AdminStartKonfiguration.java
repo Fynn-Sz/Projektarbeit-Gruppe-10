@@ -18,8 +18,8 @@ import de.projektarbeit.maschinenverleih.repository.BenutzerRepository;
 import de.projektarbeit.maschinenverleih.service.AuditService;
 
 /**
- * Legt beim Start einmalig das erste Verwaltungskonto an (ADMIN_USER / ADMIN_PASSWORD aus der .env).
- * Gibt es schon ein Verwaltungskonto oder den Namen, passiert nichts - ein spaeter geaendertes Passwort
+ * Legt beim Start einmalig das erste Administratorkonto an (ADMIN_USER / ADMIN_PASSWORD aus der .env).
+ * Gibt es schon ein Administratorkonto oder den Namen, passiert nichts - ein spaeter geaendertes Passwort
  * wird also nie ueberschrieben.
  */
 @Component
@@ -54,7 +54,7 @@ public class AdminStartKonfiguration implements ApplicationRunner {
     @Transactional
     public void run(ApplicationArguments args) {
         if (adminBenutzer.isEmpty() && adminPasswort.isEmpty()) {
-            LOG.warn("ADMIN_USER und ADMIN_PASSWORD sind nicht gesetzt - es wird kein Verwaltungskonto angelegt.");
+            LOG.warn("ADMIN_USER und ADMIN_PASSWORD sind nicht gesetzt - es wird kein Administratorkonto angelegt.");
             return;
         }
         if (adminBenutzer.isEmpty() || adminPasswort.isEmpty()) {
@@ -68,14 +68,14 @@ public class AdminStartKonfiguration implements ApplicationRunner {
             throw new IllegalStateException("ADMIN_PASSWORD muss " + MIN_PASSWORT_LAENGE + " bis " + MAX_PASSWORT_BYTES
                     + " Zeichen lang sein (Umlaute zaehlen doppelt).");
         }
-        if (repository.existsByRolle(Rolle.VERWALTUNG) || repository.existsByBenutzernameIgnoreCase(adminBenutzer)) {
-            LOG.info("Verwaltungskonto ist bereits vorhanden - ADMIN_USER/ADMIN_PASSWORD werden nicht verwendet.");
+        if (repository.existsByRolle(Rolle.ADMINISTRATOR) || repository.existsByBenutzernameIgnoreCase(adminBenutzer)) {
+            LOG.info("Administratorkonto ist bereits vorhanden - ADMIN_USER/ADMIN_PASSWORD werden nicht verwendet.");
             return;
         }
         var benutzer = repository.save(new Benutzer(adminBenutzer, passwordEncoder.encode(adminPasswort),
-                Rolle.VERWALTUNG, null));
+                Rolle.ADMINISTRATOR, null));
         // Benutzer.toString() enthaelt weder Passwort noch Hash
         auditService.protokolliere(AuditAktion.ANGELEGT, "benutzer", benutzer.getId(), null, benutzer);
-        LOG.info("Erstes Verwaltungskonto #{} wurde angelegt.", benutzer.getId());
+        LOG.info("Erstes Administratorkonto #{} wurde angelegt.", benutzer.getId());
     }
 }

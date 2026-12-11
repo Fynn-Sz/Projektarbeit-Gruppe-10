@@ -10,17 +10,18 @@
     <ol class="schritte" aria-label="Ablauf der Reservierung">
         <li class="erledigt"><a th:href="@{/suche(von=${von}, bis=${bis})}">Maschine suchen</a></li>
         <li aria-current="step">Kunde &amp; Zeitraum bestätigen</li>
-        <li>Bestätigung erhalten</li>
+        <li th:text="${aktuellerBenutzer.darf('RESERVIERUNGEN_ALLE_BEARBEITEN')} ? 'Bestätigung erhalten' : 'Anfrage gesendet'">Bestätigung erhalten</li>
     </ol>
 
     <div class="seitenkopf">
         <div>
             <span class="ueberzeile">Schritt 2</span>
             <h1>Reservierung prüfen</h1>
-            <p th:if="${aktuellerBenutzer.verwaltung}">Bitte prüfen Sie Maschine, Zeitraum und Preis und wählen Sie den Kunden aus.
+            <p th:if="${aktuellerBenutzer.darf('RESERVIERUNGEN_ALLE_BEARBEITEN')}">Bitte prüfen Sie Maschine, Zeitraum und Preis und wählen Sie den Kunden aus.
                 Mit „Verbindlich reservieren“ wird die Maschine fest für den Kunden gebucht.</p>
-            <p th:unless="${aktuellerBenutzer.verwaltung}">Bitte prüfen Sie Maschine, Zeitraum und Preis.
-                Mit „Verbindlich reservieren“ wird die Maschine fest für Sie gebucht.</p>
+            <p th:unless="${aktuellerBenutzer.darf('RESERVIERUNGEN_ALLE_BEARBEITEN')}">Bitte prüfen Sie Maschine, Zeitraum und Preis.
+                Mit „Reservierung anfragen“ wird die Maschine für Sie vorgemerkt. Unsere Sachbearbeitung prüft die
+                Anfrage, verbindlich wird die Reservierung mit der Bestätigung per E-Mail.</p>
         </div>
     </div>
 
@@ -67,9 +68,9 @@
             </div>
             <p class="sehr-leise" style="margin-top:.5rem">Preis zzgl. MwSt. Abgerechnet wird nach tatsächlicher Mietdauer.</p>
 
-            <!-- Verwaltung waehlt den Kunden. Ein Kunde bucht immer fuer sich selbst: keine Auswahl, kein kundeId-Feld -
+            <!-- Administrator/Sachbearbeitung waehlen den Kunden. Ein Kunde bucht immer fuer sich selbst: keine Auswahl, kein kundeId-Feld -
                  der Server setzt die eigene Kunden-ID (ZugriffsPruefung), auch wenn das Formular manipuliert wird. -->
-            <div class="feld abstand-oben" th:if="${aktuellerBenutzer.verwaltung}"
+            <div class="feld abstand-oben" th:if="${aktuellerBenutzer.darf('RESERVIERUNGEN_ALLE_BEARBEITEN')}"
                  th:classappend="${fehler != null and kundeId == null} ? 'feld--fehler'">
                 <label for="kunde">Kunde<span class="pflicht" aria-hidden="true">*</span></label>
                 <select id="kunde" name="kundeId" required aria-describedby="kunde-hinweis"
@@ -96,7 +97,7 @@
                 </a>
                 <button class="btn btn-primaer btn-gross" type="submit">
                     <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#schild"/></svg>
-                    Verbindlich reservieren
+                    <span th:text="${aktuellerBenutzer.darf('RESERVIERUNGEN_ALLE_BEARBEITEN')} ? 'Verbindlich reservieren' : 'Reservierung anfragen'">Verbindlich reservieren</span>
                 </button>
             </div>
         </form>

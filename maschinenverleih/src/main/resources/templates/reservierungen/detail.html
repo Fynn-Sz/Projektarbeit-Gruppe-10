@@ -5,17 +5,22 @@
     <title th:text="'Reservierung #' + ${reservierung.id} + ' – Maschinenverleih'">Reservierung – Maschinenverleih</title>
 </head>
 <body>
-<div id="seite" th:with="r=${reservierung}, storniert=${reservierung.status.name() == 'STORNIERT'}">
+<!-- Status: ANGEFRAGT (Kunde hat angefragt, Sachbearbeitung prueft), BESTAETIGT, ABGELEHNT (mit Begruendung), STORNIERT -->
+<div id="seite" th:with="r=${reservierung}, storniert=${reservierung.status.name() == 'STORNIERT'},
+                         angefragt=${reservierung.status.name() == 'ANGEFRAGT'},
+                         abgelehnt=${reservierung.status.name() == 'ABGELEHNT'},
+                         aktiv=${reservierung.status.istAktiv()},
+                         freigeben=${aktuellerBenutzer.darf('RESERVIERUNGEN_FREIGEBEN')}">
 
     <ol class="schritte" aria-label="Ablauf der Reservierung" th:if="${neu}">
         <li class="erledigt">Maschine suchen</li>
         <li class="erledigt">Kunde &amp; Zeitraum bestätigen</li>
-        <li aria-current="step">Bestätigung erhalten</li>
+        <li aria-current="step" th:text="${angefragt} ? 'Anfrage gesendet' : 'Bestätigung erhalten'">Bestätigung erhalten</li>
     </ol>
 
     <nav class="brotkrumen" aria-label="Brotkrumen" th:unless="${neu}">
         <ol>
-            <li><a th:href="@{/reservierungen}" th:text="${aktuellerBenutzer.verwaltung} ? 'Reservierungen' : 'Meine Reservierungen'">Reservierungen</a></li>
+            <li><a th:href="@{/reservierungen}" th:text="${aktuellerBenutzer.mitarbeiter} ? 'Reservierungen' : 'Meine Reservierungen'">Reservierungen</a></li>
             <li aria-current="page" th:text="'#' + ${r.id}">#12</li>
         </ol>
     </nav>
@@ -23,14 +28,59 @@
     <article class="bestaetigung">
         <!-- div statt header: role="status" ist auf <header> nicht erlaubt (axe aria-allowed-role) -->
         <div class="bestaetigung-kopf" role="status">
-            <span class="haken" th:classappend="${storniert} ? 'haken--storniert'" aria-hidden="true">
-                <svg focusable="false" th:unless="${storniert}"><use href="/img/icons.svg#haken"/></svg>
-                <svg focusable="false" th:if="${storniert}"><use href="/img/icons.svg#storno"/></svg>
+            <span class="haken" th:classappend="${storniert or abgelehnt} ? 'haken--storniert' : (${angefragt} ? 'haken--angefragt')" aria-hidden="true">
+                <svg focusable="false" th:if="${r.status.name() == 'BESTAETIGT'}"><use href="/img/icons.svg#haken"/></svg>
+                <svg focusable="false" th:if="${angefragt}"><use href="/img/icons.svg#uhr"/></svg>
+                <svg focusable="false" th:if="${storniert or abgelehnt}"><use href="/img/icons.svg#storno"/></svg>
             </span>
-            <h1 th:text="${storniert} ? 'Reservierung storniert' : (${neu} ? 'Reservierung bestätigt!' : 'Reservierung')">Reservierung bestätigt!</h1>
-            <p class="leise" th:if="${neu}">Die Maschine ist verbindlich für Sie reserviert. Bitte notieren Sie sich die Reservierungsnummer.</p>
+            <h1 th:text="${storniert} ? 'Reservierung storniert'
+                       : (${abgelehnt} ? 'Anfrage abgelehnt'
+                       : (${angefragt} ? (${neu} ? 'Anfrage gesendet!' : 'Reservierungsanfrage')
+                       : (${neu} ? 'Reservierung bestätigt!' : 'Reservierung')))">Reservierung bestätigt!</h1>
+            <p class="leise" th:if="${neu != null and !angefragt}">Die Maschine ist verbindlich reserviert. Bitte notieren Sie sich die Reservierungsnummer.</p>
+            <p class="leise" th:if="${angefragt and !freigeben}">Die Maschine ist für Sie vorgemerkt. Unsere Sachbearbeitung prüft
+                die Anfrage – Sie erhalten eine E-Mail, sobald sie bestätigt ist. Erst dann ist die Reservierung verbindlich.</p>
             <span class="reservierungsnummer">Reservierungsnummer <strong th:text="'#' + ${r.id}">#12</strong></span>
         </div>
+
+        <div class="meldung meldung--fehler" th:if="${abgelehnt}">
+            <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#info"/></svg>
+            <div>
+                <strong>Begründung der Sachbearbeitung</strong>
+                <p th:text="${r.ablehnungsgrund}">Die Maschine ist im Zeitraum zur Wartung eingeplant.</p>
+            </div>
+        </div>
+
+        <!-- Freigabe: nur Administrator und Sachbearbeitung, nur offene Anfragen. Der Server prueft beides ebenso. -->
+        <section class="karte karte--akzent freigabe" th:if="${angefragt and freigeben}" aria-labelledby="freigabe-titel">
+            <div class="karte-kopf">
+                <h2 id="freigabe-titel">Anfrage prüfen</h2>
+                <span class="plakette status-angefragt">wartet auf Freigabe</span>
+            </div>
+            <p class="leise">Die Maschine ist für den Kunden vorgemerkt. Mit „Bestätigen“ wird die Reservierung verbindlich
+                und der Kunde erhält die Reservierungsbestätigung per E-Mail. Bei einer Ablehnung sieht der Kunde Ihre
+                Begründung, und die Maschine ist im Zeitraum wieder frei.</p>
+            <div class="freigabe-aktionen">
+                <form th:action="@{/reservierungen/{id}/bestaetigen(id=${r.id})}" method="post">
+                    <button class="btn btn-primaer" type="submit">
+                        <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#haken"/></svg>
+                        Anfrage bestätigen
+                    </button>
+                </form>
+                <form class="freigabe-ablehnen" th:action="@{/reservierungen/{id}/ablehnen(id=${r.id})}" method="post">
+                    <div class="feld">
+                        <label for="grund">Begründung für den Kunden<span class="pflicht" aria-hidden="true">*</span></label>
+                        <textarea id="grund" name="grund" rows="3" required maxlength="500" aria-describedby="grund-hinweis"
+                                  th:text="${grund}"></textarea>
+                        <span class="feld-hinweis" id="grund-hinweis">Pflichtfeld, höchstens 500 Zeichen. Der Kunde sieht den Text in der E-Mail.</span>
+                    </div>
+                    <button class="btn btn-gefahr" type="submit">
+                        <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#kreuz"/></svg>
+                        Anfrage ablehnen
+                    </button>
+                </form>
+            </div>
+        </section>
 
         <div class="karte karte--akzent">
             <div class="karte-kopf">
@@ -46,7 +96,7 @@
                         <span th:text="${#temporals.format(r.bis, 'EEE, dd.MM.yyyy')}">Sa, 05.12.2026</span></dd></div>
                 <div><dt>Miettage</dt><dd th:text="${r.mietTage}">5</dd></div>
                 <div><dt>Tagesmietpreis</dt><dd th:text="${#numbers.formatDecimal(r.tagesmietpreis, 1, 'POINT', 2, 'COMMA')} + ' €'">89,00 €</dd></div>
-                <div><dt>Reserviert am</dt><dd th:text="${#temporals.format(r.erstelltAm, 'dd.MM.yyyy, HH:mm')} + ' Uhr'">05.11.2026, 10:15 Uhr</dd></div>
+                <div><dt th:text="${angefragt or abgelehnt} ? 'Angefragt am' : 'Reserviert am'">Reserviert am</dt><dd th:text="${#temporals.format(r.erstelltAm, 'dd.MM.yyyy, HH:mm')} + ' Uhr'">05.11.2026, 10:15 Uhr</dd></div>
             </dl>
             <div class="summe">
                 <span>Voraussichtlicher Preis</span>
@@ -54,22 +104,25 @@
             </div>
 
             <div class="formular-fuss">
-                <form th:unless="${storniert}" th:action="@{/reservierungen/{id}/stornieren(id=${r.id})}" method="post"
-                      data-rueckfrage-titel="Reservierung stornieren?"
-                      data-rueckfrage-knopf="Ja, stornieren"
-                      th:attr="data-rueckfrage='Die Reservierung #' + ${r.id} + ' für ' + ${r.maschine} + ' wird storniert. Die Maschine ist danach im Zeitraum wieder frei.'">
+                <!-- Stornieren nur, wer Reservierungen aendern darf (nicht die Buchhaltung) - der Server prueft es ebenso -->
+                <!-- Kunde zieht eine offene Anfrage zurueck; die Sachbearbeitung lehnt sie stattdessen oben ab -->
+                <form th:if="${aktiv and aktuellerBenutzer.darfReservieren() and !(angefragt and freigeben)}"
+                      th:action="@{/reservierungen/{id}/stornieren(id=${r.id})}" method="post"
+                      th:attr="data-rueckfrage-titel=${angefragt} ? 'Anfrage zurückziehen?' : 'Reservierung stornieren?',
+                               data-rueckfrage-knopf=${angefragt} ? 'Ja, zurückziehen' : 'Ja, stornieren',
+                               data-rueckfrage=(${angefragt} ? 'Die Anfrage #' : 'Die Reservierung #') + ${r.id} + ' für ' + ${r.maschine} + (${angefragt} ? ' wird zurückgezogen.' : ' wird storniert.') + ' Die Maschine ist danach im Zeitraum wieder frei.'">
                     <button class="btn btn-gefahr" type="submit">
                         <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#storno"/></svg>
-                        Stornieren
+                        <span th:text="${angefragt} ? 'Anfrage zurückziehen' : 'Stornieren'">Stornieren</span>
                     </button>
                 </form>
-                <span th:if="${storniert}"></span>
+                <span th:unless="${aktiv and aktuellerBenutzer.darfReservieren() and !(angefragt and freigeben)}"></span>
                 <div class="aktionen">
                     <button class="btn btn-zweit" type="button" data-drucken>
                         <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#drucken"/></svg>
                         Drucken
                     </button>
-                    <a class="btn btn-primaer" th:href="@{/suche}">
+                    <a class="btn btn-primaer" th:href="@{/suche}" th:if="${aktuellerBenutzer.darfReservieren()}">
                         <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#suche"/></svg>
                         Weitere Maschine suchen
                     </a>
@@ -79,7 +132,7 @@
         <!-- Hinweis zur Bestaetigungsmail (US 13) - nur direkt nach dem Reservieren -->
         <th:block th:if="${neu}" th:with="hatEmail=${kundenEmail != null and !#strings.isEmpty(kundenEmail)}">
             <p class="sehr-leise abstand-oben" style="text-align:center" th:if="${hatEmail and mailAktiv}">
-                Eine Reservierungsbestätigung wird per E-Mail an <strong th:text="${kundenEmail}">max@mustermann-bau.de</strong> gesendet.</p>
+                <span th:text="${angefragt} ? 'Eine Eingangsbestätigung der Anfrage wird per E-Mail an' : 'Eine Reservierungsbestätigung wird per E-Mail an'">Eine Reservierungsbestätigung wird per E-Mail an</span> <strong th:text="${kundenEmail}">max@mustermann-bau.de</strong> gesendet.</p>
             <p class="sehr-leise abstand-oben" style="text-align:center" th:if="${!hatEmail}">
                 Für dieses Kundenkonto ist keine E-Mail-Adresse hinterlegt. Bitte drucken Sie diese Bestätigung bei Bedarf aus.</p>
             <p class="sehr-leise abstand-oben" style="text-align:center" th:if="${hatEmail and !mailAktiv}">

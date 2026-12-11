@@ -9,7 +9,7 @@ import de.projektarbeit.maschinenverleih.service.KundeService;
 
 /**
  * "Meine Daten": Ein Kunde sieht seine eigenen Stammdaten - nur lesend (Rechte-Matrix Ticket 2).
- * Aendern darf sie nur die Verwaltung. Die URL-Regel /meine-daten (nur Rolle KUNDE) steht in der SecurityConfig.
+ * Aendern duerfen sie nur Administrator und Sachbearbeitung. Die URL-Regel /meine-daten (nur Kunden) steht in der SecurityConfig.
  */
 @Controller
 public class MeineDatenController {

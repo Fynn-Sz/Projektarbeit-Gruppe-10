@@ -76,7 +76,7 @@ class AdminStartKonfigurationTest {
         verify(repository).save(captor.capture());
         var benutzer = captor.getValue();
         assertThat(benutzer.getBenutzername()).isEqualTo("admin");
-        assertThat(benutzer.getRolle()).isEqualTo(Rolle.VERWALTUNG);
+        assertThat(benutzer.getRolle()).isEqualTo(Rolle.ADMINISTRATOR);
         assertThat(benutzer.getKundeId()).isNull();
         assertThat(benutzer.isAktiv()).isTrue();
         assertThat(benutzer.getPasswortHash()).startsWith("$2a$").isNotEqualTo(PASSWORT);
@@ -88,7 +88,7 @@ class AdminStartKonfigurationTest {
 
     @Test
     void vorhandenesVerwaltungskontoWirdNieUeberschrieben() {
-        when(repository.existsByRolle(Rolle.VERWALTUNG)).thenReturn(true);
+        when(repository.existsByRolle(Rolle.ADMINISTRATOR)).thenReturn(true);
 
         start("admin", PASSWORT).run(null);
 
