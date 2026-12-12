@@ -2569,3 +2569,75 @@ a.anfragen-hinweis:hover strong,
 a.anfragen-hinweis:focus-visible strong {
     text-decoration: underline;
 }
+
+/* ---------- Rechtstexte (Datenschutzerklaerung) ---------- */
+
+/* Lesebreite ~70 Zeichen, ruhiger Zeilenabstand - lange Texte bleiben lesbar (WCAG 1.4.8) */
+.rechtstext {
+    max-width: 48rem;
+}
+
+.rechtstext section + section {
+    margin-top: 2.25rem;
+}
+
+.rechtstext h2 {
+    margin-bottom: 0.75rem;
+}
+
+.rechtstext h3 {
+    margin: 1.25rem 0 0.4rem;
+}
+
+.rechtstext p,
+.rechtstext li {
+    line-height: 1.7;
+    color: var(--text-2);
+}
+
+.rechtstext p {
+    margin: 0 0 0.85rem;
+}
+
+.rechtstext ul {
+    margin: 0 0 0.85rem;
+    padding-left: 1.25rem;
+}
+
+.rechtstext li + li {
+    margin-top: 0.3rem;
+}
+
+.rechtstext strong {
+    color: var(--text);
+}
+
+.rechtstext .details {
+    margin-bottom: 0.85rem;
+}
+
+/* Hervorgehobener Hinweis auf das Widerspruchsrecht (Art. 21 Abs. 4 DSGVO: "gesondert" darstellen) */
+.rechtstext .hervorgehoben {
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--linie-stark);
+    border-left: 4px solid var(--orange);
+    border-radius: 0.75rem;
+    background: var(--flaeche-2);
+}
+
+.inhaltsverzeichnis {
+    max-width: 48rem;
+    margin-bottom: 2rem;
+}
+
+.inhaltsverzeichnis ol {
+    margin: 0;
+    padding-left: 1.4rem;
+    columns: 2 18rem;
+    column-gap: 2rem;
+}
+
+.inhaltsverzeichnis li {
+    margin: 0.2rem 0;
+    break-inside: avoid;
+}

@@ -91,8 +91,9 @@ public class SecurityConfig {
                 // Rechte-Matrix. Geprueft werden Berechtigungen, nicht Rollen - welche Rolle welche Berechtigung
                 // hat, steht im Enum Rolle. Die erste passende Regel gilt - deshalb von speziell nach allgemein.
                 .authorizeHttpRequests(regeln -> regeln
-                        // Impressum muss ohne Anmeldung erreichbar sein (Anbieterkennzeichnung, § 5 DDG)
-                        .requestMatchers("/anmelden", "/impressum", "/css/**", "/js/**", "/img/**", "/favicon.svg", "/error")
+                        // Impressum (§ 5 DDG) und Datenschutzerklaerung (Art. 13 DSGVO) muessen ohne Anmeldung
+                        // erreichbar sein - spaetestens auf der Anmeldeseite werden Daten erhoben
+                        .requestMatchers("/anmelden", "/impressum", "/datenschutz", "/css/**", "/js/**", "/img/**", "/favicon.svg", "/error")
                         .permitAll()
                         // REST-API und Swagger/OpenAPI: nur Administrator
                         .requestMatchers("/api/**", "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**")
