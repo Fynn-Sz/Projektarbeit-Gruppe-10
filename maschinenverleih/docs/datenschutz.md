@@ -1,0 +1,116 @@
+# Datenschutz
+
+Stand: Dezember 2026. Grundlage ist eine Recherche zu DSGVO, BDSG, TDDDG, Leitlinien der Datenschutzkonferenz (DSK) und EU AI Act. Die Quellen stehen am Ende.
+Das ist keine Rechtsberatung, aber der übliche Standard für eine öffentlich erreichbare Web-Anwendung.
+
+## Umgesetzt
+
+- **Datenschutzerklärung** unter `/datenschutz` (Art. 13 DSGVO):
+  - Ohne Anmeldung erreichbar und von jeder Seite über die Fußzeile verlinkt, auch von der Anmeldeseite.
+  - Zusätzlich verlinkt unter „Meine Daten“.
+  - Vorlage: `templates/datenschutz.html`. Test: `web/DatenschutzIntegrationTest`.
+- **Abschnitte für geplante Funktionen** sind vorbereitet und erscheinen erst, wenn die Funktion live ist. Eine Datenschutzerklärung darf nur beschreiben, was tatsächlich passiert.
+
+| Einstellung | Umgebungsvariable | Wirkung |
+|---|---|---|
+| `app.datenschutz.chatbot` | `DATENSCHUTZ_CHATBOT` | Abschnitt „Chat-Assistent (KI)“ |
+| `app.datenschutz.chatbot-anbieter` | `DATENSCHUTZ_CHATBOT_ANBIETER` | Name und Anschrift des KI-Anbieters. **Pflicht**, sonst startet die App mit eingeschaltetem Chatbot nicht. |
+| `app.datenschutz.google-anmeldung` | `DATENSCHUTZ_GOOGLE_ANMELDUNG` | Abschnitt „Anmeldung mit Google“ |
+
+## Offene Punkte für das Team (nach Priorität)
+
+1. **Echte Altdaten:**
+   - Die Datenbank enthält aus dem Vorsystem importierte Kundendaten (`Altdaten/`). Wenn das echte Personen sind, braucht deren Verarbeitung in einem öffentlich erreichbaren Schulprojekt eine Rechtsgrundlage. Außerdem müssen die Betroffenen nach Art. 14 DSGVO informiert werden.
+   - **Empfehlung:** Auf dem Server nur Test- oder pseudonymisierte Daten verwenden. Dann entfällt das Problem.
+2. **Server-Logs auf 7 Tage begrenzen** (Aufgabe Serveradministration). Die Datenschutzerklärung verspricht das.
+   - **nginx:** `access_log` und `error_log` enthalten IP-Adressen. Rotation einrichten, z. B. mit `logrotate`: `daily`, `rotate 7`.
+   - **Docker:** Docker rotiert Container-Logs **standardmäßig nicht**. Für App und nginx `--log-opt max-size=10m --log-opt max-file=7` setzen oder in `daemon.json` als Standard eintragen.
+   - Kein Tomcat-Access-Log einschalten (`server.tomcat.accesslog.enabled` bleibt aus).
+3. **IONOS:**
+   - Der Vertrag zur Auftragsverarbeitung (Art. 28) ist seit dem 19.07.2022 Teil der IONOS-AGB. Bei älteren Verträgen im Kundenkonto abschließen: Mein Konto → Datenschutz & Privatsphäre.
+   - Im Cloud Panel prüfen, ob das Rechenzentrum in der EU liegt. Die Datenschutzerklärung sagt „EU“, und laut WHOIS ist das Netz in Frankreich registriert.
+4. **Mailserver (`mail.bbk-it-10.de`):** Klären, wer ihn betreibt. Betreibt ihr ihn selbst, ist kein Vertrag nötig. Betreibt ihn die Schule oder ein Dritter, braucht es einen Vertrag zur Auftragsverarbeitung mit dem Betreiber.
+5. **Rolle von Jan:** Entscheidet ihr gemeinsam über Zwecke und Mittel, seid ihr gemeinsam Verantwortliche (Art. 26). Dann eine kurze schriftliche Vereinbarung treffen und Jan in der Datenschutzerklärung nennen. Sonst arbeitet Jan auf Weisung (Art. 29).
+6. **„Spätestens zum Ende der Projektarbeit löschen“** wirklich umsetzen: Datenbank, Sicherungen und Logs auf dem Server.
+7. *Optional:* Als Kontaktadresse statt Gmail die Projektadresse verwenden. Dann fällt die Übermittlung an Google in die USA weg.
+
+## Bewertung
+
+- **Cookie-Banner: nicht nötig.**
+  - `JSESSIONID` (Sitzung) und `XSRF-TOKEN` (CSRF-Schutz) sind unbedingt erforderlich (§ 25 Abs. 2 Nr. 2 TDDDG).
+  - `theme` im localStorage wird erst geschrieben, wenn jemand umschaltet, und enthält nur „hell“ oder „dunkel“. Das nennt die DSK ausdrücklich als zulässiges Beispiel.
+  - Keine externen Ressourcen, kein Tracking.
+- **Datenschutzbeauftragter: nicht nötig.** Es sind weniger als 20 Personen ständig mit der Verarbeitung beschäftigt (§ 38 BDSG). **Ausnahme:** Ein Chatbot, der Kundendaten verarbeitet, erfordert eine Datenschutz-Folgenabschätzung (DSK-Muss-Liste Nr. 11) und damit auch einen Datenschutzbeauftragten (§ 38 Abs. 1 S. 2 BDSG). Deshalb sollte der Chatbot keine Kundendaten bekommen (siehe unten).
+- **Verzeichnis der Verarbeitungstätigkeiten: ja**, weil die Verarbeitung regelmäßig stattfindet (Art. 30 Abs. 5 greift nicht). Die Lockerung durch den „Omnibus IV“ ist noch nicht in Kraft. Kurzfassung:
+
+| Verarbeitung | Betroffene | Daten | Rechtsgrundlage | Empfänger | Löschung |
+|---|---|---|---|---|---|
+| Auslieferung, Server-Logs | Besucher | IP, Zeit, URL, User-Agent | Art. 6 Abs. 1 lit. f | IONOS (AV) | 7 Tage |
+| Benutzerkonten | Mitarbeiter, Kunden | Benutzername, Passwort-Hash, Rolle, Anmeldezeiten, Fehlversuche | lit. b, f | IONOS (AV) | Kontolöschung, spätestens Projektende |
+| Kunden, Reservierungen, Abrechnung | Kunden | Stammdaten, Kontakt, Reservierungen, Preise | lit. b (Bemerkungen: f) | IONOS (AV) | Ende Kundenbeziehung, spätestens Projektende |
+| E-Mail-Benachrichtigungen | Kunden | E-Mail, Name, Reservierung | lit. b | Mailserver der Projektgruppe | keine Kopien in der App |
+| Änderungsprotokoll | alle Betroffenen | Aktion, Benutzer, alte/neue Werte | lit. f | IONOS (AV) | spätestens Projektende |
+| Kontakt per E-Mail | Anfragende | E-Mail-Inhalt | lit. b, f | Google (Gmail) | erledigt, max. 6 Monate |
+
+## Technische und organisatorische Maßnahmen (Art. 32, Kurzfassung)
+
+- **Zugriff:**
+  - Vier Rollen mit Berechtigungen nach dem Prinzip der minimalen Rechte, serverseitig erzwungen (siehe [rollen-und-rechte.md](rollen-und-rechte.md)).
+  - Kunden sehen nur eigene Daten (Prüfung je Datensatz).
+  - Jede Ablehnung wird protokolliert.
+- **Anmeldung:**
+  - Passwörter nur als BCrypt-Hash.
+  - Kontosperre nach 5 Fehlversuchen für 15 Minuten.
+  - Sitzungen enden nach 30 Minuten Inaktivität, und Sitzungen lassen sich gezielt beenden.
+- **Transport:**
+  - HTTPS mit HSTS und Umleitung von http, Cookies mit `Secure`, `HttpOnly` und `SameSite=Lax`.
+  - CSRF-Schutz.
+  - Mails nur mit TLS.
+- **Nachvollziehbarkeit:** Änderungsprotokoll mit alten und neuen Werten. Exporte werden protokolliert.
+- **Datenminimierung:**
+  - Keine externen Ressourcen, kein Tracking.
+  - Die App speichert keine IP-Adressen.
+  - E-Mail-Adressen erscheinen in den Logs nur maskiert.
+- **Betrieb:** Der Container läuft ohne root-Rechte, Fehlerseiten zeigen keine technischen Details. Excel-Exporte sind gegen Formel-Injektion geschützt und werden nicht zwischengespeichert (`no-store`).
+
+## Checkliste vor dem Start: Chatbot
+
+1. **Anbieter mit API- bzw. Business-Vertrag** wählen, kein Verbraucher-Abo.
+   - Der Vertrag zur Auftragsverarbeitung (Art. 28) muss enthalten sein: bei Anthropic automatisch in den Commercial Terms, bei OpenAI das Data Processing Addendum abschließen.
+   - Training mit den Eingaben muss ausgeschlossen sein.
+2. **Speicherdauer beim Anbieter möglichst kurz halten:** Zero Data Retention beantragen bzw. bei OpenAI `store=false`. Standard ist sonst bis zu 30 Tage. Eine reine EU-Verarbeitung gibt es nur über bestimmte Wege, z. B. die EU-Datenresidenz von OpenAI oder Anthropic über AWS Bedrock oder Google Vertex. Die Datenschutzerklärung entsprechend anpassen.
+3. **Nur über den eigenen Server anbinden:** Kein Anbieter-Skript im Browser, der API-Schlüssel bleibt auf dem Server, der Anbieter bekommt keine IP-Adressen oder Cookies der Nutzer.
+4. **Keine Kundendaten an den Chatbot**, nur Fragen zu Maschinen und Verfügbarkeit. Sonst sind eine Folgenabschätzung und ein Datenschutzbeauftragter Pflicht. Die Entscheidung kurz begründen und hier dokumentieren.
+5. **EU AI Act Art. 50 (gilt seit 2.8.2026):** Im Chatfenster **vor der ersten Eingabe** sichtbar darauf hinweisen. Ein Hinweis nur in der Datenschutzerklärung reicht nicht. Textvorschlag:
+   > Sie chatten mit einem KI-System. Die Antworten werden automatisch erzeugt und können fehlerhaft sein. Bitte geben Sie keine sensiblen persönlichen Daten ein. Mehr in der Datenschutzerklärung.
+6. **KI-Texte maschinenlesbar kennzeichnen** (Art. 50 Abs. 2), z. B. `data-ai-generated="true"` an jeder Antwort und ein Kennzeichen in der API-Antwort.
+7. **Chatverläufe nicht speichern** und nicht ins Änderungsprotokoll schreiben. Dazu Begrenzung der Anfragen je Nutzer, Schutz gegen Prompt-Injection und ein Verweis an die Sachbearbeitung, wenn der Bot nicht weiterweiß.
+8. Erst dann `DATENSCHUTZ_CHATBOT=true` und `DATENSCHUTZ_CHATBOT_ANBIETER="Name, Anschrift"` setzen. Den Text des Abschnitts mit der tatsächlichen Umsetzung abgleichen: Speicherdauer beim Anbieter, Drittland, Datenschutz-Framework-Zertifizierung auf dataprivacyframework.gov prüfen.
+
+## Checkliste vor dem Start: „Mit Google anmelden“
+
+1. **OpenID Connect mit serverseitiger Weiterleitung**, keine Google-Skripte auf der Seite. Dann ist keine Einwilligung nötig, und es entsteht keine gemeinsame Verantwortung mit Google.
+2. **Technik:**
+   - Nur die Bereiche (Scopes) `openid email` anfordern.
+   - Konten über `sub` verknüpfen, nicht über die E-Mail.
+   - Nur verknüpfen, wenn `email_verified` wahr ist.
+   - Im ID-Token `iss`, `aud`, `exp` und `nonce` prüfen, dazu den `state`-Parameter.
+   - Nur bestehende Kundenkonten verknüpfen, keine Selbstregistrierung über Google.
+3. **Google ist eigenständig Verantwortlicher**, kein Auftragsverarbeiter. Ein Vertrag zur Auftragsverarbeitung ist deshalb nicht nötig.
+4. **Google Cloud Console:**
+   - Der Zustimmungsbildschirm braucht einen Link zur Datenschutzerklärung auf der verifizierten Domain.
+   - Die Startseite muss öffentlich sein und die App beschreiben. **Achtung:** Heute leitet `/` ohne Anmeldung auf `/anmelden` um, dafür braucht es dann eine öffentliche Startseite.
+   - Für externe Nutzer ist eine Markenprüfung nötig.
+5. Verarbeitungsverzeichnis oben ergänzen, dann `DATENSCHUTZ_GOOGLE_ANMELDUNG=true` setzen.
+
+## Quellen (Auswahl)
+
+- DSK, Orientierungshilfe Digitale Dienste, Version 1.2 (Rn. 76–83: Cookies und localStorage): https://datenschutzkonferenz-online.de/media/oh/OH_Digitale_Dienste.pdf
+- § 25 TDDDG: https://www.gesetze-im-internet.de/ttdsg/__25.html · § 38 BDSG: https://www.gesetze-im-internet.de/bdsg_2018/__38.html
+- DSK, Liste der Verarbeitungen mit Pflicht zur Folgenabschätzung, Nr. 11 (KI im Kundenkontakt): https://www.datenschutz-berlin.de/fileadmin/user_upload/pdf/dokumente/2018-BlnBDI_DSFA-nicht-oeffentlich.pdf
+- DSK, Orientierungshilfe „KI und Datenschutz“ (6.5.2024): https://www.datenschutz-bayern.de/dsbk-ent/DSK_OH_KI_und_Datenschutz.pdf
+- EU AI Act Art. 50: https://artificialintelligenceact.eu/article/50/ · Leitlinien der Kommission: https://digital-strategy.ec.europa.eu/en/library/guidelines-transparency-obligations-providers-and-deployers-ai-systems
+- LDI NRW: https://www.ldi.nrw.de · IONOS AV-Vertrag: https://www.ionos.de/hilfe/index.php?id=3212
+- Data Privacy Framework, Teilnehmerliste: https://www.dataprivacyframework.gov/list · Google Datenschutzerklärung: https://policies.google.com/privacy?hl=de
+- Google OpenID Connect: https://developers.google.com/identity/openid-connect/openid-connect
+- Docker-Logs, keine Rotation als Standard: https://docs.docker.com/engine/logging/drivers/json-file/

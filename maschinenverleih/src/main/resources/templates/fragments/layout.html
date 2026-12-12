@@ -115,7 +115,7 @@
     <div class="container fuss-innen">
         <p style="margin:0">© <span th:text="${#temporals.year(#temporals.createNow())}">2026</span>
             Maschinenverleih · Projektarbeit</p>
-        <!-- Impressum fuer alle (auch ohne Anmeldung). REST-API/Swagger nur Administrator,
+        <!-- Impressum und Datenschutz fuer alle (auch ohne Anmeldung). REST-API/Swagger nur Administrator,
              Excel-Vorlage nur wer Stammdaten importieren darf -->
         <nav aria-label="Weitere Links">
             <a th:if="${aktuellerBenutzer != null and aktuellerBenutzer.darf('API_NUTZEN')}"
@@ -123,6 +123,7 @@
             <a th:if="${aktuellerBenutzer != null and aktuellerBenutzer.darf('STAMMDATEN_BEARBEITEN')}"
                th:href="@{/vorlagen/Maschinen_Import_Vorlage.xlsx}">Excel-Vorlage</a>
             <a th:href="@{/impressum}" th:aria-current="${seite == 'impressum'} ? 'page'">Impressum</a>
+            <a th:href="@{/datenschutz}" th:aria-current="${seite == 'datenschutz'} ? 'page'">Datenschutz</a>
         </nav>
     </div>
 </footer>

@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::#seite})}">
+<head>
+    <title>Datenschutzerklärung – Maschinenverleih</title>
+</head>
+<body>
+<!-- Datenschutzerklaerung nach Art. 13 DSGVO: fuer alle erreichbar, auch ohne Anmeldung (SecurityConfig).
+     Abschnitte fuer geplante Funktionen (Chatbot, Google-Anmeldung) erscheinen erst, wenn die Funktion live ist
+     (app.datenschutz.* in application.properties). Hintergrund und Quellen: docs/datenschutz.md -->
+<div id="seite">
+    <div class="seitenkopf">
+        <div>
+            <span class="ueberzeile">Rechtliches</span>
+            <h1>Datenschutzerklärung</h1>
+            <p>Welche personenbezogenen Daten diese Anwendung verarbeitet, wozu und wie lange – und welche Rechte Sie
+                haben.</p>
+        </div>
+    </div>
+
+    <nav class="karte inhaltsverzeichnis" aria-labelledby="inhalt-titel">
+        <h2 id="inhalt-titel">Inhalt</h2>
+        <ol>
+            <li><a href="#verantwortlicher">Verantwortlicher</a></li>
+            <li><a href="#ueberblick">Das Wichtigste in Kürze</a></li>
+            <li><a href="#hosting">Hosting</a></li>
+            <li><a href="#protokolle">Aufruf der Website und Protokolldateien</a></li>
+            <li><a href="#cookies">Cookies und lokaler Speicher</a></li>
+            <li><a href="#konto">Benutzerkonto und Anmeldung</a></li>
+            <li><a href="#kunden">Kundendaten und Reservierungen</a></li>
+            <li><a href="#emails">E-Mail-Benachrichtigungen</a></li>
+            <li><a href="#kontakt">Kontakt per E-Mail</a></li>
+            <li><a href="#aenderungsprotokoll">Änderungsprotokoll</a></li>
+            <li th:if="${chatbot}"><a href="#chatbot">Chat-Assistent (KI)</a></li>
+            <li th:if="${googleAnmeldung}"><a href="#google">Anmeldung mit Google</a></li>
+            <li><a href="#empfaenger">Empfänger und Drittländer</a></li>
+            <li><a href="#bereitstellung">Pflicht zur Bereitstellung</a></li>
+            <li><a href="#entscheidungen">Keine automatisierten Entscheidungen</a></li>
+            <li><a href="#rechte">Ihre Rechte</a></li>
+            <li><a href="#widerspruch">Widerspruchsrecht</a></li>
+            <li><a href="#beschwerde">Beschwerderecht</a></li>
+        </ol>
+    </nav>
+
+    <article class="rechtstext">
+
+        <section id="verantwortlicher" aria-labelledby="verantwortlicher-titel">
+            <h2 id="verantwortlicher-titel">Verantwortlicher</h2>
+            <p>Verantwortlich für die Datenverarbeitung in dieser Anwendung ist:</p>
+            <p>Fynn Szepat<br>Allensteinerstr. 6<br>51643 Gummersbach</p>
+            <p>E-Mail-Adresse und Telefonnummer finden Sie im <a th:href="@{/impressum}">Impressum</a>.</p>
+            <p>Der Maschinenverleih ist eine Schul-Projektarbeit. Einen Datenschutzbeauftragten haben wir nicht benannt,
+                weil dafür keine gesetzliche Pflicht besteht (§ 38 BDSG).</p>
+        </section>
+
+        <section id="ueberblick" aria-labelledby="ueberblick-titel">
+            <h2 id="ueberblick-titel">Das Wichtigste in Kürze</h2>
+            <p>Wir verarbeiten personenbezogene Daten nur, soweit es für den Betrieb dieser Anwendung und die Bearbeitung
+                von Reservierungen nötig ist. Wir setzen <strong>keine Analyse- oder Tracking-Werkzeuge, keine Werbung,
+                keine Social-Media-Plugins und keine externen Inhalte</strong> wie fremde Schriftarten oder
+                Content-Delivery-Networks ein. Alle Inhalte werden von unserem eigenen Server ausgeliefert.</p>
+        </section>
+
+        <section id="hosting" aria-labelledby="hosting-titel">
+            <h2 id="hosting-titel">Hosting</h2>
+            <p>Anwendung und Datenbank laufen auf einem gemieteten virtuellen Server der IONOS SE, Elgendorfer Str. 57,
+                56410 Montabaur, in einem Rechenzentrum in der EU. IONOS verarbeitet die Daten ausschließlich in unserem
+                Auftrag und nach unseren Weisungen; dafür besteht ein Vertrag über Auftragsverarbeitung nach
+                Art. 28 DSGVO.</p>
+            <p>Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO – unser berechtigtes Interesse ist ein sicherer und
+                zuverlässiger Betrieb –, soweit es um Ihre Reservierungen geht, Art. 6 Abs. 1 lit. b DSGVO.</p>
+        </section>
+
+        <section id="protokolle" aria-labelledby="protokolle-titel">
+            <h2 id="protokolle-titel">Aufruf der Website und Protokolldateien</h2>
+            <p>Beim Aufruf der Website übermittelt Ihr Browser technisch bedingt Daten an unseren Server. Der Webserver
+                speichert davon vorübergehend in Protokolldateien:</p>
+            <ul>
+                <li>IP-Adresse</li>
+                <li>Datum und Uhrzeit des Zugriffs</li>
+                <li>aufgerufene Seite und HTTP-Statuscode</li>
+                <li>übertragene Datenmenge</li>
+                <li>zuvor besuchte Seite (Referrer)</li>
+                <li>Browser und Betriebssystem (User-Agent)</li>
+            </ul>
+            <p>Zusätzlich schreibt die Anwendung technische Protokolle, etwa Fehlermeldungen, gesperrte Konten oder
+                verweigerte Zugriffe mit dem betroffenen Benutzernamen – ohne IP-Adressen und ohne E-Mail-Adressen im
+                Klartext.</p>
+            <p>Zweck ist die Auslieferung der Website, die Abwehr von Angriffen und die Fehleranalyse. Rechtsgrundlage ist
+                Art. 6 Abs. 1 lit. f DSGVO; unser berechtigtes Interesse liegt in der Sicherheit und Stabilität des
+                Dienstes. Die Protokolle werden <strong>nach 7 Tagen automatisch gelöscht</strong>. Wir führen sie nicht
+                mit anderen Daten zusammen und erstellen keine Nutzerprofile.</p>
+        </section>
+
+        <section id="cookies" aria-labelledby="cookies-titel">
+            <h2 id="cookies-titel">Cookies und lokaler Speicher</h2>
+            <p>Wir speichern in Ihrem Browser nur, was für die Anwendung technisch unbedingt erforderlich ist. Deshalb
+                fragen wir auch nicht nach einer Einwilligung (kein „Cookie-Banner“).</p>
+            <div class="tabelle-rahmen" tabindex="0" role="region" aria-label="Gespeicherte Cookies und Einträge">
+                <table class="tabelle">
+                    <caption>Cookies und Einträge im lokalen Speicher</caption>
+                    <thead>
+                    <tr>
+                        <th scope="col">Name</th>
+                        <th scope="col">Art</th>
+                        <th scope="col">Zweck</th>
+                        <th scope="col">Speicherdauer</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr>
+                        <td class="mono">JSESSIONID</td>
+                        <td>Cookie</td>
+                        <td>Hält Ihre Sitzung und Anmeldung aufrecht.</td>
+                        <td>Bis zum Abmelden, Schließen des Browsers oder nach 30 Minuten ohne Aktivität</td>
+                    </tr>
+                    <tr>
+                        <td class="mono">XSRF-TOKEN</td>
+                        <td>Cookie</td>
+                        <td>Schützt Formulare vor untergeschobenen Anfragen (CSRF-Schutz).</td>
+                        <td>Bis zum Schließen des Browsers</td>
+                    </tr>
+                    <tr>
+                        <td class="mono">theme</td>
+                        <td>Lokaler Speicher (localStorage)</td>
+                        <td>Merkt sich den hellen oder dunklen Modus. Wird nur angelegt, wenn Sie umschalten, enthält nur
+                            „hell“ oder „dunkel“ und wird nicht an uns übertragen.</td>
+                        <td>Bis Sie ihn in Ihrem Browser löschen</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <p class="abstand-oben">Rechtsgrundlage für das Speichern und Auslesen ist § 25 Abs. 2 Nr. 2 TDDDG, weil es
+                für den von Ihnen gewünschten Dienst unbedingt erforderlich ist. Die damit verbundene Verarbeitung stützen
+                wir auf Art. 6 Abs. 1 lit. b DSGVO (Nutzung Ihres Kontos) und lit. f DSGVO (Sicherheit).</p>
+        </section>
+
+        <section id="konto" aria-labelledby="konto-titel">
+            <h2 id="konto-titel">Benutzerkonto und Anmeldung</h2>
+            <p>Konten legt ausschließlich unsere Administration an; eine Selbstregistrierung gibt es nicht. Wir
+                verarbeiten:</p>
+            <ul>
+                <li>Benutzername und Rolle</li>
+                <li>Passwort – nur als nicht umkehrbarer Hashwert, nie im Klartext</li>
+                <li>bei Kunden die Zuordnung zum Kundendatensatz</li>
+                <li>Zeitpunkte von Anlage, letzter Anmeldung und letzter Passwortänderung</li>
+                <li>Anzahl fehlgeschlagener Anmeldeversuche</li>
+            </ul>
+            <p>Nach fünf Fehlversuchen sperren wir das Konto zum Schutz vor Passwort-Angriffen für 15 Minuten.</p>
+            <p>Zweck ist der Zugang zu Ihren Reservierungen und der Schutz Ihres Kontos. Rechtsgrundlage ist Art. 6
+                Abs. 1 lit. b DSGVO für die Kontonutzung und lit. f DSGVO für die Sicherheit. Wir speichern die Daten,
+                bis das Konto gelöscht wird – auf Ihren Wunsch jederzeit, spätestens zum Ende der Projektarbeit.</p>
+        </section>
+
+        <section id="kunden" aria-labelledby="kunden-titel">
+            <h2 id="kunden-titel">Kundendaten und Reservierungen</h2>
+            <h3>Kundendaten</h3>
+            <ul>
+                <li>Kundennummer und Kundentyp (privat oder gewerblich)</li>
+                <li>bei Gewerbekunden Firma und Umsatzsteuer-Identifikationsnummer</li>
+                <li>Anrede, Vor- und Nachname</li>
+                <li>E-Mail-Adresse, Telefonnummer und Anschrift</li>
+                <li>„Kunde seit“ und interne Bemerkungen unserer Sachbearbeitung</li>
+            </ul>
+            <h3>Reservierungen</h3>
+            <ul>
+                <li>Maschine und Mietzeitraum</li>
+                <li>vereinbarter Tagesmietpreis</li>
+                <li>Status (angefragt, bestätigt, abgelehnt, storniert) und gegebenenfalls die Begründung einer
+                    Ablehnung</li>
+                <li>Zeitpunkt der Anfrage</li>
+            </ul>
+            <p>Zweck ist die Bearbeitung Ihrer Reservierungsanfragen, die Durchführung der Miete und die Abrechnung;
+                dafür wertet unsere Buchhaltung Umsätze je Kunde und Reservierung aus. Rechtsgrundlage ist Art. 6 Abs. 1
+                lit. b DSGVO (Vertrag und vorvertragliche Maßnahmen), für interne Bemerkungen Art. 6 Abs. 1 lit. f
+                DSGVO – unser Interesse ist eine sachgerechte Kundenbetreuung.</p>
+            <p>Zugriff haben nur Mitglieder unseres Teams mit der dafür nötigen Rolle (Sachbearbeitung, Buchhaltung,
+                Administration). Als Kunde sehen Sie Ihre gespeicherten Daten nach der Anmeldung unter „Meine Daten“.
+                Wir löschen die Daten, wenn die Kundenbeziehung endet, spätestens zum Ende der Projektarbeit.</p>
+        </section>
+
+        <section id="emails" aria-labelledby="emails-titel">
+            <h2 id="emails-titel">E-Mail-Benachrichtigungen</h2>
+            <p>Wir schicken Ihnen automatisch E-Mails, wenn Ihre Reservierungsanfrage eingegangen ist, bestätigt,
+                abgelehnt (mit Begründung) oder storniert wurde. Dafür verwenden wir Ihre E-Mail-Adresse, Ihren Namen und
+                die Reservierungsdaten. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.</p>
+            <p>Der Versand läuft über den Mailserver unserer Projektgruppe; die Transportverschlüsselung (TLS) ist dabei
+                fest vorgeschrieben. Die Anwendung speichert keine Kopien der versandten E-Mails.</p>
+        </section>
+
+        <section id="kontakt" aria-labelledby="kontakt-titel">
+            <h2 id="kontakt-titel">Kontakt per E-Mail</h2>
+            <p>Wenn Sie uns schreiben, verarbeiten wir Ihre Angaben, um Ihre Anfrage zu beantworten. Rechtsgrundlage ist
+                Art. 6 Abs. 1 lit. b DSGVO, wenn es um eine Reservierung geht, sonst Art. 6 Abs. 1 lit. f DSGVO
+                (Beantwortung von Anfragen). Wir löschen Ihre Nachricht, sobald die Anfrage erledigt ist, spätestens
+                nach 6 Monaten.</p>
+            <p>Die im Impressum genannte Kontaktadresse ist ein Postfach bei Google (Gmail). Ihre Nachricht wird deshalb
+                auch von der Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irland, verarbeitet. Google
+                kann Daten dabei auch in den USA verarbeiten; die Google LLC ist nach dem EU-US Data Privacy Framework
+                zertifiziert, für das ein Angemessenheitsbeschluss der EU-Kommission besteht (Art. 45 DSGVO).</p>
+        </section>
+
+        <section id="aenderungsprotokoll" aria-labelledby="aenderungsprotokoll-titel">
+            <h2 id="aenderungsprotokoll-titel">Änderungsprotokoll</h2>
+            <p>Damit Änderungen nachvollziehbar sind und Missbrauch aufgeklärt werden kann, protokolliert die
+                Anwendung:</p>
+            <ul>
+                <li>Zeitpunkt und handelnden Benutzer</li>
+                <li>Art der Aktion: angelegt, geändert, gelöscht, importiert, exportiert, Zugriff verweigert oder
+                    Anmeldung gesperrt</li>
+                <li>betroffenen Datensatz mit altem und neuem Inhalt</li>
+            </ul>
+            <p>Das Protokoll kann deshalb auch Ihre Kunden- und Reservierungsdaten enthalten. Einsehen können es nur
+                Administration und Sachbearbeitung. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO; unser berechtigtes
+                Interesse sind Nachvollziehbarkeit, Datensicherheit und die Verteidigung von Rechtsansprüchen. Wir löschen
+                die Einträge spätestens zum Ende der Projektarbeit.</p>
+        </section>
+
+        <!-- Geplant: erst sichtbar mit app.datenschutz.chatbot=true (und eingetragenem Anbieter) -->
+        <section id="chatbot" aria-labelledby="chatbot-titel" th:if="${chatbot}">
+            <h2 id="chatbot-titel">Chat-Assistent (KI)</h2>
+            <p>Sie können freiwillig einen Chat-Assistenten nutzen, der Fragen zu unseren Maschinen und deren
+                Verfügbarkeit beantwortet. Die Antworten erzeugt ein KI-System (ein großes Sprachmodell) automatisch; sie
+                können fehlerhaft sein. Verbindlich sind nur Bestätigungen unserer Sachbearbeitung – der Chat trifft
+                keine Entscheidungen über Reservierungen.</p>
+            <p>Verarbeitet werden Ihre Chat-Eingaben, die erzeugten Antworten und der Zeitpunkt. Ihre Anfragen laufen über
+                unseren Server: Der KI-Anbieter erhält weder Ihre IP-Adresse noch Cookies, Name oder Kundendaten.
+                Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO; unser berechtigtes Interesse ist die schnelle
+                Beantwortung von Fragen.</p>
+            <p>Empfänger ist als Auftragsverarbeiter nach Art. 28 DSGVO: <span th:text="${chatbotAnbieter}">Anbieter</span>.
+                Der Anbieter verwendet die Daten nicht zum Training seiner Modelle und speichert sie höchstens 30 Tage zur
+                Missbrauchserkennung. Soweit er Daten in den USA verarbeitet, geschieht das auf Grundlage der
+                EU-Standardvertragsklauseln (Art. 46 Abs. 2 lit. c DSGVO) in unserem Auftragsverarbeitungsvertrag. Wir
+                selbst speichern Chatverläufe nicht.</p>
+            <p><strong>Bitte geben Sie im Chat keine sensiblen Daten ein, etwa Gesundheits-, Bank- oder Ausweisdaten oder
+                Passwörter.</strong></p>
+        </section>
+
+        <!-- Geplant: erst sichtbar mit app.datenschutz.google-anmeldung=true -->
+        <section id="google" aria-labelledby="google-titel" th:if="${googleAnmeldung}">
+            <h2 id="google-titel">Anmeldung mit Google</h2>
+            <p>Statt mit Benutzername und Passwort können Sie sich freiwillig mit Ihrem Google-Konto anmelden – für ein bei
+                uns bereits bestehendes Kundenkonto. Erst wenn Sie auf „Mit Google anmelden“ klicken, leiten wir Sie zu
+                Google weiter; vorher binden wir keine Google-Inhalte ein.</p>
+            <p>Nach Ihrer Anmeldung teilt Google uns Ihre eindeutige Google-Kennung, Ihre E-Mail-Adresse und deren
+                Bestätigungsstatus mit. Ihr Google-Passwort erfahren wir nicht. Die Kennung verknüpfen wir mit Ihrem
+                Kundenkonto und speichern sie, bis Sie die Verknüpfung lösen oder Ihr Konto gelöscht wird. Rechtsgrundlage
+                ist Art. 6 Abs. 1 lit. b DSGVO (Anmeldung an Ihrem Konto auf Ihren Wunsch).</p>
+            <p>Für die Verarbeitung bei Google, etwa Ihrer IP-Adresse und Ihrer Anmeldedaten, ist die Google Ireland
+                Limited, Gordon House, Barrow Street, Dublin 4, Irland, eigenständig verantwortlich. Google kann Daten
+                auch in den USA verarbeiten; die Google LLC ist nach dem EU-US Data Privacy Framework zertifiziert
+                (Angemessenheitsbeschluss, Art. 45 DSGVO). Näheres in der
+                <a href="https://policies.google.com/privacy?hl=de" rel="noopener noreferrer">Datenschutzerklärung von
+                    Google</a>. Die Verbindung können Sie jederzeit in Ihrem Google-Konto unter
+                <a href="https://myaccount.google.com/connections" rel="noopener noreferrer">Verbindungen zu Drittanbietern</a>
+                oder mit einer Nachricht an uns lösen.</p>
+        </section>
+
+        <section id="empfaenger" aria-labelledby="empfaenger-titel">
+            <h2 id="empfaenger-titel">Empfänger und Drittländer</h2>
+            <p>Empfänger Ihrer Daten sind die IONOS SE als Hoster (Auftragsverarbeiter)<span th:if="${chatbot}"> und der
+                Anbieter des Chat-Assistenten (Auftragsverarbeiter)</span>. Bei E-Mails an unsere Kontaktadresse<span
+                    th:if="${googleAnmeldung}"> und bei der Anmeldung mit Google</span> verarbeitet außerdem Google Daten
+                (siehe oben). Wir geben keine Daten zu Werbezwecken weiter und verkaufen keine Daten.</p>
+            <p>Eine Übermittlung in Länder außerhalb der EU bzw. des EWR findet nur in den oben beschriebenen Fällen
+                statt<span th:if="${chatbot}"> (Kontakt per E-Mail, Chat-Assistent)</span><span
+                    th:unless="${chatbot}"> (Kontakt per E-Mail)</span>; die Anwendung selbst überträgt keine Daten
+                dorthin.</p>
+        </section>
+
+        <section id="bereitstellung" aria-labelledby="bereitstellung-titel">
+            <h2 id="bereitstellung-titel">Pflicht zur Bereitstellung</h2>
+            <p>Ohne die technischen Verbindungsdaten können wir die Website nicht ausliefern. Für eine Reservierung
+                benötigen wir Name, Kontaktdaten und Anschrift, sonst können wir Ihre Anfrage nicht bearbeiten. Eine
+                gesetzliche Pflicht, uns Daten bereitzustellen, haben Sie nicht.</p>
+        </section>
+
+        <section id="entscheidungen" aria-labelledby="entscheidungen-titel">
+            <h2 id="entscheidungen-titel">Keine automatisierten Entscheidungen</h2>
+            <p>Über Reservierungsanfragen entscheidet immer ein Mensch aus unserer Sachbearbeitung. Eine automatisierte
+                Entscheidung oder Profiling im Sinne von Art. 22 DSGVO findet nicht statt.</p>
+        </section>
+
+        <section id="rechte" aria-labelledby="rechte-titel">
+            <h2 id="rechte-titel">Ihre Rechte</h2>
+            <p>Sie haben das Recht auf</p>
+            <ul>
+                <li>Auskunft über Ihre gespeicherten Daten (Art. 15 DSGVO),</li>
+                <li>Berichtigung unrichtiger Daten (Art. 16 DSGVO),</li>
+                <li>Löschung (Art. 17 DSGVO),</li>
+                <li>Einschränkung der Verarbeitung (Art. 18 DSGVO) und</li>
+                <li>Datenübertragbarkeit (Art. 20 DSGVO).</li>
+            </ul>
+            <p>Eine formlose Nachricht an den Verantwortlichen genügt (Kontaktdaten im
+                <a th:href="@{/impressum}">Impressum</a>).</p>
+        </section>
+
+        <section id="widerspruch" aria-labelledby="widerspruch-titel" class="hervorgehoben">
+            <h2 id="widerspruch-titel">Widerspruchsrecht (Art. 21 DSGVO)</h2>
+            <p><strong>Soweit wir Ihre Daten auf Grundlage von Art. 6 Abs. 1 lit. f DSGVO verarbeiten (Protokolldateien,
+                Kontosicherheit, interne Bemerkungen, Änderungsprotokoll, Kontakt per E-Mail<span th:if="${chatbot}">,
+                Chat-Assistent</span>), können Sie aus Gründen, die sich aus Ihrer besonderen Situation ergeben,
+                jederzeit widersprechen. Wir verarbeiten die Daten dann nicht mehr, es sei denn, wir können zwingende
+                schutzwürdige Gründe nachweisen, die Ihre Interessen, Rechte und Freiheiten überwiegen, oder die
+                Verarbeitung dient der Geltendmachung, Ausübung oder Verteidigung von Rechtsansprüchen.</strong></p>
+        </section>
+
+        <section id="beschwerde" aria-labelledby="beschwerde-titel">
+            <h2 id="beschwerde-titel">Beschwerderecht</h2>
+            <p>Sie können sich bei jeder Datenschutz-Aufsichtsbehörde beschweren (Art. 77 DSGVO). Für uns zuständig
+                ist:</p>
+            <p>Die Landesbeauftragte für Datenschutz und Informationsfreiheit Nordrhein-Westfalen<br>
+                Kavalleriestraße 2–4, 40213 Düsseldorf<br>
+                Telefon 0211 38424-0, E-Mail <a href="mailto:poststelle@ldi.nrw.de">poststelle@ldi.nrw.de</a><br>
+                <a href="https://www.ldi.nrw.de" rel="noopener noreferrer">www.ldi.nrw.de</a></p>
+        </section>
+
+        <p class="sehr-leise abstand-oben">Stand: Dezember 2026</p>
+    </article>
+</div>
+</body>
+</html>
