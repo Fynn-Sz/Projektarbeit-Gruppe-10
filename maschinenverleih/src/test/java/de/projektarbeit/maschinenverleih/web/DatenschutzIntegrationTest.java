@@ -35,7 +35,7 @@ class DatenschutzIntegrationTest {
                 .andExpect(content().string(containsString("Fynn Szepat")))
                 .andExpect(content().string(containsString("href=\"/impressum\"")))
                 // Hoster, Cookies, Rechte, Widerspruch, Aufsichtsbehoerde
-                .andExpect(content().string(containsString("IONOS SE")))
+                .andExpect(content().string(containsString("STRATO GmbH")))
                 .andExpect(content().string(containsString("JSESSIONID")))
                 .andExpect(content().string(containsString("XSRF-TOKEN")))
                 .andExpect(content().string(containsString("§ 25 Abs. 2 Nr. 2 TDDDG")))
