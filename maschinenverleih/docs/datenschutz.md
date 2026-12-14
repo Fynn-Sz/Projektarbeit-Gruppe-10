@@ -26,9 +26,9 @@ Das ist keine Rechtsberatung, aber der übliche Standard für eine öffentlich e
    - **nginx:** `access_log` und `error_log` enthalten IP-Adressen. Rotation einrichten, z. B. mit `logrotate`: `daily`, `rotate 7`.
    - **Docker:** Docker rotiert Container-Logs **standardmäßig nicht**. Für App und nginx `--log-opt max-size=10m --log-opt max-file=7` setzen oder in `daemon.json` als Standard eintragen.
    - Kein Tomcat-Access-Log einschalten (`server.tomcat.accesslog.enabled` bleibt aus).
-3. **IONOS:**
-   - Der Vertrag zur Auftragsverarbeitung (Art. 28) ist seit dem 19.07.2022 Teil der IONOS-AGB. Bei älteren Verträgen im Kundenkonto abschließen: Mein Konto → Datenschutz & Privatsphäre.
-   - Im Cloud Panel prüfen, ob das Rechenzentrum in der EU liegt. Die Datenschutzerklärung sagt „EU“, und laut WHOIS ist das Netz in Frankreich registriert.
+3. **STRATO (Hoster):**
+   - Im STRATO-Kundenkonto prüfen, ob der Vertrag zur Auftragsverarbeitung (Art. 28) abgeschlossen ist, und ihn sonst abschließen. STRATO bezeichnet sich in der eigenen Datenschutzerklärung als Auftragsverarbeiter und verweist auf diese Vereinbarung.
+   - Prüfen, in welchem Rechenzentrum der Server steht. Die Datenschutzerklärung sagt „EU“. Laut WHOIS gehört die Server-IP zu einem Netz der IONOS SE; STRATO und IONOS gehören beide zur United-Internet-Gruppe.
 4. **Mailserver (`mail.bbk-it-10.de`):** Klären, wer ihn betreibt. Betreibt ihr ihn selbst, ist kein Vertrag nötig. Betreibt ihn die Schule oder ein Dritter, braucht es einen Vertrag zur Auftragsverarbeitung mit dem Betreiber.
 5. **Rolle von Jan:** Entscheidet ihr gemeinsam über Zwecke und Mittel, seid ihr gemeinsam Verantwortliche (Art. 26). Dann eine kurze schriftliche Vereinbarung treffen und Jan in der Datenschutzerklärung nennen. Sonst arbeitet Jan auf Weisung (Art. 29).
 6. **„Spätestens zum Ende der Projektarbeit löschen“** wirklich umsetzen: Datenbank, Sicherungen und Logs auf dem Server.
@@ -45,11 +45,11 @@ Das ist keine Rechtsberatung, aber der übliche Standard für eine öffentlich e
 
 | Verarbeitung | Betroffene | Daten | Rechtsgrundlage | Empfänger | Löschung |
 |---|---|---|---|---|---|
-| Auslieferung, Server-Logs | Besucher | IP, Zeit, URL, User-Agent | Art. 6 Abs. 1 lit. f | IONOS (AV) | 7 Tage |
-| Benutzerkonten | Mitarbeiter, Kunden | Benutzername, Passwort-Hash, Rolle, Anmeldezeiten, Fehlversuche | lit. b, f | IONOS (AV) | Kontolöschung, spätestens Projektende |
-| Kunden, Reservierungen, Abrechnung | Kunden | Stammdaten, Kontakt, Reservierungen, Preise | lit. b (Bemerkungen: f) | IONOS (AV) | Ende Kundenbeziehung, spätestens Projektende |
+| Auslieferung, Server-Logs | Besucher | IP, Zeit, URL, User-Agent | Art. 6 Abs. 1 lit. f | STRATO (AV) | 7 Tage |
+| Benutzerkonten | Mitarbeiter, Kunden | Benutzername, Passwort-Hash, Rolle, Anmeldezeiten, Fehlversuche | lit. b, f | STRATO (AV) | Kontolöschung, spätestens Projektende |
+| Kunden, Reservierungen, Abrechnung | Kunden | Stammdaten, Kontakt, Reservierungen, Preise | lit. b (Bemerkungen: f) | STRATO (AV) | Ende Kundenbeziehung, spätestens Projektende |
 | E-Mail-Benachrichtigungen | Kunden | E-Mail, Name, Reservierung | lit. b | Mailserver der Projektgruppe | keine Kopien in der App |
-| Änderungsprotokoll | alle Betroffenen | Aktion, Benutzer, alte/neue Werte | lit. f | IONOS (AV) | spätestens Projektende |
+| Änderungsprotokoll | alle Betroffenen | Aktion, Benutzer, alte/neue Werte | lit. f | STRATO (AV) | spätestens Projektende |
 | Kontakt per E-Mail | Anfragende | E-Mail-Inhalt | lit. b, f | Google (Gmail) | erledigt, max. 6 Monate |
 
 ## Technische und organisatorische Maßnahmen (Art. 32, Kurzfassung)
@@ -110,7 +110,7 @@ Das ist keine Rechtsberatung, aber der übliche Standard für eine öffentlich e
 - DSK, Liste der Verarbeitungen mit Pflicht zur Folgenabschätzung, Nr. 11 (KI im Kundenkontakt): https://www.datenschutz-berlin.de/fileadmin/user_upload/pdf/dokumente/2018-BlnBDI_DSFA-nicht-oeffentlich.pdf
 - DSK, Orientierungshilfe „KI und Datenschutz“ (6.5.2024): https://www.datenschutz-bayern.de/dsbk-ent/DSK_OH_KI_und_Datenschutz.pdf
 - EU AI Act Art. 50: https://artificialintelligenceact.eu/article/50/ · Leitlinien der Kommission: https://digital-strategy.ec.europa.eu/en/library/guidelines-transparency-obligations-providers-and-deployers-ai-systems
-- LDI NRW: https://www.ldi.nrw.de · IONOS AV-Vertrag: https://www.ionos.de/hilfe/index.php?id=3212
+- LDI NRW: https://www.ldi.nrw.de · STRATO Impressum und Datenschutz: https://www.strato.de/impressum/ · https://www.strato.de/datenschutz/
 - Data Privacy Framework, Teilnehmerliste: https://www.dataprivacyframework.gov/list · Google Datenschutzerklärung: https://policies.google.com/privacy?hl=de
 - Google OpenID Connect: https://developers.google.com/identity/openid-connect/openid-connect
 - Docker-Logs, keine Rotation als Standard: https://docs.docker.com/engine/logging/drivers/json-file/
