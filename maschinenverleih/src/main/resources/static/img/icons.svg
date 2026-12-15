@@ -34,5 +34,6 @@
     <!-- Ticket 2: eigenes Konto ("Meine Daten") und Benutzerverwaltung (Person mit Schild) -->
     <symbol id="benutzer" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
     <symbol id="benutzer-verwaltung" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 9.5-5.8"/><path d="M18 22s4-2 4-5v-3.2l-4-1.5-4 1.5V17c0 3 4 5 4 5Z"/></symbol>
+    <symbol id="sprechblase" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 11.5a8.5 8.5 0 0 1-12.4 7.6L3.5 20.5l1.4-4.4a8.5 8.5 0 1 1 15.6-4.6Z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01"/></symbol>
   </defs>
 </svg>

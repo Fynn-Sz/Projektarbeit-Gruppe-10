@@ -312,3 +312,30 @@ Beim Anlegen in GitHub: Überschrift (`##`) als Issue-Titel verwenden, den Rest 
 **Labels:** `user-story`, `lernfeld-LF9`, `fachrichtung-SI`, `size-M`
 
 ---
+
+## 16. Regelbasierten Hilfe-Assistenten (Chatbot) bereitstellen
+
+**Als** angemeldeter Kunde oder Mitarbeiter
+**möchte ich** meine Fragen in einem Chatfenster per Schaltfläche oder Freitext stellen – etwa nach freien Maschinen, Preisen, meinen Reservierungen oder einer Monatsauswertung –,
+**damit** ich schnell eine Antwort aus den aktuellen Daten bekomme, ohne Menüs oder Listen durchsuchen zu müssen.
+
+**Akzeptanzkriterien**
+- [ ] Chatfenster und Chat-Schnittstelle sind nur nach Anmeldung erreichbar (serverseitig erzwungen, CSRF-geschützt)
+- [ ] Der Assistent arbeitet regelbasiert auf dem eigenen Server – ohne externe KI-Dienste, ohne Speicherung der Chatverläufe
+- [ ] Freitext wird tolerant erkannt (Fuzzy Matching gegen Tippfehler und Synonyme) und liefert u. a. Zeitraum, Kategorie und Standort; fehlende Angaben werden nachgefragt
+- [ ] Kunden können freie Maschinen suchen, Mietpreise schätzen und den Status ihrer eigenen Reservierungen abfragen; Ergebnisse verlinken auf das vorausgefüllte Reservierungsformular
+- [ ] Mitarbeiter können Auswertungen anfragen (z. B. „Buchungen 2026 pro Monat“) – Anzahlen mit Leserecht auf alle Reservierungen, Umsätze nur mit Abrechnungsrecht – inkl. Excel-Download
+- [ ] Der Assistent bucht, storniert oder ändert nichts selbst; alle Antworten beachten die bestehenden Rollen und Rechte
+- [ ] Admin und Sachbearbeitung pflegen FAQ-Einträge, Synonyme und zeitlich begrenzte Hinweise über eine Pflegeseite; Änderungen landen im Änderungsprotokoll
+- [ ] Zahlen und Fakten (Maschinen, Preise, Verfügbarkeit) kommen immer live aus der Datenbank, auch über Platzhalter in FAQ-Texten
+- [ ] Unbekannte Fragen führen zu Vorschlägen und einem Hinweis auf die Sachbearbeitung
+- [ ] Das Chatfenster ist gemäß ISO 9241 barrierefrei bedienbar (Tastatur, Screenreader-Ansage neuer Antworten)
+- [ ] Absichtserkennung und Antworten sind mit festen Beispielsätzen automatisiert getestet
+
+**Lernfeld:** LF11a – Funktionalität in Anwendungen realisieren (Fachrichtung Anwendungsentwicklung)
+**Bündelungsfach:** Entwicklung vernetzter Prozesse
+**Aufwand (T-Shirt-Größe):** XL (mehr als 16 Std.)
+
+**Labels:** `user-story`, `lernfeld-LF11a`, `fachrichtung-AE`, `size-XL`
+
+---

@@ -9,12 +9,11 @@ Das ist keine Rechtsberatung, aber der übliche Standard für eine öffentlich e
   - Ohne Anmeldung erreichbar und von jeder Seite über die Fußzeile verlinkt, auch von der Anmeldeseite.
   - Zusätzlich verlinkt unter „Meine Daten“.
   - Vorlage: `templates/datenschutz.html`. Test: `web/DatenschutzIntegrationTest`.
+- **Hilfe-Assistent (Chat):** eigener Abschnitt in der Datenschutzerklärung, immer sichtbar, weil die Funktion live ist. Regelbasiert, ohne KI und ohne Drittanbieter, keine Speicherung (siehe unten und [chatbot-konzept.md](chatbot-konzept.md)).
 - **Abschnitte für geplante Funktionen** sind vorbereitet und erscheinen erst, wenn die Funktion live ist. Eine Datenschutzerklärung darf nur beschreiben, was tatsächlich passiert.
 
 | Einstellung | Umgebungsvariable | Wirkung |
 |---|---|---|
-| `app.datenschutz.chatbot` | `DATENSCHUTZ_CHATBOT` | Abschnitt „Chat-Assistent (KI)“ |
-| `app.datenschutz.chatbot-anbieter` | `DATENSCHUTZ_CHATBOT_ANBIETER` | Name und Anschrift des KI-Anbieters. **Pflicht**, sonst startet die App mit eingeschaltetem Chatbot nicht. |
 | `app.datenschutz.google-anmeldung` | `DATENSCHUTZ_GOOGLE_ANMELDUNG` | Abschnitt „Anmeldung mit Google“ |
 
 ## Offene Punkte für das Team (nach Priorität)
@@ -40,7 +39,7 @@ Das ist keine Rechtsberatung, aber der übliche Standard für eine öffentlich e
   - `JSESSIONID` (Sitzung) und `XSRF-TOKEN` (CSRF-Schutz) sind unbedingt erforderlich (§ 25 Abs. 2 Nr. 2 TDDDG).
   - `theme` im localStorage wird erst geschrieben, wenn jemand umschaltet, und enthält nur „hell“ oder „dunkel“. Das nennt die DSK ausdrücklich als zulässiges Beispiel.
   - Keine externen Ressourcen, kein Tracking.
-- **Datenschutzbeauftragter: nicht nötig.** Es sind weniger als 20 Personen ständig mit der Verarbeitung beschäftigt (§ 38 BDSG). **Ausnahme:** Ein Chatbot, der Kundendaten verarbeitet, erfordert eine Datenschutz-Folgenabschätzung (DSK-Muss-Liste Nr. 11) und damit auch einen Datenschutzbeauftragten (§ 38 Abs. 1 S. 2 BDSG). Deshalb sollte der Chatbot keine Kundendaten bekommen (siehe unten).
+- **Datenschutzbeauftragter: nicht nötig.** Es sind weniger als 20 Personen ständig mit der Verarbeitung beschäftigt (§ 38 BDSG). **Ausnahme wäre** ein KI-Chatbot, der Kundendaten verarbeitet: Er erfordert eine Datenschutz-Folgenabschätzung (DSK-Muss-Liste Nr. 11) und damit auch einen Datenschutzbeauftragten (§ 38 Abs. 1 S. 2 BDSG). Der umgesetzte Hilfe-Assistent ist regelbasiert und damit kein KI-System – die Ausnahme greift nicht.
 - **Verzeichnis der Verarbeitungstätigkeiten: ja**, weil die Verarbeitung regelmäßig stattfindet (Art. 30 Abs. 5 greift nicht). Die Lockerung durch den „Omnibus IV“ ist noch nicht in Kraft. Kurzfassung:
 
 | Verarbeitung | Betroffene | Daten | Rechtsgrundlage | Empfänger | Löschung |
@@ -51,6 +50,7 @@ Das ist keine Rechtsberatung, aber der übliche Standard für eine öffentlich e
 | E-Mail-Benachrichtigungen | Kunden | E-Mail, Name, Reservierung | lit. b | Mailserver der Projektgruppe | keine Kopien in der App |
 | Änderungsprotokoll | alle Betroffenen | Aktion, Benutzer, alte/neue Werte | lit. f | STRATO (AV) | spätestens Projektende |
 | Kontakt per E-Mail | Anfragende | E-Mail-Inhalt | lit. b, f | Google (Gmail) | erledigt, max. 6 Monate |
+| Hilfe-Assistent (Chat) | angemeldete Benutzer | Nachricht (nur flüchtig für die Antwort), Benutzername und Zeitpunkte für die Begrenzung | lit. b, f | STRATO (AV) | Nachricht sofort, Zeitpunkte nach 1 Minute (nur im Arbeitsspeicher) |
 
 ## Technische und organisatorische Maßnahmen (Art. 32, Kurzfassung)
 
@@ -71,21 +71,31 @@ Das ist keine Rechtsberatung, aber der übliche Standard für eine öffentlich e
   - Keine externen Ressourcen, kein Tracking.
   - Die App speichert keine IP-Adressen.
   - E-Mail-Adressen erscheinen in den Logs nur maskiert.
+- **Hilfe-Assistent:**
+  - Regelbasiert, kein KI-Dienst, keine Daten an Dritte.
+  - Speichert keine Nachrichten, weder auf dem Server noch im Browser, und schreibt keine Inhalte in Logs.
+  - Gleiche Berechtigungen wie die Seiten, serverseitig geprüft. Nicht erlaubte Aktionen aus manipulierten Anfragen landen im Audit-Log.
+  - Höchstens 30 Nachrichten je Benutzer und Minute (`app.chat.max-nachrichten-pro-minute`), Anfragen bis 4 KB, Nachrichten bis 300 Zeichen.
+  - Antworten werden im Browser nur als Text eingesetzt, nie als HTML (Schutz vor Cross-Site-Scripting).
 - **Betrieb:** Der Container läuft ohne root-Rechte, Fehlerseiten zeigen keine technischen Details. Excel-Exporte sind gegen Formel-Injektion geschützt und werden nicht zwischengespeichert (`no-store`).
 
-## Checkliste vor dem Start: Chatbot
+## Hilfe-Assistent (Chat)
 
-1. **Anbieter mit API- bzw. Business-Vertrag** wählen, kein Verbraucher-Abo.
-   - Der Vertrag zur Auftragsverarbeitung (Art. 28) muss enthalten sein: bei Anthropic automatisch in den Commercial Terms, bei OpenAI das Data Processing Addendum abschließen.
-   - Training mit den Eingaben muss ausgeschlossen sein.
-2. **Speicherdauer beim Anbieter möglichst kurz halten:** Zero Data Retention beantragen bzw. bei OpenAI `store=false`. Standard ist sonst bis zu 30 Tage. Eine reine EU-Verarbeitung gibt es nur über bestimmte Wege, z. B. die EU-Datenresidenz von OpenAI oder Anthropic über AWS Bedrock oder Google Vertex. Die Datenschutzerklärung entsprechend anpassen.
+Umgesetzt ist ein **regelbasierter** Assistent (Entscheidung des Teams: keine KI-API, weil dafür kein Budget da ist).
+
+- **Kein KI-System im Sinne des AI Act:** Die Antworten folgen festen, von uns geschriebenen Regeln. Deshalb gelten weder die Kennzeichnungspflicht nach Art. 50 noch die DSK-Muss-Liste Nr. 11.
+- **Kein Auftragsverarbeiter und kein Drittland:** Alles läuft auf unserem Server bei STRATO.
+- **Keine Speicherung:** Nachrichten werden nur für die Antwort verarbeitet. Der Verlauf steht nur im geöffneten Chatfenster und ist beim Seitenwechsel weg, es gibt keinen localStorage-Eintrag und kein Cookie (kein Fall für § 25 TDDDG).
+- **Hinweis im Chatfenster:** „Automatischer Hilfe-Assistent – verbindlich sind nur Bestätigungen unserer Sachbearbeitung. Der Verlauf wird nicht gespeichert.“
+
+### Falls später doch ein KI-Dienst angebunden wird
+
+1. **Anbieter mit API- bzw. Business-Vertrag** wählen, kein Verbraucher-Abo. Der Vertrag zur Auftragsverarbeitung (Art. 28) muss enthalten sein, Training mit den Eingaben muss ausgeschlossen sein.
+2. **Speicherdauer beim Anbieter möglichst kurz halten** (Zero Data Retention bzw. `store=false`) und eine EU-Verarbeitung prüfen.
 3. **Nur über den eigenen Server anbinden:** Kein Anbieter-Skript im Browser, der API-Schlüssel bleibt auf dem Server, der Anbieter bekommt keine IP-Adressen oder Cookies der Nutzer.
-4. **Keine Kundendaten an den Chatbot**, nur Fragen zu Maschinen und Verfügbarkeit. Sonst sind eine Folgenabschätzung und ein Datenschutzbeauftragter Pflicht. Die Entscheidung kurz begründen und hier dokumentieren.
-5. **EU AI Act Art. 50 (gilt seit 2.8.2026):** Im Chatfenster **vor der ersten Eingabe** sichtbar darauf hinweisen. Ein Hinweis nur in der Datenschutzerklärung reicht nicht. Textvorschlag:
-   > Sie chatten mit einem KI-System. Die Antworten werden automatisch erzeugt und können fehlerhaft sein. Bitte geben Sie keine sensiblen persönlichen Daten ein. Mehr in der Datenschutzerklärung.
-6. **KI-Texte maschinenlesbar kennzeichnen** (Art. 50 Abs. 2), z. B. `data-ai-generated="true"` an jeder Antwort und ein Kennzeichen in der API-Antwort.
-7. **Chatverläufe nicht speichern** und nicht ins Änderungsprotokoll schreiben. Dazu Begrenzung der Anfragen je Nutzer, Schutz gegen Prompt-Injection und ein Verweis an die Sachbearbeitung, wenn der Bot nicht weiterweiß.
-8. Erst dann `DATENSCHUTZ_CHATBOT=true` und `DATENSCHUTZ_CHATBOT_ANBIETER="Name, Anschrift"` setzen. Den Text des Abschnitts mit der tatsächlichen Umsetzung abgleichen: Speicherdauer beim Anbieter, Drittland, Datenschutz-Framework-Zertifizierung auf dataprivacyframework.gov prüfen.
+4. **Keine Kundendaten an den KI-Dienst**, sonst sind eine Folgenabschätzung und ein Datenschutzbeauftragter Pflicht.
+5. **EU AI Act Art. 50 (gilt seit 2.8.2026):** Im Chatfenster **vor der ersten Eingabe** sichtbar darauf hinweisen, dass ein KI-System antwortet, und KI-Texte maschinenlesbar kennzeichnen.
+6. **Datenschutzerklärung erweitern:** Anbieter als Empfänger mit Anschrift, Drittland und Garantie (z. B. Data Privacy Framework, auf dataprivacyframework.gov prüfen), Speicherdauer beim Anbieter.
 
 ## Checkliste vor dem Start: „Mit Google anmelden“
 
