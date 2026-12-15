@@ -139,5 +139,49 @@
         </div>
     </form>
 </dialog>
+
+<!-- Hilfe-Assistent (Chat, Ticket 16): nur fuer Angemeldete - die Schnittstelle /chat/** prueft das ebenso.
+     Ohne JavaScript bleibt er verborgen (chat.js blendet ihn ein). Barrierefreiheit siehe chat.js:
+     modaler Dialog (Seite dahinter gesperrt, Escape schliesst), Verlauf als role="log" (wird vorgelesen). -->
+<th:block th:if="${aktuellerBenutzer != null}">
+    <aside class="chat-start" id="chat-start" aria-label="Hilfe-Assistent" hidden>
+        <button class="btn btn-primaer chat-knopf" type="button" id="chat-oeffnen" aria-haspopup="dialog"
+                aria-controls="chat">
+            <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#sprechblase"/></svg>
+            Hilfe-Assistent
+        </button>
+    </aside>
+    <dialog class="chat" id="chat" aria-labelledby="chat-titel" aria-describedby="chat-hinweis">
+        <div class="chat-kopf">
+            <h2 id="chat-titel">Hilfe-Assistent</h2>
+            <button class="btn btn-zweit btn-klein" type="button" id="chat-schliessen">
+                <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#kreuz"/></svg>
+                Schließen
+            </button>
+        </div>
+        <p class="chat-hinweis" id="chat-hinweis">Automatischer Hilfe-Assistent – verbindlich sind nur Bestätigungen
+            unserer Sachbearbeitung. Der Verlauf wird nicht gespeichert.</p>
+        <div class="chat-verlauf" id="chat-verlauf" role="log" aria-label="Gesprächsverlauf" tabindex="0"></div>
+        <form class="chat-eingabe" id="chat-formular">
+            <div class="feld">
+                <label for="chat-text">Ihre Frage</label>
+                <div class="chat-eingabe-zeile">
+                    <input type="text" id="chat-text" name="text" maxlength="300" autocomplete="off" autofocus
+                           aria-describedby="chat-text-hinweis">
+                    <button class="btn btn-primaer" type="submit">
+                        Senden
+                        <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#pfeil"/></svg>
+                    </button>
+                </div>
+                <p class="feld-hinweis" id="chat-text-hinweis"
+                   th:text="${aktuellerBenutzer.darfReservieren()}
+                        ? 'Zum Beispiel „Ich suche einen Bagger“ oder „Wie wird der Preis berechnet?“ – höchstens 300 Zeichen.'
+                        : 'Zum Beispiel „Wo finde ich die Abrechnung?“ oder „Wie ändere ich mein Passwort?“ – höchstens 300 Zeichen.'">
+                    Zum Beispiel „Ich suche einen Bagger“ – höchstens 300 Zeichen.</p>
+            </div>
+        </form>
+    </dialog>
+    <script th:src="@{/js/chat.js}" defer></script>
+</th:block>
 </body>
 </html>

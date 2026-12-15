@@ -6,7 +6,7 @@
 </head>
 <body>
 <!-- Datenschutzerklaerung nach Art. 13 DSGVO: fuer alle erreichbar, auch ohne Anmeldung (SecurityConfig).
-     Abschnitte fuer geplante Funktionen (Chatbot, Google-Anmeldung) erscheinen erst, wenn die Funktion live ist
+     Abschnitte fuer geplante Funktionen (Google-Anmeldung) erscheinen erst, wenn die Funktion live ist
      (app.datenschutz.* in application.properties). Hintergrund und Quellen: docs/datenschutz.md -->
 <div id="seite">
     <div class="seitenkopf">
@@ -31,7 +31,7 @@
             <li><a href="#emails">E-Mail-Benachrichtigungen</a></li>
             <li><a href="#kontakt">Kontakt per E-Mail</a></li>
             <li><a href="#aenderungsprotokoll">Änderungsprotokoll</a></li>
-            <li th:if="${chatbot}"><a href="#chatbot">Chat-Assistent (KI)</a></li>
+            <li><a href="#hilfe-assistent">Hilfe-Assistent (Chat)</a></li>
             <li th:if="${googleAnmeldung}"><a href="#google">Anmeldung mit Google</a></li>
             <li><a href="#empfaenger">Empfänger und Drittländer</a></li>
             <li><a href="#bereitstellung">Pflicht zur Bereitstellung</a></li>
@@ -216,24 +216,21 @@
                 die Einträge spätestens zum Ende der Projektarbeit.</p>
         </section>
 
-        <!-- Geplant: erst sichtbar mit app.datenschutz.chatbot=true (und eingetragenem Anbieter) -->
-        <section id="chatbot" aria-labelledby="chatbot-titel" th:if="${chatbot}">
-            <h2 id="chatbot-titel">Chat-Assistent (KI)</h2>
-            <p>Sie können freiwillig einen Chat-Assistenten nutzen, der Fragen zu unseren Maschinen und deren
-                Verfügbarkeit beantwortet. Die Antworten erzeugt ein KI-System (ein großes Sprachmodell) automatisch; sie
-                können fehlerhaft sein. Verbindlich sind nur Bestätigungen unserer Sachbearbeitung – der Chat trifft
-                keine Entscheidungen über Reservierungen.</p>
-            <p>Verarbeitet werden Ihre Chat-Eingaben, die erzeugten Antworten und der Zeitpunkt. Ihre Anfragen laufen über
-                unseren Server: Der KI-Anbieter erhält weder Ihre IP-Adresse noch Cookies, Name oder Kundendaten.
-                Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO; unser berechtigtes Interesse ist die schnelle
-                Beantwortung von Fragen.</p>
-            <p>Empfänger ist als Auftragsverarbeiter nach Art. 28 DSGVO: <span th:text="${chatbotAnbieter}">Anbieter</span>.
-                Der Anbieter verwendet die Daten nicht zum Training seiner Modelle und speichert sie höchstens 30 Tage zur
-                Missbrauchserkennung. Soweit er Daten in den USA verarbeitet, geschieht das auf Grundlage der
-                EU-Standardvertragsklauseln (Art. 46 Abs. 2 lit. c DSGVO) in unserem Auftragsverarbeitungsvertrag. Wir
-                selbst speichern Chatverläufe nicht.</p>
-            <p><strong>Bitte geben Sie im Chat keine sensiblen Daten ein, etwa Gesundheits-, Bank- oder Ausweisdaten oder
-                Passwörter.</strong></p>
+        <!-- Regelbasierter Hilfe-Assistent (Paket chat): keine KI, kein Drittanbieter, keine Speicherung -->
+        <section id="hilfe-assistent" aria-labelledby="hilfe-assistent-titel">
+            <h2 id="hilfe-assistent-titel">Hilfe-Assistent (Chat)</h2>
+            <p>Nach der Anmeldung können Sie freiwillig unseren Hilfe-Assistenten nutzen. Er sucht freie Maschinen und
+                beantwortet häufige Fragen. Er arbeitet nach festen, von uns vorgegebenen Regeln – ohne künstliche
+                Intelligenz und ohne Dienste anderer Anbieter. Er trifft keine Entscheidungen und ändert keine Daten;
+                verbindlich sind nur Bestätigungen unserer Sachbearbeitung.</p>
+            <p>Ihre Nachrichten verarbeiten wir nur auf unserem Server, um die Antwort zu erstellen. Wir speichern weder
+                Nachrichten noch Chatverläufe und schreiben ihren Inhalt in keine Protokolldatei. Auch in Ihrem Browser
+                wird nichts gespeichert: Beim Seitenwechsel ist der Verlauf gelöscht. Zum Schutz vor Missbrauch zählen
+                wir lediglich, wie viele Nachrichten ein Konto innerhalb einer Minute schickt; diese Zählung verwerfen
+                wir nach einer Minute.</p>
+            <p>Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO, soweit es um Ihre Reservierungen geht, sonst Art. 6
+                Abs. 1 lit. f DSGVO – unser berechtigtes Interesse ist eine schnelle Hilfe bei der Bedienung und der
+                Schutz vor Missbrauch.</p>
         </section>
 
         <!-- Geplant: erst sichtbar mit app.datenschutz.google-anmeldung=true -->
@@ -258,14 +255,13 @@
 
         <section id="empfaenger" aria-labelledby="empfaenger-titel">
             <h2 id="empfaenger-titel">Empfänger und Drittländer</h2>
-            <p>Empfänger Ihrer Daten sind die STRATO GmbH als Hoster (Auftragsverarbeiter)<span th:if="${chatbot}"> und der
-                Anbieter des Chat-Assistenten (Auftragsverarbeiter)</span>. Bei E-Mails an unsere Kontaktadresse<span
+            <p>Empfänger Ihrer Daten ist die STRATO GmbH als Hoster (Auftragsverarbeiter). Bei E-Mails an unsere
+                Kontaktadresse<span
                     th:if="${googleAnmeldung}"> und bei der Anmeldung mit Google</span> verarbeitet außerdem Google Daten
                 (siehe oben). Wir geben keine Daten zu Werbezwecken weiter und verkaufen keine Daten.</p>
             <p>Eine Übermittlung in Länder außerhalb der EU bzw. des EWR findet nur in den oben beschriebenen Fällen
-                statt<span th:if="${chatbot}"> (Kontakt per E-Mail, Chat-Assistent)</span><span
-                    th:unless="${chatbot}"> (Kontakt per E-Mail)</span>; die Anwendung selbst überträgt keine Daten
-                dorthin.</p>
+                statt (Kontakt per E-Mail<th:block th:if="${googleAnmeldung}">, Anmeldung mit Google</th:block>); die Anwendung
+                selbst überträgt keine Daten dorthin.</p>
         </section>
 
         <section id="bereitstellung" aria-labelledby="bereitstellung-titel">
@@ -298,8 +294,8 @@
         <section id="widerspruch" aria-labelledby="widerspruch-titel" class="hervorgehoben">
             <h2 id="widerspruch-titel">Widerspruchsrecht (Art. 21 DSGVO)</h2>
             <p><strong>Soweit wir Ihre Daten auf Grundlage von Art. 6 Abs. 1 lit. f DSGVO verarbeiten (Protokolldateien,
-                Kontosicherheit, interne Bemerkungen, Änderungsprotokoll, Kontakt per E-Mail<span th:if="${chatbot}">,
-                Chat-Assistent</span>), können Sie aus Gründen, die sich aus Ihrer besonderen Situation ergeben,
+                Kontosicherheit, interne Bemerkungen, Änderungsprotokoll, Kontakt per E-Mail, Hilfe-Assistent), können
+                Sie aus Gründen, die sich aus Ihrer besonderen Situation ergeben,
                 jederzeit widersprechen. Wir verarbeiten die Daten dann nicht mehr, es sei denn, wir können zwingende
                 schutzwürdige Gründe nachweisen, die Ihre Interessen, Rechte und Freiheiten überwiegen, oder die
                 Verarbeitung dient der Geltendmachung, Ausübung oder Verteidigung von Rechtsansprüchen.</strong></p>

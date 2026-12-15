@@ -125,6 +125,9 @@ public class SecurityConfig {
                         // Welche einzelnen Reservierungen ein Kunde sieht, prueft ZugriffsPruefung im Controller.
                         .requestMatchers("/reservierungen/**")
                         .hasAnyAuthority(RESERVIERUNGEN_ALLE_LESEN.name(), RESERVIERUNGEN_EIGENE.name())
+                        // Hilfe-Assistent: jeder Angemeldete, nie ohne Anmeldung. Was er darin darf (z. B. die
+                        // Maschinensuche), prueft der ChatService mit denselben Berechtigungen wie oben.
+                        .requestMatchers("/chat/**").authenticated()
                         // Bleibt fuer jeden Angemeldeten: Startseite (Inhalt je Rolle) und eigenes Passwort aendern.
                         // Unbekannte Adressen ergeben fuer Angemeldete weiter 404 statt 403 (kein Audit-Rauschen).
                         .anyRequest().authenticated())

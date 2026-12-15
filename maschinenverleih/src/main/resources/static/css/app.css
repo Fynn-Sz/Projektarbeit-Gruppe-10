@@ -2641,3 +2641,352 @@ a.anfragen-hinweis:focus-visible strong {
     margin: 0.2rem 0;
     break-inside: avoid;
 }
+
+/* ---------- Hilfe-Assistent (Chat) ---------- */
+
+/* Platz fuer den schwebenden Knopf: Fokussierte Elemente und das Seitenende rutschen nie darunter
+   (WCAG 2.4.11, Technik C43). Die Klasse setzt chat.js - nur dann ist der Knopf sichtbar. */
+.mit-chat {
+    scroll-padding-bottom: 5.5rem;
+}
+
+.mit-chat .fuss {
+    padding-bottom: 5rem;
+}
+
+.chat-knopf {
+    position: fixed;
+    right: max(1rem, env(safe-area-inset-right));
+    bottom: max(1rem, env(safe-area-inset-bottom));
+    /* unter Kopfzeile und mobilem Menue (z-index 50), ueber dem Seiteninhalt */
+    z-index: 40;
+    border-radius: 999px;
+}
+
+/* Modales Fenster unten rechts; auf schmalen Bildschirmen ganzseitig */
+.chat {
+    width: min(30rem, calc(100% - 2rem));
+    height: min(44rem, calc(100vh - 2rem));
+    height: min(44rem, calc(100dvh - 2rem));
+    max-width: none;
+    max-height: none;
+    margin: auto 1rem 1rem auto;
+    padding: 0;
+    border: 1px solid var(--linie-stark);
+    border-radius: var(--radius);
+    background: var(--flaeche);
+    color: var(--text);
+    box-shadow: var(--schatten-dialog);
+    overflow: hidden;
+}
+
+.chat[open] {
+    display: flex;
+    flex-direction: column;
+}
+
+.chat::backdrop {
+    background: rgba(5, 3, 2, 0.6);
+}
+
+.chat-kopf {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 0.75rem;
+    padding: 0.85rem 1rem 0.4rem 1.25rem;
+}
+
+.chat-kopf h2 {
+    margin: 0;
+    font-size: 1.2rem;
+}
+
+.chat-hinweis {
+    margin: 0;
+    padding: 0 1.25rem 0.75rem;
+    border-bottom: 1px solid var(--linie);
+    font-size: 0.85rem;
+    color: var(--text-2);
+}
+
+.chat-verlauf {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    padding: 1rem 1.25rem;
+    scroll-padding-top: 0.75rem;
+}
+
+/* Der Rahmen bleibt innerhalb des Fensters sichtbar */
+.chat-verlauf:focus-visible {
+    outline-offset: -3px;
+}
+
+.chat-nachricht {
+    /* Bezug fuer die unsichtbare Ueberschrift (position: absolute) */
+    position: relative;
+    max-width: 92%;
+    padding: 0.7rem 0.9rem;
+    border: 1px solid var(--linie);
+    border-radius: 14px;
+    background: var(--flaeche-2);
+    overflow-wrap: anywhere;
+}
+
+.chat-nachricht--assistent {
+    align-self: flex-start;
+    border-bottom-left-radius: 4px;
+}
+
+.chat-nachricht--benutzer {
+    align-self: flex-end;
+    border-color: var(--linie-stark);
+    border-bottom-right-radius: 4px;
+    background: var(--flaeche-3);
+}
+
+.chat-nachricht > * {
+    margin: 0;
+}
+
+.chat-nachricht > * + * {
+    margin-top: 0.65rem;
+}
+
+/* Die unsichtbare Ueberschrift ("Assistent:") zaehlt nicht fuer den Abstand */
+.chat-nachricht > h3 + * {
+    margin-top: 0;
+}
+
+.chat-nachricht p {
+    margin: 0;
+}
+
+.chat-text p + p {
+    margin-top: 0.5rem;
+}
+
+.chat-liste {
+    padding-left: 1.4rem;
+}
+
+.chat-liste li + li {
+    margin-top: 0.3rem;
+}
+
+.chat-hinweis-text {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    padding: 0.5rem 0.7rem;
+    border-left: 3px solid var(--orange);
+    border-radius: 6px;
+    background: var(--flaeche-3);
+}
+
+.chat-hinweis-text svg {
+    width: 1.15rem;
+    height: 1.15rem;
+    margin-top: 0.2rem;
+    color: var(--akzent-text);
+}
+
+.chat-vorschlaege {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding: 0;
+    list-style: none;
+}
+
+.chat-vorschlaege .btn {
+    text-align: left;
+}
+
+/* Gesperrte Vorschlaege frueherer Antworten (WCAG 1.4.3 nimmt inaktive Bedienelemente aus) */
+.chat-nachricht .btn:disabled,
+.chat-nachricht input:disabled {
+    opacity: 0.55;
+    cursor: default;
+    transform: none;
+    filter: none;
+}
+
+/* Die gewaehlte Antwort bleibt gut lesbar und ist markiert (Haken-Symbol, nicht nur Farbe) */
+.chat-nachricht .btn.chat-gewaehlt {
+    opacity: 1;
+    border-color: var(--orange);
+    cursor: default;
+}
+
+.chat-karten {
+    display: grid;
+    gap: 0.6rem;
+    padding: 0;
+    list-style: none;
+}
+
+.chat-karte {
+    display: grid;
+    gap: 0.4rem;
+    padding: 0.75rem 0.85rem;
+    border: 1px solid var(--linie-stark);
+    border-radius: var(--radius-klein);
+    background: var(--flaeche);
+}
+
+.chat-karte h4 {
+    margin: 0;
+    font-size: 1rem;
+    line-height: 1.35;
+}
+
+.chat-merkmale {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.88rem;
+    color: var(--text-2);
+}
+
+.chat-preis {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.2rem 0.5rem;
+}
+
+.chat-preis strong {
+    font-size: 1.1rem;
+    color: var(--akzent-text);
+}
+
+.chat-preis span {
+    font-size: 0.85rem;
+    color: var(--text-2);
+}
+
+.chat-karte .btn {
+    justify-self: start;
+}
+
+.chat-links {
+    display: grid;
+    gap: 0.35rem;
+    padding: 0;
+    list-style: none;
+}
+
+/* Eigenstaendige Links: mindestens 24 px hoch (WCAG 2.5.8) */
+.chat-links a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 1.75rem;
+    font-weight: 600;
+}
+
+.chat-links svg {
+    width: 1rem;
+    height: 1rem;
+}
+
+.chat-zeitraum fieldset {
+    display: grid;
+    gap: 0.65rem;
+    margin: 0;
+    padding: 0.75rem 0.85rem 0.85rem;
+    border: 1px solid var(--linie-stark);
+    border-radius: var(--radius-klein);
+}
+
+.chat-zeitraum legend {
+    padding: 0 0.35rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--label);
+}
+
+.chat-zeitraum-felder {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+    gap: 0.6rem;
+}
+
+.chat-zeitraum .btn {
+    justify-self: start;
+}
+
+.chat-eingabe {
+    padding: 0.75rem 1.25rem 1rem;
+    border-top: 1px solid var(--linie);
+}
+
+.chat-eingabe-zeile {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+/* Feld und Knopf passen bei 320 px noch in eine Zeile; bei groesserer Schrift bricht der Knopf um */
+.chat-eingabe-zeile input {
+    flex: 1 1 8rem;
+    width: auto;
+    min-width: 0;
+}
+
+.chat-eingabe-zeile .btn {
+    flex: 0 0 auto;
+}
+
+/* Schmale Bildschirme und 400 % Zoom (WCAG 1.4.10): ganzseitig */
+@media (max-width: 40em) {
+    .chat {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        border: 0;
+        border-radius: 0;
+    }
+}
+
+/* Wenig Hoehe (z. B. 200-400 % Zoom am Laptop): Das ganze Fenster scrollt statt nur des Verlaufs,
+   damit Verlauf und Eingabe nie auf wenige Zeilen zusammenschrumpfen */
+@media (max-height: 30em) {
+    .chat[open] {
+        display: block;
+        overflow-y: auto;
+    }
+
+    .chat-verlauf {
+        overflow: visible;
+    }
+}
+
+@media (forced-colors: active) {
+    .chat,
+    .chat-nachricht,
+    .chat-karte,
+    .chat-zeitraum fieldset,
+    .chat-hinweis-text {
+        border: 1px solid CanvasText;
+    }
+
+    .chat-nachricht .btn.chat-gewaehlt {
+        outline: 2px solid Highlight;
+        outline-offset: 2px;
+    }
+}
+
+@media print {
+    .chat-start,
+    .chat {
+        display: none !important;
+    }
+}

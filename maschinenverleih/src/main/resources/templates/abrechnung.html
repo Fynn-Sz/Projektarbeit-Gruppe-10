@@ -89,7 +89,7 @@
                 <h3>Keine Umsätze</h3>
                 <p>Im gewählten Zeitraum gibt es keine bestätigten Reservierungen.</p>
             </div>
-            <div class="tabelle-rahmen" th:unless="${#lists.isEmpty(a.kunden)}" tabindex="0" role="region" aria-label="Summen je Kunde">
+            <div class="tabelle-rahmen" th:unless="${#lists.isEmpty(a.kunden)}" tabindex="0" role="region" aria-label="Tabelle: Summen je Kunde">
                 <table class="tabelle">
                     <caption th:text="${#lists.size(a.kunden)} + ' Kunde(n) mit Umsatz'">3 Kunden mit Umsatz</caption>
                     <thead>
@@ -120,7 +120,7 @@
             <h2 id="auslastung-titel">Auslastung je Maschine</h2>
             <p class="leise">Vermietete Tage im Verhältnis zu den Tagen des Zeitraums – am stärksten ausgelastete
                 zuerst. Maschinen ohne Vermietung stehen mit 0 % am Ende.</p>
-            <div class="tabelle-rahmen" tabindex="0" role="region" aria-label="Auslastung je Maschine">
+            <div class="tabelle-rahmen" tabindex="0" role="region" aria-label="Tabelle: Auslastung je Maschine">
                 <table class="tabelle">
                     <caption th:text="${#lists.size(a.maschinen)} + ' Maschine(n)'">12 Maschinen</caption>
                     <thead>
