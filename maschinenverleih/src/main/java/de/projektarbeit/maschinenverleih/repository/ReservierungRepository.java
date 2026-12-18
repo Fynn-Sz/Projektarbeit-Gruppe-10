@@ -56,4 +56,46 @@ public interface ReservierungRepository extends JpaRepository<Reservierung, Long
             ORDER BY r.von, r.id
             """)
     List<Reservierung> imZeitraum(LocalDate von, LocalDate bis);
+
+    /**
+     * Auswertung (Hilfe-Assistent): wie {@link #imZeitraum}, zusaetzlich mit Kategorie und Standort der Maschine,
+     * damit nach beidem gruppiert werden kann - alles in einer Abfrage.
+     */
+    @Query("""
+            SELECT r FROM Reservierung r
+            JOIN FETCH r.kunde JOIN FETCH r.maschine m JOIN FETCH m.kategorie JOIN FETCH m.standort
+            WHERE r.von <= :bis AND r.bis >= :von
+            ORDER BY r.von, r.id
+            """)
+    List<Reservierung> fuerAuswertung(LocalDate von, LocalDate bis);
+
+    /** Hilfe-Assistent: Reservierungen eines Kunden mit Maschine und Standort, neueste zuerst. */
+    @Query("""
+            SELECT r FROM Reservierung r
+            JOIN FETCH r.maschine m JOIN FETCH m.standort
+            WHERE r.kunde.id = :kundeId
+            ORDER BY r.von DESC, r.id DESC
+            """)
+    List<Reservierung> vonKunde(Long kundeId);
+
+    /** Hilfe-Assistent: zu wem gehoert die Reservierung? (fuer die Rechtepruefung, ohne die Reservierung zu laden) */
+    @Query("SELECT r.kunde.id FROM Reservierung r WHERE r.id = :id")
+    Optional<Long> kundeIdVon(Long id);
+
+    /** Hilfe-Assistent: eine Reservierung mit Kunde, Maschine und Standort. */
+    @Query("""
+            SELECT r FROM Reservierung r
+            JOIN FETCH r.kunde JOIN FETCH r.maschine m JOIN FETCH m.standort
+            WHERE r.id = :id
+            """)
+    Optional<Reservierung> mitDetails(Long id);
+
+    /** Hilfe-Assistent: die aeltesten offenen Anfragen zuerst (wer am laengsten wartet). */
+    @Query("""
+            SELECT r FROM Reservierung r
+            JOIN FETCH r.kunde JOIN FETCH r.maschine m JOIN FETCH m.standort
+            WHERE r.status = de.projektarbeit.maschinenverleih.model.ReservierungsStatus.ANGEFRAGT
+            ORDER BY r.erstelltAm, r.id
+            """)
+    List<Reservierung> offeneAnfragenAeltesteZuerst();
 }

@@ -3,6 +3,7 @@ package de.projektarbeit.maschinenverleih.model;
 import static de.projektarbeit.maschinenverleih.model.Berechtigung.ABRECHNUNG_EXPORTIEREN;
 import static de.projektarbeit.maschinenverleih.model.Berechtigung.API_NUTZEN;
 import static de.projektarbeit.maschinenverleih.model.Berechtigung.BENUTZER_VERWALTEN;
+import static de.projektarbeit.maschinenverleih.model.Berechtigung.CHAT_PFLEGEN;
 import static de.projektarbeit.maschinenverleih.model.Berechtigung.EIGENE_KUNDENDATEN;
 import static de.projektarbeit.maschinenverleih.model.Berechtigung.HISTORIE_LESEN;
 import static de.projektarbeit.maschinenverleih.model.Berechtigung.RESERVIERUNGEN_ALLE_BEARBEITEN;
@@ -47,7 +48,13 @@ class RolleTest {
     void sachbearbeitungMachtDasTagesgeschaeftOhneBenutzerApiUndAbrechnung() {
         assertThat(Rolle.SACHBEARBEITUNG.getBerechtigungen()).containsExactlyInAnyOrder(
                 STAMMDATEN_LESEN, STAMMDATEN_BEARBEITEN, HISTORIE_LESEN,
-                RESERVIERUNGEN_ALLE_LESEN, RESERVIERUNGEN_ALLE_BEARBEITEN, RESERVIERUNGEN_FREIGEBEN);
+                RESERVIERUNGEN_ALLE_LESEN, RESERVIERUNGEN_ALLE_BEARBEITEN, RESERVIERUNGEN_FREIGEBEN, CHAT_PFLEGEN);
+    }
+
+    @Test
+    void denHilfeAssistentenPflegenNurAdministratorUndSachbearbeitung() {
+        assertThat(Arrays.stream(Rolle.values()).filter(r -> r.hat(CHAT_PFLEGEN)))
+                .containsExactly(Rolle.ADMINISTRATOR, Rolle.SACHBEARBEITUNG);
     }
 
     @Test

@@ -7,16 +7,28 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 
 import de.projektarbeit.maschinenverleih.model.Berechtigung;
+import de.projektarbeit.maschinenverleih.model.Rolle;
+import de.projektarbeit.maschinenverleih.security.AngemeldeterBenutzer;
 
 /**
  * Wer mit dem Hilfe-Assistenten spricht und was er darf. Grundlage sind dieselben Berechtigungen wie fuer die
  * Seiten (SecurityConfig) - der Assistent bekommt keine eigenen Rechte und kann nichts, was der Benutzer nicht
  * auch selbst darf.
+ *
+ * @param rolle   Rolle des Kontos - nur fuer die Auswahl der passenden haeufigen Fragen (Zielgruppe),
+ *                nie fuer Rechte. {@code null}, wenn unbekannt.
+ * @param kundeId Kunde des Kontos (nur Rolle Kunde), sonst {@code null}. Damit zeigt der Assistent einem Kunden
+ *                ausschliesslich dessen eigene Reservierungen.
  */
-public record ChatBenutzer(String benutzername, Set<Berechtigung> berechtigungen) {
+public record ChatBenutzer(String benutzername, Set<Berechtigung> berechtigungen, Rolle rolle, Long kundeId) {
 
     public ChatBenutzer {
         berechtigungen = berechtigungen.isEmpty() ? Set.of() : Set.copyOf(EnumSet.copyOf(berechtigungen));
+    }
+
+    /** Benutzer einer Rolle mit genau deren Berechtigungen (z. B. fuer Tests). */
+    public static ChatBenutzer mitRolle(String benutzername, Rolle rolle, Long kundeId) {
+        return new ChatBenutzer(benutzername, rolle.getBerechtigungen(), rolle, kundeId);
     }
 
     /** Berechtigungen aus der Anmeldung lesen; Rollen ("ROLE_...") und Unbekanntes werden uebersprungen. */
@@ -29,7 +41,13 @@ public record ChatBenutzer(String benutzername, Set<Berechtigung> berechtigungen
                 }
             }
         }
-        return new ChatBenutzer(anmeldung.getName(), berechtigungen);
+        Rolle rolle = null;
+        Long kundeId = null;
+        if (anmeldung.getPrincipal() instanceof AngemeldeterBenutzer angemeldet) {
+            rolle = angemeldet.getRolle();
+            kundeId = angemeldet.getKundeId();
+        }
+        return new ChatBenutzer(anmeldung.getName(), berechtigungen, rolle, kundeId);
     }
 
     public boolean darf(Berechtigung berechtigung) {
@@ -44,5 +62,15 @@ public record ChatBenutzer(String benutzername, Set<Berechtigung> berechtigungen
     /** Wie die Regel fuer /suche und /reservieren in der SecurityConfig. */
     public boolean darfReservieren() {
         return darf(Berechtigung.RESERVIERUNGEN_ALLE_BEARBEITEN) || darf(Berechtigung.RESERVIERUNGEN_EIGENE);
+    }
+
+    /** Sieht die Reservierungen aller Kunden (Mitarbeiter) - sonst nur die eigenen (Kunde). */
+    public boolean siehtAlleReservierungen() {
+        return darf(Berechtigung.RESERVIERUNGEN_ALLE_LESEN);
+    }
+
+    /** Kundenkonto mit eigenen Reservierungen - wie ZugriffsPruefung#istKunde, zusaetzlich mit Kundenbezug. */
+    public boolean istKunde() {
+        return darf(Berechtigung.RESERVIERUNGEN_EIGENE) && kundeId != null;
     }
 }

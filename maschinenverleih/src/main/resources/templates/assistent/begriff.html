@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::#seite})}">
+<head>
+    <title th:text="(${#fields.hasErrors('${formular.*}')} ? 'Fehler: ' : '') + 'Begriff anlegen – Hilfe-Assistent – Maschinenverleih'">Begriff anlegen – Hilfe-Assistent – Maschinenverleih</title>
+</head>
+<body>
+<!-- Eigenen Begriff anlegen. Aendern = loeschen und neu anlegen (ein Begriff hat nur Wort und Bedeutung). -->
+<div id="seite">
+    <nav class="brotkrumen" aria-label="Brotkrumen">
+        <ol>
+            <li><a th:href="@{/assistent}">Hilfe-Assistent pflegen</a></li>
+            <li aria-current="page">Neuer Begriff</li>
+        </ol>
+    </nav>
+
+    <div class="seitenkopf">
+        <div>
+            <span class="ueberzeile">Eigene Begriffe</span>
+            <h1>Begriff anlegen</h1>
+            <p>Pflichtfelder sind mit <span class="pflicht">*</span> markiert. Der Assistent versteht den Begriff danach wie
+                die gewählte Kategorie, den Standort oder ein anderes Wort.</p>
+        </div>
+    </div>
+
+    <form class="karte" th:object="${formular}" method="post" novalidate th:action="@{/assistent/begriffe}">
+
+        <div th:if="${#fields.hasErrors('*')}" class="meldung meldung--fehler" role="alert" tabindex="-1" id="fehlerliste" data-fehlerliste>
+            <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#warnung"/></svg>
+            <div>
+                <strong>Bitte prüfen Sie Ihre Eingaben</strong>
+                <ul>
+                    <li th:each="e : ${#fields.globalErrors()}" th:text="${e}">Allgemeiner Fehler</li>
+                    <li th:each="e : ${#fields.detailedErrors()}" th:if="${!e.global}">
+                        <a th:href="'#' + ${e.fieldName}" th:text="${e.message}">Feldfehler</a></li>
+                </ul>
+            </div>
+        </div>
+
+        <fieldset class="feldgruppe">
+            <legend>Begriff</legend>
+            <div class="formular-raster">
+                <div class="feld" th:classappend="${#fields.hasErrors('begriff')} ? 'feld--fehler'">
+                    <label for="begriff">Begriff<span class="pflicht" aria-hidden="true">*</span></label>
+                    <input type="text" th:field="*{begriff}" required maxlength="50" autocomplete="off" spellcheck="false"
+                           th:aria-describedby="${#fields.hasErrors('begriff')} ? 'begriff-hinweis begriff-fehler' : 'begriff-hinweis'"
+                           th:aria-invalid="${#fields.hasErrors('begriff')} ? 'true'">
+                    <p class="feld-hinweis" id="begriff-hinweis">Ein Wort, so wie Kunden es schreiben, z. B. „Hebebühne“. Groß- und
+                        Kleinschreibung und Umlaute spielen keine Rolle.</p>
+                    <p class="feld-fehler" id="begriff-fehler" th:if="${#fields.hasErrors('begriff')}" th:errors="*{begriff}"></p>
+                </div>
+
+                <div class="feld" th:classappend="${#fields.hasErrors('bedeutung')} ? 'feld--fehler'">
+                    <label for="bedeutung">Bedeutet<span class="pflicht" aria-hidden="true">*</span></label>
+                    <select th:field="*{bedeutung}" required
+                            th:aria-describedby="${#fields.hasErrors('bedeutung')} ? 'bedeutung-hinweis bedeutung-fehler' : 'bedeutung-hinweis'"
+                            th:aria-invalid="${#fields.hasErrors('bedeutung')} ? 'true'">
+                        <option value="">Bitte auswählen …</option>
+                        <optgroup label="Kategorie" th:unless="${#lists.isEmpty(kategorien)}">
+                            <option th:each="k : ${kategorien}" th:value="${k.wert}" th:text="${k.text}">Arbeitsbühne</option>
+                        </optgroup>
+                        <optgroup label="Standort" th:unless="${#lists.isEmpty(standorte)}">
+                            <option th:each="s : ${standorte}" th:value="${s.wert}" th:text="${s.text}">Gütersloh</option>
+                        </optgroup>
+                        <optgroup label="Anderes Wort">
+                            <option th:value="'wort'">Anderes Wort (unten eintragen)</option>
+                        </optgroup>
+                    </select>
+                    <p class="feld-hinweis" id="bedeutung-hinweis">Kategorie oder Standort: z. B. „Hebebühne“ → Arbeitsbühne.
+                        Anderes Wort: z. B. „Kohle“ → „Preis“.</p>
+                    <p class="feld-fehler" id="bedeutung-fehler" th:if="${#fields.hasErrors('bedeutung')}" th:errors="*{bedeutung}"></p>
+                </div>
+
+                <div class="feld" th:classappend="${#fields.hasErrors('ersatz')} ? 'feld--fehler'">
+                    <label for="ersatz">Ersatzwort</label>
+                    <input type="text" th:field="*{ersatz}" maxlength="50" autocomplete="off" spellcheck="false"
+                           th:aria-describedby="${#fields.hasErrors('ersatz')} ? 'ersatz-hinweis ersatz-fehler' : 'ersatz-hinweis'"
+                           th:aria-invalid="${#fields.hasErrors('ersatz')} ? 'true'">
+                    <p class="feld-hinweis" id="ersatz-hinweis">Nur bei „Anderes Wort“: das Wort, das der Assistent stattdessen
+                        verstehen soll, z. B. „Preis“. Sonst leer lassen.</p>
+                    <p class="feld-fehler" id="ersatz-fehler" th:if="${#fields.hasErrors('ersatz')}" th:errors="*{ersatz}"></p>
+                </div>
+            </div>
+        </fieldset>
+
+        <div class="formular-fuss">
+            <a class="btn btn-zweit" th:href="@{/assistent}">Abbrechen</a>
+            <button class="btn btn-primaer" type="submit">
+                <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#haken"/></svg>
+                Begriff anlegen
+            </button>
+        </div>
+    </form>
+</div>
+</body>
+</html>

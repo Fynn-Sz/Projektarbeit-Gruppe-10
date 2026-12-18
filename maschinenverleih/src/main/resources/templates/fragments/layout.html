@@ -64,6 +64,8 @@
                     <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#tabelle"/></svg>Abrechnung</a></li>
                 <li th:if="${aktuellerBenutzer.darf('BENUTZER_VERWALTEN')}"><a th:href="@{/benutzer}" th:aria-current="${seite == 'benutzer'} ? 'page'">
                     <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#benutzer-verwaltung"/></svg>Benutzer</a></li>
+                <li th:if="${aktuellerBenutzer.darf('CHAT_PFLEGEN')}"><a th:href="@{/assistent}" th:aria-current="${seite == 'assistent'} ? 'page'">
+                    <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#sprechblase"/></svg>Assistent</a></li>
                 <li th:if="${aktuellerBenutzer.darf('EIGENE_KUNDENDATEN')}"><a th:href="@{/meine-daten}" th:aria-current="${seite == 'meine-daten'} ? 'page'">
                     <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#benutzer"/></svg>Meine Daten</a></li>
             </ul>
@@ -176,7 +178,9 @@
                 <p class="feld-hinweis" id="chat-text-hinweis"
                    th:text="${aktuellerBenutzer.darfReservieren()}
                         ? 'Zum Beispiel „Ich suche einen Bagger“ oder „Wie wird der Preis berechnet?“ – höchstens 300 Zeichen.'
-                        : 'Zum Beispiel „Wo finde ich die Abrechnung?“ oder „Wie ändere ich mein Passwort?“ – höchstens 300 Zeichen.'">
+                        : (${aktuellerBenutzer.darf('RESERVIERUNGEN_ALLE_LESEN')}
+                            ? 'Zum Beispiel „Buchungen 2026 pro Monat“ oder „Wo finde ich die Abrechnung?“ – höchstens 300 Zeichen.'
+                            : 'Zum Beispiel „Wo finde ich die Abrechnung?“ oder „Wie ändere ich mein Passwort?“ – höchstens 300 Zeichen.')">
                     Zum Beispiel „Ich suche einen Bagger“ – höchstens 300 Zeichen.</p>
             </div>
         </form>

@@ -19,7 +19,8 @@ import com.fasterxml.jackson.annotation.JsonTypeInfo;
         @JsonSubTypes.Type(value = Baustein.Hinweis.class, name = "hinweis"),
         @JsonSubTypes.Type(value = Baustein.Karten.class, name = "karten"),
         @JsonSubTypes.Type(value = Baustein.Links.class, name = "links"),
-        @JsonSubTypes.Type(value = Baustein.Zeitraum.class, name = "zeitraum")
+        @JsonSubTypes.Type(value = Baustein.Zeitraum.class, name = "zeitraum"),
+        @JsonSubTypes.Type(value = Baustein.Tabelle.class, name = "tabelle")
 })
 public sealed interface Baustein {
 
@@ -73,6 +74,30 @@ public sealed interface Baustein {
     }
 
     /**
+     * Tabelle, z. B. eine Auswertung. Die erste Spalte beschriftet die Zeile (Zeilenkopf), alle weiteren sind
+     * Zahlen und stehen rechtsbuendig. Der Browser baut daraus eine echte HTML-Tabelle mit Beschriftung,
+     * Spaltenkoepfen und Summenzeile - so koennen Screenreader Zeilen und Spalten zuordnen.
+     *
+     * @param titel  Beschriftung der Tabelle (caption)
+     * @param spalten Spaltenkoepfe
+     * @param zeilen  Datenzeilen, je ein Wert pro Spalte
+     * @param summe   Summenzeile oder {@code null}
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    record Tabelle(String titel, List<String> spalten, List<List<String>> zeilen, List<String> summe)
+            implements Baustein {
+        public Tabelle {
+            spalten = List.copyOf(spalten);
+            zeilen = zeilen.stream().map(List::copyOf).toList();
+            summe = summe == null ? null : List.copyOf(summe);
+            int breite = spalten.size();
+            if (zeilen.stream().anyMatch(zeile -> zeile.size() != breite) || (summe != null && summe.size() != breite)) {
+                throw new IllegalArgumentException("Jede Zeile braucht " + breite + " Werte");
+            }
+        }
+    }
+
+    /**
      * Eine Maschine als Karte.
      *
      * @param merkmale    kurze Zeilen, z. B. "Bagger · Bielefeld"
@@ -90,20 +115,33 @@ public sealed interface Baustein {
     /**
      * Link auf eine Seite der Anwendung - immer eine relative Adresse, die mit "/" beginnt.
      *
-     * @param zusatz Text nur fuer Screenreader, macht den Linkzweck eindeutig (WCAG 2.4.4), z. B. der Maschinenname
+     * @param zusatz    Text nur fuer Screenreader, macht den Linkzweck eindeutig (WCAG 2.4.4), z. B. der Maschinenname
+     * @param download  {@code true}: Link laedt eine Datei herunter (z. B. Excel) statt eine Seite zu oeffnen
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    record Verweis(String text, String url, String zusatz) {
+    record Verweis(String text, String url, String zusatz, Boolean download) {
 
         public Verweis {
             // "//host" und "/\host" wuerden Browser als fremde Adresse lesen
             if (url == null || !url.startsWith("/") || url.startsWith("//") || url.contains("\\")) {
                 throw new IllegalArgumentException("Nur Links innerhalb der Anwendung: " + url);
             }
+            if (Boolean.FALSE.equals(download)) {
+                download = null;
+            }
+        }
+
+        public Verweis(String text, String url, String zusatz) {
+            this(text, url, zusatz, null);
         }
 
         public Verweis(String text, String url) {
-            this(text, url, null);
+            this(text, url, null, null);
+        }
+
+        /** Link auf einen Datei-Download. */
+        public static Verweis datei(String text, String url) {
+            return new Verweis(text, url, null, true);
         }
     }
 }

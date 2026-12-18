@@ -27,12 +27,36 @@ public record Stichwort(String wort, boolean anfang, boolean streng, int gewicht
     /** Ab dieser Laenge darf ein Wortstamm auch innerhalb eines Wortes stehen. */
     static final int MIN_LAENGE_IM_WORT = 5;
 
-    /** Liste aus der Kurzschreibweise lesen. */
+    /** Hoechstes Gewicht - damit ein einzelnes Stichwort nicht jede andere Antwort verdraengt. */
+    public static final int MAX_GEWICHT = 9;
+
+    /**
+     * Liste aus der Kurzschreibweise lesen.
+     *
+     * @throws IllegalArgumentException bei einem ungueltigen Stichwort (Meldung nennt es)
+     */
     public static List<Stichwort> liste(String kurzschreibweise) {
-        return Arrays.stream(kurzschreibweise.trim().split("\\s+"))
-                .filter(teil -> !teil.isEmpty())
-                .map(Stichwort::von)
-                .toList();
+        return teile(kurzschreibweise).stream().map(Stichwort::von).toList();
+    }
+
+    /** Wie {@link #liste}, ungueltige Stichwoerter werden aber uebersprungen (fuer Daten aus der Datenbank). */
+    public static List<Stichwort> listeOhneFehler(String kurzschreibweise) {
+        var stichwoerter = new java.util.ArrayList<Stichwort>();
+        for (String teil : teile(kurzschreibweise)) {
+            try {
+                stichwoerter.add(von(teil));
+            } catch (IllegalArgumentException e) {
+                // ueberspringen
+            }
+        }
+        return List.copyOf(stichwoerter);
+    }
+
+    private static List<String> teile(String kurzschreibweise) {
+        if (kurzschreibweise == null) {
+            return List.of();
+        }
+        return Arrays.stream(kurzschreibweise.trim().split("\\s+")).filter(teil -> !teil.isEmpty()).toList();
     }
 
     static Stichwort von(String teil) {
@@ -40,7 +64,11 @@ public record Stichwort(String wort, boolean anfang, boolean streng, int gewicht
         String wort = teil;
         int doppelpunkt = wort.lastIndexOf(':');
         if (doppelpunkt > 0) {
-            gewicht = Integer.parseInt(wort.substring(doppelpunkt + 1));
+            String zahl = wort.substring(doppelpunkt + 1);
+            if (!zahl.matches("\\d{1,2}")) {
+                throw new IllegalArgumentException("Ungueltiges Stichwort: " + teil);
+            }
+            gewicht = Integer.parseInt(zahl);
             wort = wort.substring(0, doppelpunkt);
         }
         boolean streng = wort.startsWith("=");
@@ -51,8 +79,11 @@ public record Stichwort(String wort, boolean anfang, boolean streng, int gewicht
         if (anfang) {
             wort = wort.substring(0, wort.length() - 1);
         }
+        // Nur Buchstaben (auch Umlaute) und Ziffern - "<script>" oder "excel-export" wuerden sonst still zu einem
+        // anderen Wort, als in der Pflege steht
         String normalisiert = TextNormalisierer.normalisiere(wort);
-        if (normalisiert.isEmpty() || normalisiert.contains(" ") || gewicht < 1) {
+        if (!wort.matches("[\\p{L}\\p{N}]+") || normalisiert.isEmpty() || normalisiert.contains(" ")
+                || gewicht < 1 || gewicht > MAX_GEWICHT) {
             throw new IllegalArgumentException("Ungueltiges Stichwort: " + teil);
         }
         return new Stichwort(normalisiert, anfang, streng, gewicht);

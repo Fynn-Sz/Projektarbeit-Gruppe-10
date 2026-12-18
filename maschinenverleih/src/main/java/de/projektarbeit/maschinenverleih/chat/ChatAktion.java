@@ -6,7 +6,7 @@ package de.projektarbeit.maschinenverleih.chat;
  */
 public enum ChatAktion {
 
-    /** Begruessung und Startvorschlaege (auch fuer Dank, Abschied und nicht verstandene Fragen). */
+    /** Begruessung, aktuelle Hinweise und Startvorschlaege (auch fuer Dank, Abschied, Unverstandenes). */
     START,
 
     /** Gefuehrte Suche nach freien Maschinen: Kategorie, Standort, Zeitraum, dann die Treffer. */
@@ -16,5 +16,20 @@ public enum ChatAktion {
     THEMEN,
 
     /** Antwort auf eine haeufige Frage (Parameter "thema"). */
-    FAQ
+    FAQ,
+
+    /** Unverbindliche Preisschaetzung fuer eine Maschine oder Kategorie und eine Mietdauer. */
+    PREIS,
+
+    /** Daten einer Maschine (Baujahr, Hersteller, Standort ...). */
+    MASCHINEN_INFO,
+
+    /** Status von Reservierungen: Kunden nur die eigenen, Mitarbeiter eine bestimmte Nummer. */
+    RESERVIERUNGEN,
+
+    /** Mitarbeiter: offene Anfragen der Kunden (Zahl und die am laengsten wartenden). */
+    OFFENE_ANFRAGEN,
+
+    /** Mitarbeiter: Auswertung der Reservierungen eines Zeitraums als Tabelle, mit Excel-Download. */
+    AUSWERTUNG
 }

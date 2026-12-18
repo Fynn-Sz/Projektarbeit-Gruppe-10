@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::#seite})}">
+<head>
+    <title th:text="(${#fields.hasErrors('${formular.*}')} ? 'Fehler: ' : '') + (${faq} ? 'Frage bearbeiten' : 'Frage anlegen') + ' – Hilfe-Assistent – Maschinenverleih'">Frage anlegen – Hilfe-Assistent – Maschinenverleih</title>
+</head>
+<body>
+<!-- Haeufige Frage anlegen/bearbeiten. "faq" ist beim Anlegen null. Alle Regeln (eindeutige Frage, Platzhalter,
+     Links nur innerhalb der Anwendung, Stichwortformat) prueft der Server. -->
+<div id="seite" th:with="neu=${faq == null}">
+    <nav class="brotkrumen" aria-label="Brotkrumen">
+        <ol>
+            <li><a th:href="@{/assistent}">Hilfe-Assistent pflegen</a></li>
+            <li aria-current="page" th:text="${neu} ? 'Neue Frage' : 'Frage bearbeiten'">Neue Frage</li>
+        </ol>
+    </nav>
+
+    <div class="seitenkopf">
+        <div>
+            <span class="ueberzeile">Häufige Fragen</span>
+            <h1 th:text="${neu} ? 'Frage anlegen' : 'Frage bearbeiten'">Frage anlegen</h1>
+            <p>Pflichtfelder sind mit <span class="pflicht">*</span> markiert. Texte erscheinen im Chat als reiner Text,
+                Formatierungen wie HTML werden nicht ausgeführt. Jede Änderung wird im Audit-Trail protokolliert.</p>
+        </div>
+    </div>
+
+    <form class="karte" th:object="${formular}" method="post" novalidate
+          th:action="${neu} ? @{/assistent/fragen} : @{/assistent/fragen/{id}(id=${faq.id})}">
+
+        <div th:if="${#fields.hasErrors('*')}" class="meldung meldung--fehler" role="alert" tabindex="-1" id="fehlerliste" data-fehlerliste>
+            <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#warnung"/></svg>
+            <div>
+                <strong>Bitte prüfen Sie Ihre Eingaben</strong>
+                <ul>
+                    <li th:each="e : ${#fields.globalErrors()}" th:text="${e}">Allgemeiner Fehler</li>
+                    <li th:each="e : ${#fields.detailedErrors()}" th:if="${!e.global}">
+                        <a th:href="'#' + ${e.fieldName == 'zielgruppen' ? 'zielgruppen1' : e.fieldName}" th:text="${e.message}">Feldfehler</a></li>
+                </ul>
+            </div>
+        </div>
+
+        <fieldset class="feldgruppe">
+            <legend>Frage und Antwort</legend>
+            <div class="formular-raster">
+                <div class="feld doppelt" th:classappend="${#fields.hasErrors('frage')} ? 'feld--fehler'">
+                    <label for="frage">Frage<span class="pflicht" aria-hidden="true">*</span></label>
+                    <input type="text" th:field="*{frage}" required maxlength="150"
+                           th:aria-describedby="${#fields.hasErrors('frage')} ? 'frage-hinweis frage-fehler' : 'frage-hinweis'"
+                           th:aria-invalid="${#fields.hasErrors('frage')} ? 'true'">
+                    <p class="feld-hinweis" id="frage-hinweis">So erscheint sie als Schaltfläche im Chat, z. B. „Wie storniere
+                        ich eine Reservierung?“ Höchstens 150 Zeichen.</p>
+                    <p class="feld-fehler" id="frage-fehler" th:if="${#fields.hasErrors('frage')}" th:errors="*{frage}"></p>
+                </div>
+
+                <div class="feld doppelt" th:classappend="${#fields.hasErrors('antwort')} ? 'feld--fehler'">
+                    <label for="antwort">Antwort<span class="pflicht" aria-hidden="true">*</span></label>
+                    <textarea th:field="*{antwort}" rows="7" required maxlength="2000"
+                              th:aria-describedby="${#fields.hasErrors('antwort')} ? 'antwort-hinweis antwort-fehler' : 'antwort-hinweis'"
+                              th:aria-invalid="${#fields.hasErrors('antwort')} ? 'true'"></textarea>
+                    <p class="feld-hinweis" id="antwort-hinweis">Absätze durch eine Leerzeile trennen. Aktuelle Werte aus der
+                        Datenbank fügen Sie mit Platzhaltern ein (Liste unten), z. B. „Wir haben {anzahl_maschinen} Maschinen.“
+                        Höchstens 2000 Zeichen.</p>
+                    <p class="feld-fehler" id="antwort-fehler" th:if="${#fields.hasErrors('antwort')}" th:errors="*{antwort}"></p>
+                </div>
+
+                <div class="feld doppelt" th:classappend="${#fields.hasErrors('schritte')} ? 'feld--fehler'">
+                    <label for="schritte">Schritte (optional)</label>
+                    <textarea th:field="*{schritte}" rows="4" maxlength="2000"
+                              th:aria-describedby="${#fields.hasErrors('schritte')} ? 'schritte-hinweis schritte-fehler' : 'schritte-hinweis'"
+                              th:aria-invalid="${#fields.hasErrors('schritte')} ? 'true'"></textarea>
+                    <p class="feld-hinweis" id="schritte-hinweis">Ein Schritt pro Zeile – erscheint als nummerierte Liste.
+                        Höchstens 12 Schritte.</p>
+                    <p class="feld-fehler" id="schritte-fehler" th:if="${#fields.hasErrors('schritte')}" th:errors="*{schritte}"></p>
+                </div>
+
+                <div class="feld doppelt" th:classappend="${#fields.hasErrors('links')} ? 'feld--fehler'">
+                    <label for="links">Links (optional)</label>
+                    <textarea th:field="*{links}" rows="3" maxlength="1000" spellcheck="false"
+                              th:aria-describedby="${#fields.hasErrors('links')} ? 'links-hinweis links-fehler' : 'links-hinweis'"
+                              th:aria-invalid="${#fields.hasErrors('links')} ? 'true'"></textarea>
+                    <p class="feld-hinweis" id="links-hinweis">Ein Link pro Zeile im Format „Text | /adresse“, z. B.
+                        „Meine Reservierungen | /reservierungen“. Nur Seiten dieser Anwendung, höchstens 5 Links.</p>
+                    <p class="feld-fehler" id="links-fehler" th:if="${#fields.hasErrors('links')}" th:errors="*{links}"></p>
+                </div>
+            </div>
+
+            <div class="platzhalter-hilfe abstand-oben">
+                <p class="platzhalter-titel"><strong>Platzhalter für aktuelle Werte</strong></p>
+                <p class="feld-hinweis">In Antwort und Schritten werden diese Platzhalter beim Antworten durch den aktuellen
+                    Stand der Datenbank ersetzt – so stimmt der Text auch nach neuen Maschinen oder Standorten.</p>
+                <dl class="platzhalter-liste">
+                    <div th:each="p : ${platzhalter}">
+                        <dt><code th:text="${p.wert}">{anzahl_maschinen}</code></dt>
+                        <dd th:text="${p.text}">Zahl der Maschinen</dd>
+                    </div>
+                </dl>
+            </div>
+        </fieldset>
+
+        <fieldset class="feldgruppe">
+            <legend>Erkennung</legend>
+            <div class="formular-raster">
+                <div class="feld doppelt" th:classappend="${#fields.hasErrors('stichwoerter')} ? 'feld--fehler'">
+                    <label for="stichwoerter">Stichwörter<span class="pflicht" aria-hidden="true">*</span></label>
+                    <textarea th:field="*{stichwoerter}" rows="3" required maxlength="500" spellcheck="false"
+                              autocapitalize="none"
+                              th:aria-describedby="${#fields.hasErrors('stichwoerter')} ? 'stichwoerter-hinweis stichwoerter-fehler' : 'stichwoerter-hinweis'"
+                              th:aria-invalid="${#fields.hasErrors('stichwoerter')} ? 'true'"></textarea>
+                    <div class="feld-hinweis" id="stichwoerter-hinweis">
+                        <p>Wörter, an denen der Assistent die Frage erkennt, durch Leerzeichen getrennt. Kleine Tippfehler
+                            und Umlaute erkennt er selbst. Zusätze:</p>
+                        <ul>
+                            <li><code>storn*</code> – Stern am Ende: jedes Wort, das so beginnt (stornieren, Stornierung)</li>
+                            <li><code>=neu</code> – Gleichheitszeichen vorne: nur genau dieses Wort, ohne Tippfehler</li>
+                            <li><code>storn*:3</code> – Zahl 1 bis 9 am Ende: Gewicht (ohne Angabe 2). Ab 2 Punkten antwortet
+                                der Assistent; bei mehreren passenden Antworten gewinnt die mit den meisten Punkten.</li>
+                        </ul>
+                    </div>
+                    <p class="feld-fehler" id="stichwoerter-fehler" th:if="${#fields.hasErrors('stichwoerter')}" th:errors="*{stichwoerter}"></p>
+                </div>
+
+                <div class="feld" th:classappend="${#fields.hasErrors('reihenfolge')} ? 'feld--fehler'">
+                    <label for="reihenfolge">Reihenfolge<span class="pflicht" aria-hidden="true">*</span></label>
+                    <input type="text" inputmode="numeric" th:field="*{reihenfolge}" required maxlength="4"
+                           th:aria-describedby="${#fields.hasErrors('reihenfolge')} ? 'reihenfolge-hinweis reihenfolge-fehler' : 'reihenfolge-hinweis'"
+                           th:aria-invalid="${#fields.hasErrors('reihenfolge')} ? 'true'">
+                    <p class="feld-hinweis" id="reihenfolge-hinweis">0 bis 9999. Kleinere Zahlen stehen in der Themenliste
+                        weiter oben.</p>
+                    <p class="feld-fehler" id="reihenfolge-fehler" th:if="${#fields.hasErrors('reihenfolge')}" th:errors="*{reihenfolge}"></p>
+                </div>
+            </div>
+        </fieldset>
+
+        <!-- Rollen als Ankreuzfelder; der Fehlerlink springt zum ersten Kaestchen (zielgruppen1) -->
+        <fieldset class="feldgruppe"
+                  th:aria-describedby="${#fields.hasErrors('zielgruppen')} ? 'zielgruppen-hinweis zielgruppen-fehler' : 'zielgruppen-hinweis'">
+            <legend>Zielgruppe<span class="pflicht" aria-hidden="true">*</span></legend>
+            <p class="feld-hinweis" id="zielgruppen-hinweis">Wer diese Antwort bekommt – mindestens eine Rolle. Andere Rollen
+                sehen die Frage weder in der Themenliste noch als Antwort.</p>
+            <div class="auswahl-raster abstand-oben">
+                <div class="feld feld-auswahl" th:each="r : ${rollen}">
+                    <input type="checkbox" th:field="*{zielgruppen}" th:value="${r}"
+                           th:aria-invalid="${#fields.hasErrors('zielgruppen')} ? 'true'">
+                    <label th:for="${#ids.prev('zielgruppen')}" th:text="${r.bezeichnung}">Kunde</label>
+                </div>
+            </div>
+            <p class="feld-fehler abstand-oben" id="zielgruppen-fehler" th:if="${#fields.hasErrors('zielgruppen')}" th:errors="*{zielgruppen}"></p>
+        </fieldset>
+
+        <fieldset class="feldgruppe">
+            <legend>Anzeige</legend>
+            <div class="auswahl-stapel">
+                <div class="feld feld-auswahl">
+                    <input type="checkbox" th:field="*{aktiv}" aria-describedby="aktiv-hinweis">
+                    <label th:for="${#ids.prev('aktiv')}">Aktiv</label>
+                    <p class="feld-hinweis" id="aktiv-hinweis">Nur aktive Fragen verwendet der Assistent. So können Sie eine
+                        Frage vorübergehend abschalten, ohne sie zu löschen.</p>
+                </div>
+                <div class="feld feld-auswahl">
+                    <input type="checkbox" th:field="*{aufStart}" aria-describedby="aufStart-hinweis">
+                    <label th:for="${#ids.prev('aufStart')}">Beim Öffnen des Chats vorschlagen</label>
+                    <p class="feld-hinweis" id="aufStart-hinweis">Es erscheinen höchstens drei solche Fragen – die mit der
+                        kleinsten Reihenfolge.</p>
+                </div>
+                <div class="feld feld-auswahl">
+                    <input type="checkbox" th:field="*{sucheAnbieten}" aria-describedby="sucheAnbieten-hinweis">
+                    <label th:for="${#ids.prev('sucheAnbieten')}">Unter der Antwort „Maschine suchen“ anbieten</label>
+                    <p class="feld-hinweis" id="sucheAnbieten-hinweis">Sinnvoll bei Fragen rund ums Reservieren.</p>
+                </div>
+            </div>
+        </fieldset>
+
+        <div class="formular-fuss">
+            <a class="btn btn-zweit" th:href="@{/assistent}">Abbrechen</a>
+            <button class="btn btn-primaer" type="submit">
+                <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#haken"/></svg>
+                <span th:text="${neu} ? 'Frage anlegen' : 'Änderungen speichern'">Frage anlegen</span>
+            </button>
+        </div>
+    </form>
+</div>
+</body>
+</html>

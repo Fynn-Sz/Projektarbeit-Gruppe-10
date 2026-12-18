@@ -1,11 +1,13 @@
 package de.projektarbeit.maschinenverleih.chat;
 
+import static de.projektarbeit.maschinenverleih.model.Berechtigung.ABRECHNUNG_EXPORTIEREN;
+
 import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.stereotype.Component;
 
-/** Liste aller haeufigen Fragen, die der Benutzer sehen darf. */
+/** Liste aller haeufigen Fragen, die der Benutzer sehen darf - und Beispiele, was er sonst fragen kann. */
 @Component
 public class ThemenHandler implements ChatHandler {
 
@@ -27,11 +29,36 @@ public class ThemenHandler implements ChatHandler {
 
     @Override
     public ChatAntwort beantworte(ChatKontext kontext) {
+        ChatBenutzer benutzer = kontext.benutzer();
+        var bausteine = new ArrayList<Baustein>();
+        bausteine.add(new Baustein.Text(List.of(
+                "Zu diesen Themen kann ich Ihnen helfen. Wählen Sie eines aus oder schreiben Sie Ihre Frage – zum Beispiel:")));
+        bausteine.add(new Baustein.Liste(beispiele(benutzer), false));
+
         var vorschlaege = new ArrayList<Vorschlag>();
         vorschlaege.add(new Vorschlag("Maschine suchen", ChatAktion.MASCHINE_SUCHEN));
-        katalog.sichtbarFuer(kontext.benutzer()).stream().map(FaqHandler::vorschlag).forEach(vorschlaege::add);
-        return new ChatAntwort(List.of(new Baustein.Text(List.of(
-                "Zu diesen Themen kann ich Ihnen helfen. Wählen Sie eines aus oder schreiben Sie Ihre Frage."))),
-                vorschlaege);
+        katalog.sichtbarFuer(benutzer).stream().map(FaqHandler::vorschlag).forEach(vorschlaege::add);
+        return new ChatAntwort(bausteine, vorschlaege);
+    }
+
+    /** Beispielsaetze passend zu den Rechten - nur, was der Benutzer auch fragen darf. */
+    private static List<String> beispiele(ChatBenutzer benutzer) {
+        var beispiele = new ArrayList<String>();
+        if (benutzer.darfReservieren()) {
+            beispiele.add("„Ich suche einen Bagger in Bielefeld für nächste Woche“");
+        }
+        beispiele.add("„Was kostet der Minibagger für 4 Tage?“");
+        beispiele.add("„Welches Baujahr hat die Rüttelplatte?“");
+        if (benutzer.istKunde()) {
+            beispiele.add("„Ist meine Anfrage bestätigt?“");
+        }
+        if (benutzer.siehtAlleReservierungen()) {
+            beispiele.add("„Wie viele offene Anfragen gibt es?“");
+            beispiele.add("„Ist Reservierung #12 bestätigt?“");
+            beispiele.add(benutzer.darf(ABRECHNUNG_EXPORTIEREN)
+                    ? "„Umsatz 2026 pro Monat“"
+                    : "„Buchungen 2026 pro Monat“");
+        }
+        return beispiele;
     }
 }

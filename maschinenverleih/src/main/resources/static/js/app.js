@@ -160,4 +160,15 @@ document.addEventListener("DOMContentLoaded", () => {
     document.querySelectorAll("[data-drucken]").forEach((knopf) => {
         knopf.addEventListener("click", () => window.print());
     });
+
+    // Breite Tabellen scrollen in ihrem Rahmen. Chrome schiebt ein nur teilweise sichtbares Element beim
+    // Fokussieren nicht nach - z. B. den E-Mail-Link am rechten Rand bei 320 px. Daher bei Tastaturfokus selbst
+    // in den sichtbaren Bereich holen (WCAG 2.4.11 / 2.4.7); die Maus verschiebt nichts.
+    document.addEventListener("focusin", (ereignis) => {
+        const ziel = ereignis.target;
+        if (ziel instanceof Element && ziel.closest(".tabelle-rahmen") && !ziel.matches(".tabelle-rahmen")
+                && ziel.matches(":focus-visible")) {
+            ziel.scrollIntoView({ block: "nearest", inline: "nearest" });
+        }
+    });
 });

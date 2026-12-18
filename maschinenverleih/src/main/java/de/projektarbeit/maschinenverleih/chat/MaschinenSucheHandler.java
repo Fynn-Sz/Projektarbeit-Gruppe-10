@@ -4,8 +4,6 @@ import static de.projektarbeit.maschinenverleih.model.Berechtigung.RESERVIERUNGE
 import static de.projektarbeit.maschinenverleih.model.Berechtigung.RESERVIERUNGEN_EIGENE;
 
 import java.math.BigDecimal;
-import java.text.DecimalFormat;
-import java.text.DecimalFormatSymbols;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -16,7 +14,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -339,7 +336,6 @@ public class MaschinenSucheHandler implements ChatHandler {
     }
 
     static String euro(BigDecimal betrag) {
-        return new DecimalFormat("#,##0.00", DecimalFormatSymbols.getInstance(Locale.GERMANY)).format(betrag)
-                + " €";
+        return ChatFormat.euro(betrag);
     }
 }

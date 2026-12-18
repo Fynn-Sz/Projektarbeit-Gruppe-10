@@ -2,7 +2,9 @@ package de.projektarbeit.maschinenverleih.model;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -12,6 +14,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 
 @Entity
@@ -43,7 +46,21 @@ public class Maschine {
     @Enumerated(EnumType.STRING)
     private MaschinenStatus status = MaschinenStatus.VERFUEGBAR;
 
+    /**
+     * Wann die Maschine angelegt wurde (Migration 006) - fuer "Welche Maschinen sind neu?" im Hilfe-Assistenten.
+     * Bei Maschinen von vor der Migration unbekannt ({@code null}).
+     */
+    @Column(updatable = false)
+    private LocalDateTime erstelltAm;
+
     public Maschine() {
+    }
+
+    @PrePersist
+    void vorDemSpeichern() {
+        if (erstelltAm == null) {
+            erstelltAm = LocalDateTime.now();
+        }
     }
 
     public Long getId() {
@@ -136,5 +153,9 @@ public class Maschine {
 
     public void setStatus(MaschinenStatus status) {
         this.status = status;
+    }
+
+    public LocalDateTime getErstelltAm() {
+        return erstelltAm;
     }
 }

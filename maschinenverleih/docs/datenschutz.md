@@ -51,6 +51,8 @@ Das ist keine Rechtsberatung, aber der übliche Standard für eine öffentlich e
 | Änderungsprotokoll | alle Betroffenen | Aktion, Benutzer, alte/neue Werte | lit. f | STRATO (AV) | spätestens Projektende |
 | Kontakt per E-Mail | Anfragende | E-Mail-Inhalt | lit. b, f | Google (Gmail) | erledigt, max. 6 Monate |
 | Hilfe-Assistent (Chat) | angemeldete Benutzer | Nachricht (nur flüchtig für die Antwort), Benutzername und Zeitpunkte für die Begrenzung | lit. b, f | STRATO (AV) | Nachricht sofort, Zeitpunkte nach 1 Minute (nur im Arbeitsspeicher) |
+| Pflege des Hilfe-Assistenten | Administration, Sachbearbeitung | Fragen, Antworten, Begriffe, Hinweise; im Änderungsprotokoll Benutzer und Zeitpunkt | lit. f | STRATO (AV) | Inhalte bis zum Löschen in der Pflege, Protokoll spätestens Projektende |
+| Auswertung als Excel (aus dem Chat) | Kunden | Anzahl und Miettage je Monat, Quartal, Kategorie, Standort, Maschine oder Kunde (dann mit Name und Kundennummer); Umsatz nur mit Abrechnungsrecht | lit. f | STRATO (AV) | Datei wird in der App nicht gespeichert (`no-store`), Download im Änderungsprotokoll |
 
 ## Technische und organisatorische Maßnahmen (Art. 32, Kurzfassung)
 
@@ -75,6 +77,9 @@ Das ist keine Rechtsberatung, aber der übliche Standard für eine öffentlich e
   - Regelbasiert, kein KI-Dienst, keine Daten an Dritte.
   - Speichert keine Nachrichten, weder auf dem Server noch im Browser, und schreibt keine Inhalte in Logs.
   - Gleiche Berechtigungen wie die Seiten, serverseitig geprüft. Nicht erlaubte Aktionen aus manipulierten Anfragen landen im Audit-Log.
+  - Kunden bekommen nur Auskunft zu eigenen Reservierungen. Eine fremde Reservierungsnummer ergibt dieselbe Antwort wie eine, die es nicht gibt – die Nummer verrät also nichts.
+  - Auswertungen nur mit `RESERVIERUNGEN_ALLE_LESEN`, Umsätze nur zusätzlich mit `ABRECHNUNG_EXPORTIEREN`. Jeder Excel-Download wird protokolliert (`EXPORTIERT`, Tabelle `auswertung`).
+  - Pflege der Fragen, Begriffe und Hinweise nur mit `CHAT_PFLEGEN` (Administration, Sachbearbeitung). Jede Änderung steht mit altem und neuem Stand im Änderungsprotokoll. Gepflegte Texte erscheinen nur als Text, Links nur innerhalb der Anwendung.
   - Höchstens 30 Nachrichten je Benutzer und Minute (`app.chat.max-nachrichten-pro-minute`), Anfragen bis 4 KB, Nachrichten bis 300 Zeichen.
   - Antworten werden im Browser nur als Text eingesetzt, nie als HTML (Schutz vor Cross-Site-Scripting).
 - **Betrieb:** Der Container läuft ohne root-Rechte, Fehlerseiten zeigen keine technischen Details. Excel-Exporte sind gegen Formel-Injektion geschützt und werden nicht zwischengespeichert (`no-store`).
