@@ -1,0 +1,43 @@
+# Zugangsdaten und Umgebungsvariablen
+.env
+.env.*
+!.env.example
+*.secret
+secrets/
+
+# Zertifikate und private Schlüssel
+*.key
+*.pem
+*.crt
+*.csr
+*.srl
+*.p12
+*.pfx
+
+# SSH-Schlüssel
+.ssh/
+id_rsa*
+id_ed25519*
+
+# Protokolle
+*.log
+logs/
+
+# Datenbanksicherungen
+*.dump
+*.sql
+*.bak
+
+# Sicherungsarchive
+*.tar
+*.tar.gz
+*.zip
+backups/
+
+# Temporäre Dateien
+*.tmp
+*.swp
+*~
+
+# macOS
+.DS_Store
