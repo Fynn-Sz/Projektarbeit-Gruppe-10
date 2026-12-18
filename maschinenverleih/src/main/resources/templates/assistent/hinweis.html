@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::#seite})}">
+<head>
+    <title th:text="(${#fields.hasErrors('${formular.*}')} ? 'Fehler: ' : '') + (${hinweis} ? 'Hinweis bearbeiten' : 'Hinweis anlegen') + ' – Hilfe-Assistent – Maschinenverleih'">Hinweis anlegen – Hilfe-Assistent – Maschinenverleih</title>
+</head>
+<body>
+<!-- Befristeten Hinweis anlegen/bearbeiten. "hinweis" ist beim Anlegen null. -->
+<div id="seite" th:with="neu=${hinweis == null}">
+    <nav class="brotkrumen" aria-label="Brotkrumen">
+        <ol>
+            <li><a th:href="@{/assistent}">Hilfe-Assistent pflegen</a></li>
+            <li aria-current="page" th:text="${neu} ? 'Neuer Hinweis' : 'Hinweis bearbeiten'">Neuer Hinweis</li>
+        </ol>
+    </nav>
+
+    <div class="seitenkopf">
+        <div>
+            <span class="ueberzeile">Befristete Hinweise</span>
+            <h1 th:text="${neu} ? 'Hinweis anlegen' : 'Hinweis bearbeiten'">Hinweis anlegen</h1>
+            <p>Pflichtfelder sind mit <span class="pflicht">*</span> markiert. Der Hinweis erscheint im gewählten Zeitraum beim
+                Öffnen des Hilfe-Assistenten für alle angemeldeten Benutzer.</p>
+        </div>
+    </div>
+
+    <form class="karte" th:object="${formular}" method="post" novalidate
+          th:action="${neu} ? @{/assistent/hinweise} : @{/assistent/hinweise/{id}(id=${hinweis.id})}">
+
+        <div th:if="${#fields.hasErrors('*')}" class="meldung meldung--fehler" role="alert" tabindex="-1" id="fehlerliste" data-fehlerliste>
+            <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#warnung"/></svg>
+            <div>
+                <strong>Bitte prüfen Sie Ihre Eingaben</strong>
+                <ul>
+                    <li th:each="e : ${#fields.globalErrors()}" th:text="${e}">Allgemeiner Fehler</li>
+                    <li th:each="e : ${#fields.detailedErrors()}" th:if="${!e.global}">
+                        <a th:href="'#' + ${e.fieldName}" th:text="${e.message}">Feldfehler</a></li>
+                </ul>
+            </div>
+        </div>
+
+        <fieldset class="feldgruppe">
+            <legend>Hinweis</legend>
+            <div class="formular-raster">
+                <div class="feld doppelt" th:classappend="${#fields.hasErrors('text')} ? 'feld--fehler'">
+                    <label for="text">Text<span class="pflicht" aria-hidden="true">*</span></label>
+                    <textarea th:field="*{text}" rows="3" required maxlength="300"
+                              th:aria-describedby="${#fields.hasErrors('text')} ? 'text-hinweis text-fehler' : 'text-hinweis'"
+                              th:aria-invalid="${#fields.hasErrors('text')} ? 'true'"></textarea>
+                    <p class="feld-hinweis" id="text-hinweis">Kurz und konkret, z. B. „Wegen Inventur ist am 2. Januar keine
+                        Abholung möglich.“ Höchstens 300 Zeichen.</p>
+                    <p class="feld-fehler" id="text-fehler" th:if="${#fields.hasErrors('text')}" th:errors="*{text}"></p>
+                </div>
+
+                <div class="feld" th:classappend="${#fields.hasErrors('gueltigVon')} ? 'feld--fehler'">
+                    <label for="gueltigVon">Gültig von<span class="pflicht" aria-hidden="true">*</span></label>
+                    <input type="date" th:field="*{gueltigVon}" required
+                           th:aria-describedby="${#fields.hasErrors('gueltigVon')} ? 'gueltigVon-hinweis gueltigVon-fehler' : 'gueltigVon-hinweis'"
+                           th:aria-invalid="${#fields.hasErrors('gueltigVon')} ? 'true'">
+                    <p class="feld-hinweis" id="gueltigVon-hinweis">Erster Tag, an dem der Hinweis erscheint.</p>
+                    <p class="feld-fehler" id="gueltigVon-fehler" th:if="${#fields.hasErrors('gueltigVon')}" th:errors="*{gueltigVon}"></p>
+                </div>
+
+                <div class="feld" th:classappend="${#fields.hasErrors('gueltigBis')} ? 'feld--fehler'">
+                    <label for="gueltigBis">Gültig bis<span class="pflicht" aria-hidden="true">*</span></label>
+                    <input type="date" th:field="*{gueltigBis}" required
+                           th:aria-describedby="${#fields.hasErrors('gueltigBis')} ? 'gueltigBis-hinweis gueltigBis-fehler' : 'gueltigBis-hinweis'"
+                           th:aria-invalid="${#fields.hasErrors('gueltigBis')} ? 'true'">
+                    <p class="feld-hinweis" id="gueltigBis-hinweis">Letzter Tag (einschließlich), höchstens ein Jahr nach
+                        „Gültig von“.</p>
+                    <p class="feld-fehler" id="gueltigBis-fehler" th:if="${#fields.hasErrors('gueltigBis')}" th:errors="*{gueltigBis}"></p>
+                </div>
+            </div>
+        </fieldset>
+
+        <div class="formular-fuss">
+            <a class="btn btn-zweit" th:href="@{/assistent}">Abbrechen</a>
+            <button class="btn btn-primaer" type="submit">
+                <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#haken"/></svg>
+                <span th:text="${neu} ? 'Hinweis anlegen' : 'Änderungen speichern'">Hinweis anlegen</span>
+            </button>
+        </div>
+    </form>
+</div>
+</body>
+</html>

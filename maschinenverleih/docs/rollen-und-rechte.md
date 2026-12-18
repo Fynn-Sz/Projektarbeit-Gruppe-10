@@ -49,6 +49,7 @@ Mitarbeiterkonto nie an einen Kunden gebunden ist. Das stellen sowohl die Datenb
 | `ABRECHNUNG_EXPORTIEREN` | ✔ | – | ✔ | – |
 | `BENUTZER_VERWALTEN` | ✔ | – | – | – |
 | `API_NUTZEN`: REST-API und Swagger | ✔ | – | – | – |
+| `CHAT_PFLEGEN`: Hilfe-Assistent pflegen (häufige Fragen, eigene Begriffe, befristete Hinweise) | ✔ | ✔ | – | – |
 
 ## Seiten je Rolle (HTTP-Status)
 
@@ -65,6 +66,8 @@ Security-Filterkette und Datenbank.
 | `/maschinen/neu`, `…/bearbeiten`, `…/import`, `/kunden/neu` | 200 | 200 | 403 | 403 |
 | `/maschinen/{id}/historie` | 200 | 200 | 403 | 403 |
 | `/abrechnung` | 200 | 403 | 200 | 403 |
+| `/auswertung/export` (Excel aus dem Hilfe-Assistenten; Umsatz nur mit `ABRECHNUNG_EXPORTIEREN`) | 200 | 200 | 200 | 403 |
+| `/assistent` (Pflege des Hilfe-Assistenten) und Unterseiten | 200 | 200 | 403 | 403 |
 | `/benutzer` | 200 | 403 | 403 | 403 |
 | `/api/**`, Swagger | 200 | 403 | 403 | 403 |
 | `/meine-daten` | 403 | 403 | 403 | 200 |

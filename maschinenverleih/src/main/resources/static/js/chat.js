@@ -199,8 +199,75 @@ document.addEventListener("DOMContentLoaded", () => {
             return element;
         },
         links: (b) => linkListe(liste(b.links)),
-        zeitraum: (b) => zeitraumFormular(b)
+        zeitraum: (b) => zeitraumFormular(b),
+        tabelle: (b) => tabelle(b)
     };
+
+    // Auswertung als echte Datentabelle: Ueberschrift (caption), Spaltenkoepfe (th scope=col), erste Spalte als
+    // Zeilenkopf (th scope=row), Summe im tfoot. Zahlen rechtsbuendig. Ist die Tabelle breiter als das Fenster,
+    // wird ihr Rahmen per Tastatur scrollbar (tabindex, WCAG 2.1.1) - sonst bleibt er aus der Tab-Reihenfolge.
+    function tabelle(b) {
+        const nummer = ++laufendeNummer;
+        const spalten = liste(b.spalten);
+        const rahmen = document.createElement("div");
+        rahmen.className = "chat-tabelle-rahmen";
+        const tabelleElement = document.createElement("table");
+        tabelleElement.className = "chat-tabelle";
+        const ueberschrift = neu("caption", b.titel);
+        ueberschrift.id = "chat-tabelle-" + nummer;
+        const kopf = document.createElement("thead");
+        const kopfzeile = document.createElement("tr");
+        spalten.forEach((spalte, index) => {
+            const zelle = neu("th", spalte);
+            zelle.scope = "col";
+            if (index > 0) {
+                zelle.className = "chat-zahl";
+            }
+            kopfzeile.append(zelle);
+        });
+        kopf.append(kopfzeile);
+        const rumpf = document.createElement("tbody");
+        liste(b.zeilen).forEach((werte) => rumpf.append(tabellenzeile(werte, spalten.length)));
+        tabelleElement.append(ueberschrift, kopf, rumpf);
+        if (Array.isArray(b.summe)) {
+            const fuss = document.createElement("tfoot");
+            fuss.append(tabellenzeile(b.summe, spalten.length));
+            tabelleElement.append(fuss);
+        }
+        rahmen.append(tabelleElement);
+
+        const pruefen = () => {
+            if (rahmen.scrollWidth > rahmen.clientWidth + 1) {
+                rahmen.tabIndex = 0;
+                rahmen.setAttribute("role", "region");
+                rahmen.setAttribute("aria-labelledby", ueberschrift.id);
+            } else {
+                rahmen.removeAttribute("tabindex");
+                rahmen.removeAttribute("role");
+                rahmen.removeAttribute("aria-labelledby");
+            }
+        };
+        if (window.ResizeObserver) {
+            new ResizeObserver(pruefen).observe(rahmen);
+        } else {
+            window.requestAnimationFrame(pruefen);
+        }
+        return rahmen;
+    }
+
+    function tabellenzeile(werte, anzahl) {
+        const zeile = document.createElement("tr");
+        liste(werte).slice(0, anzahl).forEach((wert, index) => {
+            const zelle = neu(index === 0 ? "th" : "td", wert);
+            if (index === 0) {
+                zelle.scope = "row";
+            } else {
+                zelle.className = "chat-zahl";
+            }
+            zeile.append(zelle);
+        });
+        return zeile;
+    }
 
     function maschinenKarte(karte) {
         const titelId = "chat-karte-" + (++laufendeNummer);
@@ -247,7 +314,13 @@ document.addEventListener("DOMContentLoaded", () => {
             zusatz.className = "sr-only";
             link.append(zusatz);
         }
-        link.append(symbol("pfeil"));
+        if (verweis.download === true) {
+            // Datei (z. B. Excel-Auswertung): wird heruntergeladen, die Seite bleibt offen
+            link.setAttribute("download", "");
+            link.append(symbol("download"));
+        } else {
+            link.append(symbol("pfeil"));
+        }
         return link;
     }
 

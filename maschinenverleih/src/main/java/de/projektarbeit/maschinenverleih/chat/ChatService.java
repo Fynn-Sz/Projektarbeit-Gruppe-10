@@ -49,10 +49,15 @@ public class ChatService {
     }
 
     public ChatAntwort beantworte(ChatAnfrage anfrage, ChatBenutzer benutzer) {
+        return beantworte(anfrage, benutzer, LocalDate.now());
+    }
+
+    /** Wie {@link #beantworte(ChatAnfrage, ChatBenutzer)} mit festem Datum (fuer Tests). */
+    public ChatAntwort beantworte(ChatAnfrage anfrage, ChatBenutzer benutzer, LocalDate heute) {
         boolean ausSchaltflaeche = anfrage.aktion() != null;
         AbsichtsErkennung.Absicht absicht = ausSchaltflaeche
                 ? new AbsichtsErkennung.Absicht(anfrage.aktion(), anfrage.parameter())
-                : erkennung.erkenne(anfrage.text(), benutzer);
+                : erkennung.erkenne(anfrage.text(), benutzer, heute);
         ChatHandler zustaendig = handler.get(absicht.aktion());
 
         if (!benutzer.darfEine(zustaendig.berechtigungen())) {
@@ -62,10 +67,9 @@ public class ChatService {
         }
         if (!zustaendig.erlaubtFuer(benutzer, absicht.parameter())) {
             protokolliere(ausSchaltflaeche, benutzer, absicht);
-            return nichtErlaubt("Zu diesem Thema kann ich Ihnen mit Ihrem Benutzerkonto leider keine Auskunft geben.",
-                    benutzer);
+            return nichtErlaubt(zustaendig.keineAuskunft(), benutzer);
         }
-        ChatAntwort antwort = zustaendig.beantworte(new ChatKontext(benutzer, absicht.parameter(), LocalDate.now()));
+        ChatAntwort antwort = zustaendig.beantworte(new ChatKontext(benutzer, absicht.parameter(), heute));
         return nurErlaubteVorschlaege(antwort, benutzer);
     }
 

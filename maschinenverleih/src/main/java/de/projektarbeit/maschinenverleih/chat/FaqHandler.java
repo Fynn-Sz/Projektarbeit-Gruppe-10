@@ -7,9 +7,10 @@ import java.util.Map;
 import org.springframework.stereotype.Component;
 
 /**
- * Antwort auf eine haeufige Frage (Parameter {@value #THEMA}). Eintraege fuer bestimmte Rollen (z. B. nur
- * Mitarbeiter) bekommt nur, wer sie sehen darf - geprueft in {@link #erlaubtFuer}, also auch bei Anfragen,
- * die nicht aus einer angebotenen Schaltflaeche stammen.
+ * Antwort auf eine haeufige Frage (Parameter {@value #THEMA} = ID des Eintrags). Eintraege fuer bestimmte
+ * Rollen bekommt nur, wem sie angeboten werden - geprueft in {@link #erlaubtFuer}, also auch bei Anfragen, die
+ * nicht aus einer angebotenen Schaltflaeche stammen. Platzhalter wie {anzahl_maschinen} werden beim Antworten
+ * mit den aktuellen Werten aus der Datenbank gefuellt ({@link Platzhalter}).
  */
 @Component
 public class FaqHandler implements ChatHandler {
@@ -17,9 +18,11 @@ public class FaqHandler implements ChatHandler {
     static final String THEMA = "thema";
 
     private final FaqKatalog katalog;
+    private final Platzhalter platzhalter;
 
-    public FaqHandler(FaqKatalog katalog) {
+    public FaqHandler(FaqKatalog katalog, Platzhalter platzhalter) {
         this.katalog = katalog;
+        this.platzhalter = platzhalter;
     }
 
     @Override
@@ -50,7 +53,7 @@ public class FaqHandler implements ChatHandler {
             vorschlaege.add(new Vorschlag("Maschine suchen", ChatAktion.MASCHINE_SUCHEN));
         }
         vorschlaege.add(new Vorschlag("Weitere Themen", ChatAktion.THEMEN));
-        return new ChatAntwort(eintrag.get().alsBausteine(), vorschlaege);
+        return new ChatAntwort(eintrag.get().alsBausteine(platzhalter.fuer(kontext.heute())::apply), vorschlaege);
     }
 
     /** Schaltflaeche, die diese Frage stellt. */

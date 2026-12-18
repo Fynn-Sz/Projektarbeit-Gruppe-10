@@ -162,6 +162,11 @@ class RechteMatrixIntegrationTest {
             /kunden/import                              | 200   | 200    | 403    | 403
             /vorlagen/Maschinen_Import_Vorlage.xlsx     | 200   | 200    | 403    | 403
             /abrechnung                                 | 200   | 403    | 200    | 403
+            /auswertung/export?von=2026-01-01&bis=2026-12-31&gruppe=MONAT | 200 | 200 | 200 | 403
+            /assistent                                  | 200   | 200    | 403    | 403
+            /assistent/fragen/neu                       | 200   | 200    | 403    | 403
+            /assistent/hinweise/neu                     | 200   | 200    | 403    | 403
+            /assistent/begriffe/neu                     | 200   | 200    | 403    | 403
             /benutzer                                   | 200   | 403    | 403    | 403
             /benutzer/neu                               | 200   | 403    | 403    | 403
             /api/maschinen                              | 200   | 403    | 403    | 403

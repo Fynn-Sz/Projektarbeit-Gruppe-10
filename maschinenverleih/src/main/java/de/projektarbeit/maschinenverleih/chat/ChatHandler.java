@@ -29,5 +29,13 @@ public interface ChatHandler {
         return true;
     }
 
+    /**
+     * Antwort, wenn {@link #erlaubtFuer} {@code false} ergibt. Ein Handler kann sie anpassen, z. B. damit eine
+     * fremde und eine nicht vorhandene Reservierung genau gleich beantwortet werden (verraet nichts).
+     */
+    default String keineAuskunft() {
+        return "Zu diesem Thema kann ich Ihnen mit Ihrem Benutzerkonto leider keine Auskunft geben.";
+    }
+
     ChatAntwort beantworte(ChatKontext kontext);
 }

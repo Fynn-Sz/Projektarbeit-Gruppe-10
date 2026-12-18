@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::#seite})}">
+<head>
+    <title>Hilfe-Assistent pflegen – Maschinenverleih</title>
+</head>
+<body>
+<!-- Pflege des Hilfe-Assistenten (Story 16). Nur Administrator und Sachbearbeitung (CHAT_PFLEGEN):
+     erzwungen durch die URL-Regel /assistent/** und @PreAuthorize am AssistentPflegeService. -->
+<div id="seite">
+    <div class="seitenkopf">
+        <div>
+            <span class="ueberzeile">Hilfe-Assistent</span>
+            <h1>Hilfe-Assistent pflegen</h1>
+            <p>Hier legen Sie fest, was der Hilfe-Assistent antwortet. Änderungen gelten sofort und werden im Audit-Trail
+                protokolliert. Der Assistent arbeitet regelbasiert auf unserem Server – ohne externe KI, Gespräche werden
+                nicht gespeichert. Zahlen wie Preise, freie Maschinen und Reservierungen liest er immer live aus der Datenbank.</p>
+        </div>
+    </div>
+
+    <!-- Befristete Hinweise -->
+    <section class="karte" aria-labelledby="hinweise-titel">
+        <div class="karte-kopf">
+            <h2 id="hinweise-titel">Befristete Hinweise</h2>
+            <a class="btn btn-primaer" th:href="@{/assistent/hinweise/neu}">
+                <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#plus"/></svg>
+                Hinweis anlegen
+            </a>
+        </div>
+        <p class="leise">Erscheinen im gewählten Zeitraum beim Öffnen des Chats für alle Angemeldeten – zum Beispiel
+            „Wegen Inventur ist am 2. Januar keine Abholung möglich.“</p>
+
+        <div th:if="${#lists.isEmpty(hinweise)}" class="leer abstand-oben">
+            <h3>Keine Hinweise</h3>
+            <p>Zurzeit zeigt der Assistent keine besonderen Hinweise an.</p>
+        </div>
+
+        <div class="tabelle-rahmen abstand-oben" th:unless="${#lists.isEmpty(hinweise)}" tabindex="0" role="region"
+             aria-label="Tabelle: Befristete Hinweise">
+            <table class="tabelle">
+                <caption th:text="${#lists.size(hinweise)} == 1 ? '1 Hinweis' : ${#lists.size(hinweise)} + ' Hinweise'">2 Hinweise</caption>
+                <thead>
+                <tr>
+                    <th scope="col">Text</th>
+                    <th scope="col">Gültig</th>
+                    <th scope="col">Status</th>
+                    <th scope="col" class="rechts"><span class="sr-only">Aktionen</span></th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="h : ${hinweise}" th:with="kurz=${#strings.abbreviate(h.text, 40)}">
+                    <th scope="row"><span class="zelle-titel zelle-text" th:text="${h.text}">Wegen Inventur keine Abholung am 2. Januar.</span></th>
+                    <td class="zahl" th:text="${#temporals.format(h.gueltigVon, 'dd.MM.yyyy')} + ' – ' + ${#temporals.format(h.gueltigBis, 'dd.MM.yyyy')}">28.12.2026 – 02.01.2027</td>
+                    <td>
+                        <span th:if="${h.status == 'aktiv'}" class="plakette hinweis-aktiv">Wird angezeigt</span>
+                        <span th:if="${h.status == 'geplant'}" class="plakette hinweis-geplant">Geplant</span>
+                        <span th:if="${h.status == 'abgelaufen'}" class="plakette">Abgelaufen</span>
+                    </td>
+                    <td class="knapp">
+                        <div class="zeilen-aktionen">
+                            <a class="btn btn-zweit btn-klein" th:href="@{/assistent/hinweise/{id}/bearbeiten(id=${h.id})}"
+                               th:aria-label="'Hinweis „' + ${kurz} + '“ bearbeiten'">Bearbeiten</a>
+                            <form method="post" th:action="@{/assistent/hinweise/{id}/loeschen(id=${h.id})}"
+                                  data-rueckfrage-titel="Hinweis löschen?" data-rueckfrage-knopf="Ja, löschen"
+                                  th:attr="data-rueckfrage='Der Hinweis „' + ${kurz} + '“ wird gelöscht und im Chat nicht mehr angezeigt.'">
+                                <button class="btn btn-zweit btn-klein" type="submit"
+                                        th:aria-label="'Hinweis „' + ${kurz} + '“ löschen'">Löschen</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Haeufige Fragen -->
+    <section class="karte abstand-oben" aria-labelledby="fragen-titel">
+        <div class="karte-kopf">
+            <h2 id="fragen-titel">Häufige Fragen</h2>
+            <a class="btn btn-primaer" th:href="@{/assistent/fragen/neu}">
+                <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#plus"/></svg>
+                Frage anlegen
+            </a>
+        </div>
+        <p class="leise">Feste Antworten, zum Beispiel zum Stornieren oder zur Abrechnung. Der Assistent findet sie über
+            die Stichwörter – auch bei Tippfehlern. Jede Frage sieht nur die gewählte Zielgruppe.</p>
+
+        <div th:if="${#lists.isEmpty(fragen)}" class="leer abstand-oben">
+            <h3>Noch keine häufigen Fragen</h3>
+            <p>Legen Sie die erste Frage an.</p>
+        </div>
+
+        <div class="tabelle-rahmen abstand-oben" th:unless="${#lists.isEmpty(fragen)}" tabindex="0" role="region"
+             aria-label="Tabelle: Häufige Fragen">
+            <table class="tabelle">
+                <caption th:text="${#lists.size(fragen)} == 1 ? '1 Frage' : ${#lists.size(fragen)} + ' Fragen, sortiert nach Reihenfolge'">16 Fragen</caption>
+                <thead>
+                <tr>
+                    <th scope="col">Frage</th>
+                    <th scope="col">Zielgruppe</th>
+                    <th scope="col">Status</th>
+                    <th scope="col" class="rechts">Reihenfolge</th>
+                    <th scope="col">Geändert</th>
+                    <th scope="col" class="rechts"><span class="sr-only">Aktionen</span></th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="f : ${fragen}">
+                    <th scope="row">
+                        <span class="zelle-titel zelle-text" th:text="${f.frage}">Wie storniere ich eine Reservierung?</span>
+                        <span class="zelle-unter" th:if="${f.aufStart}">Beim Öffnen des Chats vorgeschlagen</span>
+                    </th>
+                    <td th:text="${f.zielgruppen}">Kunde, Sachbearbeitung</td>
+                    <td>
+                        <span th:if="${f.aktiv}" class="plakette hinweis-aktiv">Aktiv</span>
+                        <span th:unless="${f.aktiv}" class="plakette">Inaktiv</span>
+                    </td>
+                    <td class="zahl rechts" th:text="${f.reihenfolge}">10</td>
+                    <td class="zahl" th:text="${f.geaendertAm != null} ? ${#temporals.format(f.geaendertAm, 'dd.MM.yyyy')} : '–'">17.12.2026</td>
+                    <td class="knapp">
+                        <div class="zeilen-aktionen">
+                            <a class="btn btn-zweit btn-klein" th:href="@{/assistent/fragen/{id}/bearbeiten(id=${f.id})}"
+                               th:aria-label="'Frage „' + ${f.frage} + '“ bearbeiten'">Bearbeiten</a>
+                            <form method="post" th:action="@{/assistent/fragen/{id}/loeschen(id=${f.id})}"
+                                  data-rueckfrage-titel="Frage löschen?" data-rueckfrage-knopf="Ja, löschen"
+                                  th:attr="data-rueckfrage='Die Frage „' + ${f.frage} + '“ wird gelöscht. Soll der Assistent sie nur vorübergehend nicht verwenden, setzen Sie sie stattdessen unter „Bearbeiten“ auf inaktiv.'">
+                                <button class="btn btn-zweit btn-klein" type="submit"
+                                        th:aria-label="'Frage „' + ${f.frage} + '“ löschen'">Löschen</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Eigene Begriffe -->
+    <section class="karte abstand-oben" aria-labelledby="begriffe-titel">
+        <div class="karte-kopf">
+            <h2 id="begriffe-titel">Eigene Begriffe</h2>
+            <a class="btn btn-primaer" th:href="@{/assistent/begriffe/neu}">
+                <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#plus"/></svg>
+                Begriff anlegen
+            </a>
+        </div>
+        <p class="leise">Wörter, die Kunden anders nennen als wir – zum Beispiel „Hebebühne“ für die Kategorie
+            Arbeitsbühne oder „GT“ für den Standort Gütersloh.</p>
+
+        <div th:if="${#lists.isEmpty(begriffe)}" class="leer abstand-oben">
+            <h3>Noch keine eigenen Begriffe</h3>
+            <p>Der Assistent kennt die Namen aller Kategorien und Standorte schon von selbst.</p>
+        </div>
+
+        <div class="tabelle-rahmen abstand-oben" th:unless="${#lists.isEmpty(begriffe)}" tabindex="0" role="region"
+             aria-label="Tabelle: Eigene Begriffe">
+            <table class="tabelle">
+                <caption th:text="${#lists.size(begriffe)} == 1 ? '1 Begriff' : ${#lists.size(begriffe)} + ' Begriffe'">3 Begriffe</caption>
+                <thead>
+                <tr>
+                    <th scope="col">Begriff</th>
+                    <th scope="col">Bedeutet</th>
+                    <th scope="col">Angelegt</th>
+                    <th scope="col" class="rechts"><span class="sr-only">Aktionen</span></th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="b : ${begriffe}">
+                    <th scope="row"><span class="zelle-titel mono" th:text="${b.begriff}">hebebuehne</span></th>
+                    <td th:text="${b.bedeutung}">Kategorie Arbeitsbühne</td>
+                    <td class="zahl" th:text="${b.erstelltAm != null} ? ${#temporals.format(b.erstelltAm, 'dd.MM.yyyy')} : '–'">17.12.2026</td>
+                    <td class="knapp">
+                        <div class="zeilen-aktionen">
+                            <form method="post" th:action="@{/assistent/begriffe/{id}/loeschen(id=${b.id})}"
+                                  data-rueckfrage-titel="Begriff löschen?" data-rueckfrage-knopf="Ja, löschen"
+                                  th:attr="data-rueckfrage='Der Assistent versteht „' + ${b.begriff} + '“ danach nicht mehr als ' + ${b.bedeutung} + '.'">
+                                <button class="btn btn-zweit btn-klein" type="submit"
+                                        th:aria-label="'Begriff „' + ${b.begriff} + '“ löschen'">Löschen</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <p class="sehr-leise abstand-oben">Tipp: Probieren Sie Änderungen gleich mit der Schaltfläche „Hilfe-Assistent“
+        aus. Eine Frage beantwortet der Assistent nur Benutzern ihrer Zielgruppe.</p>
+</div>
+</body>
+</html>

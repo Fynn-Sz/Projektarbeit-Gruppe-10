@@ -1,13 +1,21 @@
 package de.projektarbeit.maschinenverleih.chat;
 
+import static de.projektarbeit.maschinenverleih.model.Berechtigung.RESERVIERUNGEN_ALLE_LESEN;
+import static de.projektarbeit.maschinenverleih.model.Berechtigung.RESERVIERUNGEN_FREIGEBEN;
+
 import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.stereotype.Component;
 
+import de.projektarbeit.maschinenverleih.repository.ChatHinweisRepository;
+
 /**
- * Begruessung und Startvorschlaege je Rolle - auch die Antwort auf Dank, Gruss, Abschied und auf Fragen, die der
- * Assistent nicht versteht (Parameter {@value #ANLASS}).
+ * Begruessung, aktuelle Hinweise und Startvorschlaege je Rolle - auch die Antwort auf Dank, Gruss, Abschied und
+ * auf Fragen, die der Assistent nicht versteht (Parameter {@value #ANLASS}).
+ * <p>
+ * Befristete Hinweise (z. B. "Wegen Inventur keine Abholung am 2. Januar") pflegen Administrator und
+ * Sachbearbeitung auf der Seite /assistent; sie erscheinen beim Oeffnen des Chats fuer alle Angemeldeten.
  */
 @Component
 public class StartHandler implements ChatHandler {
@@ -23,9 +31,11 @@ public class StartHandler implements ChatHandler {
     static final int FAQ_AUF_START = 3;
 
     private final FaqKatalog katalog;
+    private final ChatHinweisRepository hinweise;
 
-    public StartHandler(FaqKatalog katalog) {
+    public StartHandler(FaqKatalog katalog, ChatHinweisRepository hinweise) {
         this.katalog = katalog;
+        this.hinweise = hinweise;
     }
 
     @Override
@@ -42,29 +52,70 @@ public class StartHandler implements ChatHandler {
     public ChatAntwort beantworte(ChatKontext kontext) {
         ChatBenutzer benutzer = kontext.benutzer();
         String anlass = kontext.parameter(ANLASS);
-        List<Baustein> bausteine = switch (anlass == null ? "" : anlass) {
-            case GRUSS -> List.of(text("Hallo! Wobei kann ich Ihnen helfen?"));
-            case DANK -> List.of(text("Gern geschehen! Kann ich sonst noch etwas für Sie tun?"));
-            case ABSCHIED -> List.of(text("Auf Wiedersehen! Sie können den Hilfe-Assistenten jederzeit wieder öffnen."));
-            case UNKLAR -> List.of(
-                    new Baustein.Text(List.of("Das habe ich leider nicht verstanden. Versuchen Sie es mit anderen "
-                            + "Worten, zum Beispiel " + (benutzer.darfReservieren() ? "„Ich suche einen Bagger“ oder " : "")
-                            + "„Wie ändere ich mein Passwort?“, oder wählen Sie ein Thema.",
-                            "Bei Fragen zu einer bestimmten Reservierung hilft Ihnen unsere Sachbearbeitung weiter.")),
-                    new Baustein.Links(List.of(new Baustein.Verweis("Kontakt (Impressum)", "/impressum"))));
-            default -> List.of(text(benutzer.darfReservieren()
-                    ? "Hallo! Ich bin der automatische Hilfe-Assistent. Ich finde freie Maschinen für Ihren Zeitraum "
-                            + "und beantworte häufige Fragen. Wählen Sie ein Thema oder schreiben Sie Ihre Frage."
-                    : "Hallo! Ich bin der automatische Hilfe-Assistent und beantworte häufige Fragen zur Bedienung. "
-                            + "Wählen Sie ein Thema oder schreiben Sie Ihre Frage."));
-        };
+        var bausteine = new ArrayList<Baustein>();
+        switch (anlass == null ? "" : anlass) {
+            case GRUSS -> bausteine.add(text("Hallo! Wobei kann ich Ihnen helfen?"));
+            case DANK -> bausteine.add(text("Gern geschehen! Kann ich sonst noch etwas für Sie tun?"));
+            case ABSCHIED -> bausteine.add(text("Auf Wiedersehen! Sie können den Hilfe-Assistenten jederzeit wieder öffnen."));
+            case UNKLAR -> {
+                bausteine.add(new Baustein.Text(List.of("Das habe ich leider nicht verstanden. Versuchen Sie es mit "
+                        + "anderen Worten, zum Beispiel " + beispiel(benutzer) + ", oder wählen Sie ein Thema.",
+                        "Bei Fragen zu einer bestimmten Reservierung hilft Ihnen unsere Sachbearbeitung weiter.")));
+                bausteine.add(new Baustein.Links(List.of(new Baustein.Verweis("Kontakt (Impressum)", "/impressum"))));
+            }
+            default -> {
+                bausteine.add(text(begruessung(benutzer)));
+                // Beim Oeffnen und bei "Hilfe": was gerade wichtig ist
+                hinweise.gueltigAm(kontext.heute()).forEach(h -> bausteine.add(new Baustein.Hinweis(h.getText())));
+            }
+        }
         return new ChatAntwort(bausteine, startVorschlaege(benutzer));
     }
 
-    /** "Maschine suchen", die wichtigsten Fragen der Rolle und "Alle Themen". */
+    private static String begruessung(ChatBenutzer benutzer) {
+        if (benutzer.siehtAlleReservierungen()) {
+            return "Hallo! Ich bin der automatische Hilfe-Assistent. Ich zeige offene Anfragen und Auswertungen, "
+                    + "beantworte Fragen zu Maschinen und Reservierungen und erkläre die Bedienung. Wählen Sie ein Thema "
+                    + "oder schreiben Sie Ihre Frage.";
+        }
+        if (benutzer.darfReservieren()) {
+            return "Hallo! Ich bin der automatische Hilfe-Assistent. Ich finde freie Maschinen für Ihren Zeitraum, "
+                    + "nenne Preise, zeige den Stand Ihrer Reservierungen und beantworte häufige Fragen. Wählen Sie ein "
+                    + "Thema oder schreiben Sie Ihre Frage.";
+        }
+        return "Hallo! Ich bin der automatische Hilfe-Assistent und beantworte häufige Fragen zur Bedienung. "
+                + "Wählen Sie ein Thema oder schreiben Sie Ihre Frage.";
+    }
+
+    private static String beispiel(ChatBenutzer benutzer) {
+        if (benutzer.istKunde()) {
+            return "„Ich suche einen Bagger für nächste Woche“, „Ist meine Anfrage bestätigt?“ oder "
+                    + "„Wie ändere ich mein Passwort?“";
+        }
+        if (benutzer.siehtAlleReservierungen()) {
+            return "„Wie viele offene Anfragen gibt es?“, „Buchungen 2026 pro Monat“ oder „Wie ändere ich mein "
+                    + "Passwort?“";
+        }
+        return benutzer.darfReservieren() ? "„Ich suche einen Bagger“ oder „Wie ändere ich mein Passwort?“"
+                : "„Wie ändere ich mein Passwort?“";
+    }
+
+    /**
+     * Die wichtigsten Funktionen der Rolle, die wichtigsten Fragen und "Alle Themen". Was der Benutzer nicht darf,
+     * filtert der ChatService ohnehin heraus - die Auswahl hier ordnet nur.
+     */
     public List<Vorschlag> startVorschlaege(ChatBenutzer benutzer) {
         var vorschlaege = new ArrayList<Vorschlag>();
         vorschlaege.add(new Vorschlag("Maschine suchen", ChatAktion.MASCHINE_SUCHEN));
+        if (benutzer.istKunde()) {
+            vorschlaege.add(new Vorschlag("Meine Reservierungen", ChatAktion.RESERVIERUNGEN));
+        }
+        if (benutzer.darf(RESERVIERUNGEN_FREIGEBEN)) {
+            vorschlaege.add(new Vorschlag("Offene Anfragen", ChatAktion.OFFENE_ANFRAGEN));
+        }
+        if (benutzer.darf(RESERVIERUNGEN_ALLE_LESEN)) {
+            vorschlaege.add(new Vorschlag("Auswertung", ChatAktion.AUSWERTUNG));
+        }
         katalog.sichtbarFuer(benutzer).stream()
                 .filter(FaqEintrag::aufStart)
                 .limit(FAQ_AUF_START)

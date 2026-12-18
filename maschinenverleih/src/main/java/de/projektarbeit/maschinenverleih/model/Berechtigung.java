@@ -43,5 +43,8 @@ public enum Berechtigung {
     API_NUTZEN,
 
     /** Abrechnungsexport (Excel) fuer einen Zeitraum erstellen. */
-    ABRECHNUNG_EXPORTIEREN
+    ABRECHNUNG_EXPORTIEREN,
+
+    /** Hilfe-Assistent pflegen: haeufige Fragen, eigene Begriffe (Synonyme) und befristete Hinweise. */
+    CHAT_PFLEGEN
 }

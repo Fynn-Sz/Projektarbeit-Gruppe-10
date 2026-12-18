@@ -612,12 +612,22 @@ p {
     margin-left: auto;
 }
 
-/* Verwaltung (Ticket 2): Sieben Einträge passen mit Symbolen nicht in die Kopfzeile (Inhalt max. 1136 px) –
-   in der Zeile daher nur Text. Im aufgeklappten Menü (bis 1240 px) stehen die Symbole wieder davor.
-   "Passwort ändern" und "Abmelden" behalten ihr Symbol, sie sind in der Zeile nur Symbole. */
+/* Verwaltung (Ticket 2): Bis zu acht Einträge (Administrator) passen mit Symbolen nicht in die Kopfzeile
+   (Inhalt max. 1136 px) – in der Zeile daher nur Text und etwas engere Abstände. Im aufgeklappten Menü
+   (bis 1240 px) stehen die Symbole wieder davor. "Passwort ändern" und "Abmelden" behalten ihr Symbol, sie sind
+   in der Zeile nur Symbole. Zielgröße bleibt über 24 × 24 px (WCAG 2.5.8). */
 @media (min-width: 1241px) {
     .navigation--kompakt > ul:not(.nav-konto) svg {
         display: none;
+    }
+
+    .navigation--kompakt > ul:not(.nav-konto) {
+        gap: 0.125rem;
+    }
+
+    .navigation--kompakt > ul:not(.nav-konto) a {
+        padding-inline: 0.45rem;
+        font-size: 0.875rem;
     }
 }
 
@@ -1642,7 +1652,8 @@ main {
 .status-verfuegbar,
 .status-bestaetigt,
 .aktion-angelegt,
-.konto-aktiv {
+.konto-aktiv,
+.hinweis-aktiv {
     color: var(--gruen);
     background: var(--gruen-bg);
 }
@@ -1650,7 +1661,8 @@ main {
 .status-in_wartung,
 .status-angefragt,
 .aktion-geaendert,
-.konto-gesperrt {
+.konto-gesperrt,
+.hinweis-geplant {
     color: var(--gelb);
     background: var(--gelb-bg);
 }
@@ -2923,6 +2935,72 @@ a.anfragen-hinweis:focus-visible strong {
     justify-self: start;
 }
 
+/* Auswertung im Chat: Datentabelle, Zahlen rechtsbuendig. Ist sie breiter als das Fenster, scrollt nur der
+   Rahmen waagerecht (WCAG 1.4.10 erlaubt das bei Tabellen); chat.js macht ihn dann per Tastatur erreichbar. */
+.chat-tabelle-rahmen {
+    max-width: 100%;
+    overflow-x: auto;
+    border: 1px solid var(--linie-stark);
+    border-radius: var(--radius-klein);
+    background: var(--flaeche);
+}
+
+.chat-tabelle-rahmen:focus-visible {
+    outline-offset: 2px;
+}
+
+.chat-tabelle {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+    overflow-wrap: normal;
+}
+
+.chat-tabelle caption {
+    padding: 0.6rem 0.75rem 0.3rem;
+    text-align: left;
+    font-weight: 650;
+    color: var(--text);
+}
+
+.chat-tabelle th,
+.chat-tabelle td {
+    padding: 0.4rem 0.75rem;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid var(--linie);
+}
+
+.chat-tabelle thead th {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--label);
+    white-space: nowrap;
+}
+
+.chat-tabelle tbody th {
+    font-weight: 600;
+}
+
+.chat-tabelle .chat-zahl {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.chat-tabelle tbody tr:last-child th,
+.chat-tabelle tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+/* Summenzeile: doppelte Linie und fett - nicht nur ueber Farbe erkennbar */
+.chat-tabelle tfoot th,
+.chat-tabelle tfoot td {
+    border-top: 3px double var(--linie-stark);
+    border-bottom: 0;
+    font-weight: 700;
+}
+
 .chat-eingabe {
     padding: 0.75rem 1.25rem 1rem;
     border-top: 1px solid var(--linie);
@@ -2974,7 +3052,8 @@ a.anfragen-hinweis:focus-visible strong {
     .chat-nachricht,
     .chat-karte,
     .chat-zeitraum fieldset,
-    .chat-hinweis-text {
+    .chat-hinweis-text,
+    .chat-tabelle-rahmen {
         border: 1px solid CanvasText;
     }
 
@@ -2989,4 +3068,92 @@ a.anfragen-hinweis:focus-visible strong {
     .chat {
         display: none !important;
     }
+}
+
+/* ---------- Hilfe-Assistent pflegen (/assistent) ---------- */
+
+/* Lange Texte (Fragen, Hinweise) in Tabellen umbrechen statt die Tabelle zu verbreitern */
+.zelle-text {
+    min-width: 14rem;
+    max-width: 34rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+/* Hinweise mit Absatz und Liste (z. B. Stichwortformat) */
+.feld-hinweis p,
+.feld-hinweis ul {
+    margin: 0;
+}
+
+.feld-hinweis ul {
+    padding-left: 1.1rem;
+}
+
+.feld-hinweis p + ul,
+.feld-hinweis li + li {
+    margin-top: 0.2rem;
+}
+
+.feld-hinweis code,
+.platzhalter-liste code {
+    font-family: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+    font-size: 0.95em;
+    color: var(--akzent-text);
+}
+
+.platzhalter-hilfe {
+    padding: 0.85rem 1rem;
+    border: 1px solid var(--linie);
+    border-radius: var(--radius-klein);
+    background: var(--flaeche-2);
+}
+
+.platzhalter-titel {
+    margin: 0 0 0.3rem;
+    font-size: 0.9rem;
+    color: var(--label);
+}
+
+.platzhalter-liste {
+    display: grid;
+    gap: 0.35rem;
+    margin: 0.6rem 0 0;
+}
+
+.platzhalter-liste > div {
+    display: grid;
+    grid-template-columns: minmax(11.5rem, auto) 1fr;
+    gap: 0.75rem;
+    align-items: baseline;
+}
+
+.platzhalter-liste dt,
+.platzhalter-liste dd {
+    margin: 0;
+    font-size: 0.88rem;
+}
+
+.platzhalter-liste dd {
+    color: var(--text-2);
+}
+
+/* Schmal oder stark vergroessert: Platzhalter und Erklaerung untereinander (WCAG 1.4.10) */
+@media (max-width: 40em) {
+    .platzhalter-liste > div {
+        grid-template-columns: 1fr;
+        gap: 0.1rem;
+    }
+}
+
+/* Ankreuzfelder: Rollen nebeneinander, Optionen untereinander */
+.auswahl-raster {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    gap: 0.75rem 1.25rem;
+}
+
+.auswahl-stapel {
+    display: grid;
+    gap: 1rem;
 }

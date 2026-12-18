@@ -32,3 +32,24 @@ INSERT INTO kunde (kundennummer, kundentyp, firma, anrede, vorname, nachname, em
     ('K-0001', 'GEWERBE', 'Mustermann Bau GmbH', 'HERR', 'Max', 'Mustermann', 'max@mustermann-bau.de', '0521 123456',
      'Hauptstrasse 1', '33602', 'Bielefeld', 'DE123456789')
 ON CONFLICT DO NOTHING;
+
+-- Eigene Begriffe des Hilfe-Assistenten (Tabelle aus Migration 006, gepflegt unter /assistent):
+-- so nennen Kunden die Kategorien oft. Begriffe vereinheitlicht: klein, ae statt ä, ein Wort.
+INSERT INTO chat_synonym (begriff, kategorie_id)
+SELECT v.begriff, k.id
+FROM (VALUES
+    ('hebebuehne', 'Arbeitsbuehne'),
+    ('hubsteiger', 'Arbeitsbuehne'),
+    ('steiger',    'Arbeitsbuehne'),
+    ('ruettler',   'Verdichter'),
+    ('walze',      'Verdichter')
+) AS v(begriff, kategorie)
+JOIN kategorie k ON k.name = v.kategorie
+ON CONFLICT DO NOTHING;
+
+INSERT INTO chat_synonym (begriff, standort_id)
+SELECT 'gt', s.id FROM standort s WHERE s.name = 'Guetersloh'
+ON CONFLICT DO NOTHING;
+
+INSERT INTO chat_synonym (begriff, ersatz) VALUES ('tagessatz', 'tagesmiete')
+ON CONFLICT DO NOTHING;

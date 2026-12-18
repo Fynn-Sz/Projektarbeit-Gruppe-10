@@ -3,6 +3,7 @@ package de.projektarbeit.maschinenverleih.model;
 import static de.projektarbeit.maschinenverleih.model.Berechtigung.ABRECHNUNG_EXPORTIEREN;
 import static de.projektarbeit.maschinenverleih.model.Berechtigung.API_NUTZEN;
 import static de.projektarbeit.maschinenverleih.model.Berechtigung.BENUTZER_VERWALTEN;
+import static de.projektarbeit.maschinenverleih.model.Berechtigung.CHAT_PFLEGEN;
 import static de.projektarbeit.maschinenverleih.model.Berechtigung.EIGENE_KUNDENDATEN;
 import static de.projektarbeit.maschinenverleih.model.Berechtigung.HISTORIE_LESEN;
 import static de.projektarbeit.maschinenverleih.model.Berechtigung.RESERVIERUNGEN_ALLE_BEARBEITEN;
@@ -39,10 +40,11 @@ public enum Rolle {
      */
     SACHBEARBEITUNG("Sachbearbeitung",
             "Tagesgeschäft: Reservierungsanfragen von Kunden bestätigen oder ablehnen, für jeden Kunden "
-                    + "reservieren und stornieren, Maschinen und Kunden pflegen. Keine Benutzerverwaltung, "
-                    + "keine Abrechnung.",
+                    + "reservieren und stornieren, Maschinen und Kunden pflegen, den Hilfe-Assistenten pflegen. "
+                    + "Keine Benutzerverwaltung, keine Abrechnung.",
             EnumSet.of(STAMMDATEN_LESEN, STAMMDATEN_BEARBEITEN, HISTORIE_LESEN,
-                    RESERVIERUNGEN_ALLE_LESEN, RESERVIERUNGEN_ALLE_BEARBEITEN, RESERVIERUNGEN_FREIGEBEN)),
+                    RESERVIERUNGEN_ALLE_LESEN, RESERVIERUNGEN_ALLE_BEARBEITEN, RESERVIERUNGEN_FREIGEBEN,
+                    CHAT_PFLEGEN)),
 
     /** Controlling: sieht alles Abrechnungsrelevante, aendert aber nichts. */
     BUCHHALTUNG("Buchhaltung",

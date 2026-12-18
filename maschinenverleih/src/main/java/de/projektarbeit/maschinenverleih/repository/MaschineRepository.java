@@ -1,6 +1,7 @@
 package de.projektarbeit.maschinenverleih.repository;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -9,6 +10,7 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
 import de.projektarbeit.maschinenverleih.model.Maschine;
+import de.projektarbeit.maschinenverleih.model.MaschinenStatus;
 import jakarta.persistence.LockModeType;
 
 public interface MaschineRepository extends JpaRepository<Maschine, Long> {
@@ -50,6 +52,28 @@ public interface MaschineRepository extends JpaRepository<Maschine, Long> {
     Optional<Maschine> findeUndSperre(Long id);
 
     boolean existsByInventarnummer(String inventarnummer);
+
+    /** Hilfe-Assistent: alle Maschinen mit Kategorie und Standort, z. B. um Namen im Freitext zu erkennen. */
+    @Query("""
+            SELECT m FROM Maschine m
+            JOIN FETCH m.kategorie JOIN FETCH m.standort
+            ORDER BY m.bezeichnung, m.id
+            """)
+    List<Maschine> alleMitKategorieUndStandort();
+
+    /** Hilfe-Assistent ("Welche Maschinen sind neu?"): seit diesem Zeitpunkt angelegt, neueste zuerst. */
+    @Query("""
+            SELECT m FROM Maschine m
+            JOIN FETCH m.kategorie JOIN FETCH m.standort
+            WHERE m.erstelltAm >= :seit
+              AND m.status <> de.projektarbeit.maschinenverleih.model.MaschinenStatus.AUSSER_BETRIEB
+            ORDER BY m.erstelltAm DESC, m.id DESC
+            """)
+    List<Maschine> neueSeit(LocalDateTime seit);
+
+    long countByStatusNot(MaschinenStatus status);
+
+    long countByStatus(MaschinenStatus status);
 
     boolean existsByInventarnummerAndIdNot(String inventarnummer, Long id);
 }

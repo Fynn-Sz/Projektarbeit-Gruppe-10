@@ -209,13 +209,14 @@ class ChatIntegrationTest {
 
     @Test
     void kundeBekommtKeineFaqFuerMitarbeiter() throws Exception {
-        frage(kunde, Map.of("aktion", "FAQ", "parameter", Map.of("thema", "anfragen-bearbeiten")))
+        String anfragenBearbeiten = faqId("Wie bearbeite ich offene Anfragen?");
+        frage(kunde, Map.of("aktion", "FAQ", "parameter", Map.of("thema", anfragenBearbeiten)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.bausteine[0].typ").value("hinweis"))
                 .andExpect(content().string(not(containsString("Bestätigen"))));
         assertThat(verweigerteZugriffe(kunde)).isEqualTo(1);
         // Die Sachbearbeitung bekommt die Antwort
-        frage(sachbearbeitung, Map.of("aktion", "FAQ", "parameter", Map.of("thema", "anfragen-bearbeiten")))
+        frage(sachbearbeitung, Map.of("aktion", "FAQ", "parameter", Map.of("thema", anfragenBearbeiten)))
                 .andExpect(jsonPath("$.bausteine[0].typ").value("text"))
                 .andExpect(content().string(containsString("Anfrage ablehnen")))
                 .andExpect(jsonPath("$.bausteine[*].links[*].url", hasItem("/reservierungen?status=ANGEFRAGT")));
@@ -383,6 +384,10 @@ class ChatIntegrationTest {
         parameter.put(name1, wert1);
         parameter.put(name2, wert2);
         return parameter;
+    }
+
+    private String faqId(String frage) {
+        return jdbc.queryForObject("SELECT id FROM chat_faq WHERE frage = ?", Long.class, frage).toString();
     }
 
     private int verweigerteZugriffe(Benutzer benutzer) {

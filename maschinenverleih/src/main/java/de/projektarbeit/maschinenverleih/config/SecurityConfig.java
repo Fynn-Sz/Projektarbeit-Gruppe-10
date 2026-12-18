@@ -3,6 +3,7 @@ package de.projektarbeit.maschinenverleih.config;
 import static de.projektarbeit.maschinenverleih.model.Berechtigung.ABRECHNUNG_EXPORTIEREN;
 import static de.projektarbeit.maschinenverleih.model.Berechtigung.API_NUTZEN;
 import static de.projektarbeit.maschinenverleih.model.Berechtigung.BENUTZER_VERWALTEN;
+import static de.projektarbeit.maschinenverleih.model.Berechtigung.CHAT_PFLEGEN;
 import static de.projektarbeit.maschinenverleih.model.Berechtigung.EIGENE_KUNDENDATEN;
 import static de.projektarbeit.maschinenverleih.model.Berechtigung.HISTORIE_LESEN;
 import static de.projektarbeit.maschinenverleih.model.Berechtigung.RESERVIERUNGEN_ALLE_BEARBEITEN;
@@ -102,6 +103,11 @@ public class SecurityConfig {
                         .requestMatchers("/benutzer/**").hasAuthority(BENUTZER_VERWALTEN.name())
                         // Abrechnungsexport: Administrator und Buchhaltung
                         .requestMatchers("/abrechnung/**").hasAuthority(ABRECHNUNG_EXPORTIEREN.name())
+                        // Auswertung aus dem Hilfe-Assistenten (Excel): wer alle Reservierungen sieht. Den Umsatz
+                        // enthaelt sie nur mit ABRECHNUNG_EXPORTIEREN - das prueft der AuswertungService.
+                        .requestMatchers("/auswertung/**").hasAuthority(RESERVIERUNGEN_ALLE_LESEN.name())
+                        // Hilfe-Assistent pflegen (FAQ, eigene Begriffe, Hinweise): Administrator und Sachbearbeitung
+                        .requestMatchers("/assistent/**").hasAuthority(CHAT_PFLEGEN.name())
                         // Aenderungshistorie (Audit-Trail) einzelner Maschinen: Administrator und Sachbearbeitung
                         .requestMatchers("/maschinen/*/historie").hasAuthority(HISTORIE_LESEN.name())
                         // Maschinen- und Kundenliste nur ANSEHEN: auch die Buchhaltung
