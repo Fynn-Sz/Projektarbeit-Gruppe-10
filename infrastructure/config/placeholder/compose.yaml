@@ -1,0 +1,17 @@
+services:
+  placeholder:
+    image: nginx:alpine
+    container_name: maschinenverleih-placeholder
+    restart: unless-stopped
+
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:?BACKEND_PORT fehlt}:80"
+
+    volumes:
+      - ./html:/usr/share/nginx/html:ro
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
