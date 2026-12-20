@@ -23,6 +23,11 @@
                 wer hat wann was geändert. Neueste Einträge zuerst.</p>
         </div>
         <div class="aktionen">
+            <a class="btn btn-zweit" th:if="${aktuellerBenutzer.darf('TICKETS_ALLE_BEARBEITEN')}"
+               th:href="@{/tickets/neu(typ='WERKSTATT', maschine=${maschine.id})}">
+                <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#plus"/></svg>
+                Werkstattauftrag anlegen
+            </a>
             <a class="btn btn-zweit" th:href="@{/maschinen/{id}/bearbeiten(id=${maschine.id})}">
                 <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#bearbeiten"/></svg>
                 Bearbeiten

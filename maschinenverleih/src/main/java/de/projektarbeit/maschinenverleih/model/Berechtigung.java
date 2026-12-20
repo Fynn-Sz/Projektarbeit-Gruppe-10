@@ -46,5 +46,17 @@ public enum Berechtigung {
     ABRECHNUNG_EXPORTIEREN,
 
     /** Hilfe-Assistent pflegen: haeufige Fragen, eigene Begriffe (Synonyme) und befristete Hinweise. */
-    CHAT_PFLEGEN
+    CHAT_PFLEGEN,
+
+    /** Kunde: eigene Anliegen melden, ansehen, beantworten und geloeste wieder oeffnen. */
+    TICKETS_EIGENE,
+
+    /** Alle Tickets und internen Vorgaenge ansehen. */
+    TICKETS_ALLE_LESEN,
+
+    /**
+     * Tickets anlegen (auch fuer Kunden und interne Vorgaenge), uebernehmen, zuweisen, Prioritaet aendern,
+     * Kunden antworten, interne Notizen schreiben, loesen, schliessen und wieder oeffnen.
+     */
+    TICKETS_ALLE_BEARBEITEN
 }

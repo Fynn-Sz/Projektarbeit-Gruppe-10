@@ -22,16 +22,16 @@ Stand: Dezember 2026. Ersetzt das alte Konzept mit zwei Rollen (Kunde / Verwaltu
 
 | Rolle | Wer? | Aufgabe |
 |---|---|---|
-| **Administrator** | IT / Geschäftsleitung | alles Fachliche, außerdem als einzige Rolle Benutzer & Rollen und REST-API |
-| **Sachbearbeitung** | Mitarbeiter am Schalter / Telefon | Tagesgeschäft: **Kundenanfragen bestätigen oder ablehnen**, für Kunden buchen, Maschinen und Kunden pflegen, Änderungshistorie |
-| **Buchhaltung** | Rechnungswesen | liest alles für die Abrechnung, ändert nichts, exportiert Abrechnung als Excel |
-| **Kunde** | Mieter (Selbstbedienung) | Reservierungen für sich anfragen, eigene Reservierungen und Kundendaten |
+| **Administrator** | IT / Geschäftsleitung | alles Fachliche (inkl. Tickets), außerdem als einzige Rolle Benutzer & Rollen und REST-API |
+| **Sachbearbeitung** | Mitarbeiter am Schalter / Telefon | Tagesgeschäft: **Kundenanfragen bestätigen oder ablehnen**, Anliegen und interne Tickets bearbeiten, für Kunden buchen, Maschinen und Kunden pflegen, Änderungshistorie |
+| **Buchhaltung** | Rechnungswesen | liest Reservierungen und Stammdaten für die Abrechnung (kein Zugriff auf Historie und Tickets), ändert nichts, exportiert Abrechnung als Excel |
+| **Kunde** | Mieter (Selbstbedienung) | Reservierungen für sich anfragen, eigene Reservierungen und Kundendaten, Anliegen zu eigenen Reservierungen melden |
 
 Die Buchhaltung bekommt bewusst **keinen** Zugriff auf das Audit-Log (Änderungshistorie). Das ist eine Vorgabe der
 Fachseite: Die Historie dient der Nachvollziehbarkeit von Änderungen (GoBD) und gehört zur Sachbearbeitung und
 Administration.
 
-Der Administrator hat **keine** Kundenrechte (`RESERVIERUNGEN_EIGENE`, `EIGENE_KUNDENDATEN`), weil ein
+Der Administrator hat **keine** Kundenrechte (`RESERVIERUNGEN_EIGENE`, `EIGENE_KUNDENDATEN`, `TICKETS_EIGENE`), weil ein
 Mitarbeiterkonto nie an einen Kunden gebunden ist. Das stellen sowohl die Datenbank als auch ein Test sicher.
 
 ## Berechtigungsmatrix
@@ -50,6 +50,9 @@ Mitarbeiterkonto nie an einen Kunden gebunden ist. Das stellen sowohl die Datenb
 | `BENUTZER_VERWALTEN` | ✔ | – | – | – |
 | `API_NUTZEN`: REST-API und Swagger | ✔ | – | – | – |
 | `CHAT_PFLEGEN`: Hilfe-Assistent pflegen (häufige Fragen, eigene Begriffe, befristete Hinweise) | ✔ | ✔ | – | – |
+| `TICKETS_ALLE_LESEN`: alle Kundenanliegen und internen Tickets einsehen | ✔ | ✔ | – | – |
+| `TICKETS_ALLE_BEARBEITEN`: Tickets anlegen, übernehmen, zuweisen, beantworten, interne Notizen, lösen, schließen | ✔ | ✔ | – | – |
+| `TICKETS_EIGENE`: eigene Anliegen melden, einsehen, beantworten und wieder öffnen | – | – | – | ✔ |
 
 ## Seiten je Rolle (HTTP-Status)
 
@@ -71,7 +74,13 @@ Security-Filterkette und Datenbank.
 | `/benutzer` | 200 | 403 | 403 | 403 |
 | `/api/**`, Swagger | 200 | 403 | 403 | 403 |
 | `/meine-daten` | 403 | 403 | 403 | 200 |
+| `/tickets`, `/tickets/neu`, `/tickets/neu?typ=STOERUNG` | 200 | 200 | 403 | 200 |
+| `/tickets/neu?typ=STOERUNG&reservierung={fremde id}` | 200 | 200 | 403 | 403 |
+| `/tickets/neu?typ=WERKSTATT&maschine={id}` | 200 | 200 | 403 | 403 |
+| `/tickets/{fremde id}` | 200 | 200 | 403 | 403 |
 | POST `/reservierungen/{id}/bestaetigen`, `…/ablehnen` | erlaubt | erlaubt | 403 | 403 |
+| POST `/tickets`, `/tickets/{id}/antwort`, `…/wiedereroeffnen` | erlaubt | erlaubt (eigene: Kunde) | 403 | erlaubt (nur eigene) |
+| POST `/tickets/{id}/notiz`, `…/uebernehmen`, `…/zuweisen`, `…/prioritaet`, `…/loesen`, `…/schliessen` | erlaubt | erlaubt | 403 | 403 |
 
 ## Freigabe von Kundenanfragen (Aufgabe der Sachbearbeitung)
 
@@ -156,14 +165,19 @@ Die Excel-Datei hat vier Blätter: **Positionen**, **Summen je Kunde**, **Auslas
   Begründung, alle anderen Status ohne.
 - Teilindex für die offenen Anfragen.
 
-**Beide Migrationen müssen der Reihe nach vor dem Start der neuen Version auf dem Server laufen.**
+`db/migrationen/007_ticketsystem.sql`, ebenfalls idempotent:
+
+- Tabellen `ticket` und `ticket_nachricht` mit `CHECK`-Regeln für Vorgangsarten, Status, Prioritäten, Kanäle und Pflichtbezüge (`WERKSTATT`, `RUECKGABE`) sowie Teilindex auf offene Tickets.
+
+**Alle Migrationen müssen der Reihe nach vor dem Start der neuen Version auf dem Server laufen.**
 
 ## Tests
 
 | Test | Prüft |
 |---|---|
-| `model/RolleTest` | Rechte je Rolle als Tabelle, Admin ohne Kundenrechte, nur Admin verwaltet Benutzer/API |
-| `security/RechteMatrixIntegrationTest` | Matrix oben (20 Adressen × 4 Rollen), Audit je Ablehnung, Buchhaltung kann auch mit gebauten POST-Anfragen nichts ändern, keine Knöpfe zum Ändern, Sachbearbeitung bucht für andere, keine Rechteausweitung |
+| `model/RolleTest` | Rechte je Rolle als Tabelle, Admin ohne Kundenrechte (inkl. `TICKETS_EIGENE`), Buchhaltung ohne Ticketrechte, nur Admin verwaltet Benutzer/API |
+| `security/RechteMatrixIntegrationTest` | Matrix oben (26 Adressen × 4 Rollen), Audit je Ablehnung, Buchhaltung kann auch mit gebauten POST-Anfragen nichts ändern (inkl. aller 9 Ticket-POST-Endpunkte), keine Knöpfe zum Ändern, Sachbearbeitung bucht für andere, keine Rechteausweitung |
+| `security/TicketIntegrationTest` | Anliegen anlegen und Sichtbarkeit je Kunde, 403 + Audit bei fremden Tickets/Reservierungen/Kunden-IDs und internen Vorgangsarten, Pflichtbezüge (`RUECKGABE`, `WERKSTATT`), Priorität und Kanal serverseitig, Trennung interner Notizen und Mitarbeiter-Benutzernamen, alle Statusübergänge (inkl. 409 bei `GESCHLOSSEN` und Doppelübernahme), Zuweisungsregeln, Audit-Log ohne Freitexte, Löschsperre an Maschinen, Stundendrossel |
 | `security/FreigabeIntegrationTest` | Kunde fragt an (Maschine vorgemerkt, Doppelanfrage abgelehnt), Sachbearbeitung/Admin bestätigt, Ablehnen nur mit Begründung (Maschine wieder frei, Kunde sieht den Grund), nur offene Anfragen entscheidbar, Buchhaltung/Kunde → 403 auch mit gebauten Anfragen und direkt am Service, Kunde zieht zurück, Mitarbeiter darf nicht kommentarlos stornieren, Mail-Events, Startseiten-Hinweis, Statusfilter |
 | `service/AbrechnungIntegrationTest` | Tage über Monatsgrenzen, Preis-Snapshot nach Preiserhöhung, MwSt., Stornos, ungültige Zeiträume, `@PreAuthorize`, Excel-Inhalt (Blätter, Formeln, Formel-Injektion), Audit-Eintrag |
 | `security/SicherheitRollenIntegrationTest`, `BenutzerVerwaltungIntegrationTest`, `LetzterAdminSperreIntegrationTest` | bestehende Tests, an die neuen Rollen angepasst |

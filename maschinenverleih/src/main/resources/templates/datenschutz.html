@@ -32,6 +32,7 @@
             <li><a href="#kontakt">Kontakt per E-Mail</a></li>
             <li><a href="#aenderungsprotokoll">Änderungsprotokoll</a></li>
             <li><a href="#hilfe-assistent">Hilfe-Assistent (Chat)</a></li>
+            <li th:if="${tickets}"><a href="#tickets">Anliegen an den Kundenservice (Ticketsystem)</a></li>
             <li th:if="${googleAnmeldung}"><a href="#google">Anmeldung mit Google</a></li>
             <li><a href="#empfaenger">Empfänger und Drittländer</a></li>
             <li><a href="#bereitstellung">Pflicht zur Bereitstellung</a></li>
@@ -240,6 +241,36 @@
                 Schutz vor Missbrauch.</p>
         </section>
 
+        <!-- Ticketsystem (US 17): erst sichtbar mit app.datenschutz.tickets=true -->
+        <section id="tickets" aria-labelledby="tickets-titel" th:if="${tickets}">
+            <h2 id="tickets-titel">Anliegen an den Kundenservice (Ticketsystem)</h2>
+            <p>Nach der Anmeldung können Sie Störungen, Schäden, Reklamationen, Rechnungsfragen oder allgemeine Fragen
+                online melden und den Bearbeitungsstand unter „Meine Anliegen“ verfolgen. Außerdem dokumentiert unsere
+                Sachbearbeitung bei Bedarf Abweichungen bei der Rücknahme einer Maschine. Wir verarbeiten dabei:</p>
+            <ul>
+                <li>Art des Anliegens, Betreff, Beschreibung sowie den Nachrichtenverlauf</li>
+                <li>Bezug zu Ihrer Reservierung und der betroffenen Maschine</li>
+                <li>Bearbeitungsstatus, Lösung bzw. Abschlussgrund und Zeitpunkte (Eingang, letzte Aktivität, Lösung,
+                    Abschluss)</li>
+                <li>intern durch unsere Sachbearbeitung: Dringlichkeit, Eingangskanal, zuständige Bearbeitung und
+                    interne Bearbeitungsnotizen (für Kunden nicht sichtbar)</li>
+            </ul>
+            <p>Zum Schutz vor Missbrauch zählt die Anwendung im Arbeitsspeicher für eine Stunde, wie viele neue
+                Anliegen ein Kundenkonto absendet. Im Änderungsprotokoll werden zu Anliegen und Nachrichten
+                ausschließlich Status, Zuständigkeit und Zeitpunkte vermerkt – keine Betreffzeilen und keine
+                Nachrichtentexte.</p>
+            <p>Zweck ist die Bearbeitung Ihrer Meldungen und Rückfragen (einschließlich gesetzlicher Mängelanzeigen
+                nach § 536c BGB) sowie die Nachvollziehbarkeit von Vorgängen rund um die Miete. Rechtsgrundlage ist
+                Art. 6 Abs. 1 lit. b DSGVO (Mietvertrag), für interne Notizen, Missbrauchsschutz und Protokollierung
+                Art. 6 Abs. 1 lit. f DSGVO – unser berechtigtes Interesse sind eine geordnete Bearbeitung und die
+                Verteidigung von Rechtsansprüchen.</p>
+            <p>Wir löschen abgeschlossene Anliegen <strong>6 Monate nach dem Schließen</strong>. Betrifft ein Vorgang
+                eine Rechnungsfrage oder eine Reklamation mit Bedeutung als Handels- oder Geschäftsbrief, bewahren wir
+                ihn aufgrund gesetzlicher Aufbewahrungspflichten <strong>6 Jahre</strong> lang auf (§ 257 HGB, § 147
+                AO, Art. 6 Abs. 1 lit. c DSGVO) – im Rahmen dieser Schul-Projektarbeit jedoch spätestens bis zum
+                Projektende.</p>
+        </section>
+
         <!-- Geplant: erst sichtbar mit app.datenschutz.google-anmeldung=true -->
         <section id="google" aria-labelledby="google-titel" th:if="${googleAnmeldung}">
             <h2 id="google-titel">Anmeldung mit Google</h2>
@@ -301,7 +332,8 @@
         <section id="widerspruch" aria-labelledby="widerspruch-titel" class="hervorgehoben">
             <h2 id="widerspruch-titel">Widerspruchsrecht (Art. 21 DSGVO)</h2>
             <p><strong>Soweit wir Ihre Daten auf Grundlage von Art. 6 Abs. 1 lit. f DSGVO verarbeiten (Protokolldateien,
-                Kontosicherheit, interne Bemerkungen, Änderungsprotokoll, Kontakt per E-Mail, Hilfe-Assistent), können
+                Kontosicherheit, interne Bemerkungen, Änderungsprotokoll, Kontakt per E-Mail, Hilfe-Assistent<th:block
+                        th:if="${tickets}">, Ticketsystem</th:block>), können
                 Sie aus Gründen, die sich aus Ihrer besonderen Situation ergeben,
                 jederzeit widersprechen. Wir verarbeiten die Daten dann nicht mehr, es sei denn, wir können zwingende
                 schutzwürdige Gründe nachweisen, die Ihre Interessen, Rechte und Freiheiten überwiegen, oder die

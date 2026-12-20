@@ -1,6 +1,8 @@
 package de.projektarbeit.maschinenverleih.chat;
 
 import static de.projektarbeit.maschinenverleih.model.Berechtigung.ABRECHNUNG_EXPORTIEREN;
+import static de.projektarbeit.maschinenverleih.model.Berechtigung.TICKETS_ALLE_LESEN;
+import static de.projektarbeit.maschinenverleih.model.Berechtigung.TICKETS_EIGENE;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -52,8 +54,14 @@ public class ThemenHandler implements ChatHandler {
         if (benutzer.istKunde()) {
             beispiele.add("„Ist meine Anfrage bestätigt?“");
         }
+        if (benutzer.darf(TICKETS_EIGENE)) {
+            beispiele.add("„Stand meines Anliegens“ oder „Der Minibagger funktioniert nicht“");
+        }
         if (benutzer.siehtAlleReservierungen()) {
             beispiele.add("„Wie viele offene Anfragen gibt es?“");
+            if (benutzer.darf(TICKETS_ALLE_LESEN)) {
+                beispiele.add("„Wie viele offene Tickets gibt es?“");
+            }
             beispiele.add("„Ist Reservierung #12 bestätigt?“");
             beispiele.add(benutzer.darf(ABRECHNUNG_EXPORTIEREN)
                     ? "„Umsatz 2026 pro Monat“"

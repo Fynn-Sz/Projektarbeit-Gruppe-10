@@ -12,6 +12,9 @@ import static de.projektarbeit.maschinenverleih.model.Berechtigung.RESERVIERUNGE
 import static de.projektarbeit.maschinenverleih.model.Berechtigung.RESERVIERUNGEN_FREIGEBEN;
 import static de.projektarbeit.maschinenverleih.model.Berechtigung.STAMMDATEN_BEARBEITEN;
 import static de.projektarbeit.maschinenverleih.model.Berechtigung.STAMMDATEN_LESEN;
+import static de.projektarbeit.maschinenverleih.model.Berechtigung.TICKETS_ALLE_BEARBEITEN;
+import static de.projektarbeit.maschinenverleih.model.Berechtigung.TICKETS_ALLE_LESEN;
+import static de.projektarbeit.maschinenverleih.model.Berechtigung.TICKETS_EIGENE;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.Arrays;
@@ -31,14 +34,16 @@ class RolleTest {
         erwartet.removeAll(Rolle.KUNDE.getBerechtigungen());
         assertThat(Rolle.ADMINISTRATOR.getBerechtigungen()).isEqualTo(erwartet);
         // Sonst wuerde ZugriffsPruefung den Administrator auch als Kunden behandeln
-        assertThat(Rolle.ADMINISTRATOR.getBerechtigungen()).doesNotContain(RESERVIERUNGEN_EIGENE, EIGENE_KUNDENDATEN);
+        assertThat(Rolle.ADMINISTRATOR.getBerechtigungen())
+                .doesNotContain(RESERVIERUNGEN_EIGENE, EIGENE_KUNDENDATEN, TICKETS_EIGENE);
     }
 
     @Test
     void mitarbeiterrolleUndKundenrechteSchliessenSichAus() {
         for (Rolle rolle : Rolle.values()) {
-            boolean mitarbeiter = rolle.hat(RESERVIERUNGEN_ALLE_LESEN);
-            boolean kunde = rolle.hat(RESERVIERUNGEN_EIGENE) || rolle.hat(EIGENE_KUNDENDATEN);
+            boolean mitarbeiter = rolle.hat(RESERVIERUNGEN_ALLE_LESEN) || rolle.hat(TICKETS_ALLE_LESEN);
+            boolean kunde = rolle.hat(RESERVIERUNGEN_EIGENE) || rolle.hat(EIGENE_KUNDENDATEN)
+                    || rolle.hat(TICKETS_EIGENE);
             assertThat(mitarbeiter && kunde).as(rolle.name()).isFalse();
             assertThat(rolle.brauchtKunde()).as(rolle.name()).isEqualTo(kunde);
         }
@@ -48,7 +53,16 @@ class RolleTest {
     void sachbearbeitungMachtDasTagesgeschaeftOhneBenutzerApiUndAbrechnung() {
         assertThat(Rolle.SACHBEARBEITUNG.getBerechtigungen()).containsExactlyInAnyOrder(
                 STAMMDATEN_LESEN, STAMMDATEN_BEARBEITEN, HISTORIE_LESEN,
-                RESERVIERUNGEN_ALLE_LESEN, RESERVIERUNGEN_ALLE_BEARBEITEN, RESERVIERUNGEN_FREIGEBEN, CHAT_PFLEGEN);
+                RESERVIERUNGEN_ALLE_LESEN, RESERVIERUNGEN_ALLE_BEARBEITEN, RESERVIERUNGEN_FREIGEBEN, CHAT_PFLEGEN,
+                TICKETS_ALLE_LESEN, TICKETS_ALLE_BEARBEITEN);
+    }
+
+    @Test
+    void ticketsSehenUndBearbeitenAlleNurAdministratorUndSachbearbeitung() {
+        assertThat(Arrays.stream(Rolle.values()).filter(r -> r.hat(TICKETS_ALLE_LESEN)))
+                .containsExactly(Rolle.ADMINISTRATOR, Rolle.SACHBEARBEITUNG);
+        assertThat(Arrays.stream(Rolle.values()).filter(r -> r.hat(TICKETS_ALLE_BEARBEITEN)))
+                .containsExactly(Rolle.ADMINISTRATOR, Rolle.SACHBEARBEITUNG);
     }
 
     @Test
@@ -67,14 +81,16 @@ class RolleTest {
     void buchhaltungLiestNurUndExportiertDieAbrechnung() {
         assertThat(Rolle.BUCHHALTUNG.getBerechtigungen()).containsExactlyInAnyOrder(
                 STAMMDATEN_LESEN, RESERVIERUNGEN_ALLE_LESEN, ABRECHNUNG_EXPORTIEREN);
-        // keine einzige aendernde Berechtigung - und kein Audit-Trail (Wunsch der Fachseite)
+        // keine einzige aendernde Berechtigung, keine Tickets und kein Audit-Trail (Wunsch der Fachseite)
         assertThat(Rolle.BUCHHALTUNG.getBerechtigungen()).doesNotContain(STAMMDATEN_BEARBEITEN,
-                RESERVIERUNGEN_ALLE_BEARBEITEN, RESERVIERUNGEN_FREIGEBEN, BENUTZER_VERWALTEN, HISTORIE_LESEN, API_NUTZEN);
+                RESERVIERUNGEN_ALLE_BEARBEITEN, RESERVIERUNGEN_FREIGEBEN, BENUTZER_VERWALTEN, HISTORIE_LESEN, API_NUTZEN,
+                TICKETS_ALLE_LESEN, TICKETS_ALLE_BEARBEITEN, TICKETS_EIGENE);
     }
 
     @Test
     void kundeSiehtNurEigeneDaten() {
-        assertThat(Rolle.KUNDE.getBerechtigungen()).containsExactlyInAnyOrder(RESERVIERUNGEN_EIGENE, EIGENE_KUNDENDATEN);
+        assertThat(Rolle.KUNDE.getBerechtigungen())
+                .containsExactlyInAnyOrder(RESERVIERUNGEN_EIGENE, EIGENE_KUNDENDATEN, TICKETS_EIGENE);
     }
 
     @Test

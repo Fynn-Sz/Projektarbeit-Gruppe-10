@@ -12,6 +12,9 @@ import static de.projektarbeit.maschinenverleih.model.Berechtigung.RESERVIERUNGE
 import static de.projektarbeit.maschinenverleih.model.Berechtigung.RESERVIERUNGEN_FREIGEBEN;
 import static de.projektarbeit.maschinenverleih.model.Berechtigung.STAMMDATEN_BEARBEITEN;
 import static de.projektarbeit.maschinenverleih.model.Berechtigung.STAMMDATEN_LESEN;
+import static de.projektarbeit.maschinenverleih.model.Berechtigung.TICKETS_ALLE_BEARBEITEN;
+import static de.projektarbeit.maschinenverleih.model.Berechtigung.TICKETS_ALLE_LESEN;
+import static de.projektarbeit.maschinenverleih.model.Berechtigung.TICKETS_EIGENE;
 
 import java.util.Set;
 
@@ -131,6 +134,17 @@ public class SecurityConfig {
                         // Welche einzelnen Reservierungen ein Kunde sieht, prueft ZugriffsPruefung im Controller.
                         .requestMatchers("/reservierungen/**")
                         .hasAnyAuthority(RESERVIERUNGEN_ALLE_LESEN.name(), RESERVIERUNGEN_EIGENE.name())
+                        // Ticketsystem (US 17): Buchhaltung hat keinen Zugriff; Mitarbeiter-Aktionen zuerst
+                        .requestMatchers(HttpMethod.POST, "/tickets/*/notiz", "/tickets/*/uebernehmen",
+                                "/tickets/*/zuweisen", "/tickets/*/prioritaet", "/tickets/*/loesen",
+                                "/tickets/*/schliessen")
+                        .hasAuthority(TICKETS_ALLE_BEARBEITEN.name())
+                        .requestMatchers("/tickets/neu")
+                        .hasAnyAuthority(TICKETS_ALLE_BEARBEITEN.name(), TICKETS_EIGENE.name())
+                        .requestMatchers(HttpMethod.POST, "/tickets", "/tickets/*/antwort", "/tickets/*/wiedereroeffnen")
+                        .hasAnyAuthority(TICKETS_ALLE_BEARBEITEN.name(), TICKETS_EIGENE.name())
+                        .requestMatchers("/tickets/**")
+                        .hasAnyAuthority(TICKETS_ALLE_LESEN.name(), TICKETS_EIGENE.name())
                         // Hilfe-Assistent: jeder Angemeldete, nie ohne Anmeldung. Was er darin darf (z. B. die
                         // Maschinensuche), prueft der ChatService mit denselben Berechtigungen wie oben.
                         .requestMatchers("/chat/**").authenticated()

@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::#seite})}">
+<head>
+    <title th:text="(${mitarbeiterSicht} ? 'Ticket anlegen' : 'Anliegen melden') + ' – Maschinenverleih'">Anliegen melden – Maschinenverleih</title>
+</head>
+<body>
+<div id="seite">
+    <nav class="brotkrumen" aria-label="Brotkrumen">
+        <ol>
+            <li><a th:href="@{/tickets}" th:text="${mitarbeiterSicht} ? 'Tickets' : 'Meine Anliegen'">Meine Anliegen</a></li>
+            <li aria-current="page" th:text="${mitarbeiterSicht} ? 'Ticket anlegen' : 'Anliegen melden'">Anliegen melden</li>
+        </ol>
+    </nav>
+
+    <div class="seitenkopf">
+        <div>
+            <span class="ueberzeile" th:text="${mitarbeiterSicht} ? 'Ticketsystem' : 'Kundenservice'">Kundenservice</span>
+            <h1 th:text="${mitarbeiterSicht} ? 'Ticket anlegen' : 'Anliegen melden'">Anliegen melden</h1>
+            <p th:unless="${mitarbeiterSicht}">Wählen Sie aus, worum es geht. Im nächsten Schritt beschreiben Sie Ihr
+                Anliegen und ordnen es bei Bedarf einer Reservierung zu.</p>
+            <p th:if="${mitarbeiterSicht}">Wählen Sie die Vorgangsart – für eine telefonische Kundenmeldung oder einen
+                internen Vorgang zu Rücknahme bzw. Werkstatt.</p>
+        </div>
+    </div>
+
+    <div class="meldung meldung--info">
+        <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#warnung"/></svg>
+        <p>Bei Gefahr für Personen wählen Sie sofort den <strong>Notruf 112</strong>. Ist eine Maschine ausgefallen und
+            es eilt, rufen Sie uns zusätzlich unter <a th:replace="~{impressum :: telefon}" href="/impressum">Telefon</a>
+            an – die Kontaktdaten stehen auch im <a th:href="@{/impressum}">Impressum</a>.</p>
+    </div>
+
+    <section aria-labelledby="kundentypen-titel">
+        <h2 id="kundentypen-titel" th:text="${mitarbeiterSicht} ? 'Kundenanliegen' : 'Worum geht es?'">Worum geht es?</h2>
+        <ul class="typauswahl">
+            <li th:each="t : ${kundenTypen}">
+                <a class="typauswahl-link"
+                   th:href="@{/tickets/neu(typ=${t.name()}, reservierung=${reservierung}, kanal=${kanal})}">
+                    <span class="typauswahl-inhalt">
+                        <strong th:text="${t.bezeichnung}">Störung / Ausfall</strong>
+                        <span th:text="${t.kurzbeschreibung}">Eine gemietete Maschine funktioniert nicht oder ist ausgefallen.</span>
+                    </span>
+                    <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#pfeil"/></svg>
+                </a>
+            </li>
+        </ul>
+    </section>
+
+    <section class="abstand-oben" aria-labelledby="internetypen-titel" th:if="${mitarbeiterSicht and !#lists.isEmpty(interneTypen)}">
+        <h2 id="internetypen-titel">Interne Vorgänge</h2>
+        <ul class="typauswahl">
+            <li th:each="t : ${interneTypen}">
+                <a class="typauswahl-link"
+                   th:href="${t.name() == 'WERKSTATT'}
+                        ? @{/tickets/neu(typ=${t.name()}, maschine=${maschine})}
+                        : @{/tickets/neu(typ=${t.name()}, reservierung=${reservierung})}">
+                    <span class="typauswahl-inhalt">
+                        <strong th:text="${t.bezeichnung}">Werkstattauftrag</strong>
+                        <span th:text="${t.kurzbeschreibung}">Reparatur, Wartung oder Prüfung einer Maschine.</span>
+                    </span>
+                    <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#pfeil"/></svg>
+                </a>
+            </li>
+        </ul>
+    </section>
+</div>
+</body>
+</html>

@@ -87,6 +87,28 @@
             Eine Ihrer Anfragen wird gerade geprüft.</p>
     </div>
 
+    <!-- Einstieg ins Ticketsystem (US 17): Mitarbeiter haben keinen eigenen Menuepunkt in der Kopfzeile -->
+    <a class="meldung meldung--info anfragen-hinweis"
+       th:if="${aktuellerBenutzer.darf('TICKETS_ALLE_LESEN') and ticketKennzahlen != null and ticketKennzahlen.offen > 0}"
+       th:href="@{/tickets}">
+        <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#sprechblase"/></svg>
+        <span><strong th:text="${ticketKennzahlen.offen == 1} ? '1 offenes Ticket' : ${ticketKennzahlen.offen} + ' offene Tickets'">4 offene Tickets</strong>
+            <span th:text="'(davon ' + ${ticketKennzahlen.nichtZugewiesen} + ' nicht zugewiesen, ' + ${ticketKennzahlen.kritisch} + ' kritisch)'">(davon 1 nicht zugewiesen, 1 kritisch)</span>
+            – jetzt ansehen</span>
+    </a>
+    <p class="ticket-start-hinweis"
+       th:if="${aktuellerBenutzer.darf('TICKETS_ALLE_LESEN') and ticketKennzahlen != null and ticketKennzahlen.offen == 0}">
+        <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#sprechblase"/></svg>
+        <a th:href="@{/tickets}">Keine offenen Tickets – zur Ticketliste</a>
+    </p>
+    <a class="meldung meldung--info anfragen-hinweis"
+       th:if="${aktuellerBenutzer.darf('TICKETS_EIGENE') and ticketsWartenAufKunde != null and ticketsWartenAufKunde > 0}"
+       th:href="@{/tickets}">
+        <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#sprechblase"/></svg>
+        <span><strong th:text="${ticketsWartenAufKunde == 1} ? '1 Ihrer Anliegen wartet' : ${ticketsWartenAufKunde} + ' Ihrer Anliegen warten'">2 Ihrer Anliegen warten</strong>
+            auf Ihre Rückmeldung – jetzt ansehen</span>
+    </a>
+
     <!-- Mitarbeiter: Gesamtbestand und alle Reservierungen. Kunde: nur eigene Reservierungen (Ticket 2) -->
     <section aria-labelledby="kennzahlen-titel" th:with="mitarbeiter=${aktuellerBenutzer.mitarbeiter}">
         <h2 id="kennzahlen-titel" class="sr-only">Kennzahlen</h2>

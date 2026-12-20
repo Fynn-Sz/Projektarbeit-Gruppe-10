@@ -629,6 +629,14 @@ p {
         padding-inline: 0.45rem;
         font-size: 0.875rem;
     }
+
+    /* Kunde mit 5 Eintraegen ("Meine Anliegen", US 17): behaelt die Symbole, passt mit leicht strafferem
+       Innenabstand ab 1241 px in die 1136-px-Zeile ohne waagrechtes Scrollen. */
+    .navigation:not(.navigation--kompakt) > ul:not(.nav-konto) a {
+        gap: 0.35rem;
+        padding-inline: 0.52rem;
+        font-size: 0.875rem;
+    }
 }
 
 /* Sehr schmale Bildschirme (320 px, 400 % Zoom): Kopfzeile ohne waagerechtes Scrollen (WCAG 1.4.10) */
@@ -1651,6 +1659,7 @@ main {
 
 .status-verfuegbar,
 .status-bestaetigt,
+.status-geloest,
 .aktion-angelegt,
 .konto-aktiv,
 .hinweis-aktiv {
@@ -1660,6 +1669,9 @@ main {
 
 .status-in_wartung,
 .status-angefragt,
+.status-wartet_auf_kunde,
+.prioritaet-hoch,
+.ticket-intern-plakette,
 .aktion-geaendert,
 .konto-gesperrt,
 .hinweis-geplant {
@@ -1669,14 +1681,24 @@ main {
 
 .status-ausser_betrieb,
 .status-abgelehnt,
+.prioritaet-kritisch,
 .aktion-geloescht,
 .konto-deaktiviert {
     color: var(--rot);
     background: var(--rot-bg);
 }
 
+.status-in_bearbeitung,
+.status-geschlossen,
+.prioritaet-normal,
+.prioritaet-niedrig {
+    color: var(--grau);
+    background: var(--grau-bg);
+}
+
 /* Rollen: Administrator orange, Sachbearbeitung gruen, Buchhaltung gelb, Kunde in der neutralen
    Grundfarbe der Plakette. Nur die schon geprueften Zustandsfarben (Kontrast >= 5,9 : 1 auf der Plakette). */
+.status-neu,
 .aktion-importiert,
 .rolle-administrator {
     color: var(--orange-hell);
@@ -3156,4 +3178,318 @@ a.anfragen-hinweis:focus-visible strong {
 .auswahl-stapel {
     display: grid;
     gap: 1rem;
+}
+
+/* ---------- Ticketsystem (US 17) ---------- */
+
+.typauswahl {
+    display: grid;
+    gap: 0.75rem;
+    margin: 0.75rem 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.typauswahl-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.1rem 1.25rem;
+    border: 1px solid var(--linie-stark);
+    border-radius: var(--radius);
+    background: var(--flaeche);
+    color: var(--text);
+    text-decoration: none;
+    transition: border-color 0.15s, background-color 0.15s, transform 0.15s;
+}
+
+.typauswahl-link:hover {
+    color: var(--text);
+    border-color: var(--orange);
+    background: var(--flaeche-2);
+    transform: translateY(-1px);
+}
+
+.typauswahl-link svg {
+    width: 1.2rem;
+    height: 1.2rem;
+    color: var(--orange-hell);
+}
+
+.typauswahl-inhalt {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+}
+
+.typauswahl-inhalt strong {
+    font-size: 1.05rem;
+    color: var(--orange-hell);
+}
+
+.typauswahl-inhalt span {
+    color: var(--text-2);
+    font-size: 0.93rem;
+}
+
+.ticket-art-zeile {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1.25rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--linie);
+    border-radius: var(--radius-klein);
+    background: var(--flaeche-2);
+}
+
+.ticket-art-zeile a {
+    display: inline-block;
+    padding-block: 0.2rem; /* WCAG 2.5.8: Zielgroesse >= 24 px */
+    font-weight: 600;
+}
+
+/* Radio-Gruppen fuer die Dringlichkeitsfragen (jeweils eigenes fieldset/legend, WCAG 1.3.1) */
+.feldgruppe .radio-gruppe {
+    margin: 0;
+    padding: 0.85rem 1rem 0.95rem;
+    border: 1px solid var(--linie-stark);
+    border-radius: var(--radius-klein);
+    background: var(--flaeche-2);
+}
+
+.feldgruppe .radio-gruppe legend {
+    display: block;
+    width: auto;
+    margin-bottom: 0.45rem;
+    padding: 0 0.35rem;
+    font-size: 0.92rem;
+    font-weight: 600;
+    letter-spacing: normal;
+    text-transform: none;
+    color: var(--label);
+}
+
+.feldgruppe .radio-gruppe legend::after {
+    display: none;
+}
+
+.radio-optionen {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem 1.75rem;
+}
+
+.radio-option {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    min-height: 2rem;
+}
+
+.radio-option input[type="radio"],
+.radio-option input[type="checkbox"] {
+    width: 1.25rem;
+    height: 1.25rem;
+    margin: 0;
+    accent-color: var(--orange);
+    cursor: pointer;
+}
+
+.radio-option label {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--text);
+    cursor: pointer;
+}
+
+.ticket-titel-link {
+    color: var(--orange-hell);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.ticket-titel-link:hover {
+    color: var(--link-hover);
+}
+
+.ticket-box-titel {
+    margin: 0 0 0.3rem;
+    font-size: 1.08rem;
+    color: var(--text);
+}
+
+.ticket-verlauf {
+    display: grid;
+    gap: 1rem;
+    margin: 0.75rem 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.ticket-beitrag-kopf {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem 1rem;
+    margin-bottom: 0.75rem;
+    padding-bottom: 0.6rem;
+    border-bottom: 1px solid var(--linie);
+}
+
+.ticket-beitrag-kopf h3 {
+    margin: 0;
+    font-size: 1rem;
+}
+
+.ticket-beitrag-kopf time {
+    color: var(--text-3);
+    font-size: 0.88rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.ticket-beitrag-autor {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+}
+
+/* Interne Notiz: optisch abgesetzt UND mit sichtbarem Hinweistext (WCAG 1.4.1) */
+.ticket-beitrag--intern {
+    border-style: dashed;
+    border-color: var(--linie-stark);
+    border-left: 4px solid var(--gelb);
+    background: var(--flaeche-2);
+}
+
+.ticket-intern-plakette {
+    white-space: normal;
+}
+
+.ticket-text {
+    margin: 0;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+    color: var(--text);
+}
+
+.ticket-maschinenstatus {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem 0.85rem;
+}
+
+.ticket-maschinenstatus a {
+    display: inline-block;
+    padding-block: 0.15rem;
+}
+
+.ticket-karte-abstand {
+    margin-top: 1.25rem;
+}
+
+.ticket-teilformular {
+    margin-bottom: 1rem;
+}
+
+.ticket-inline-formular {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0.75rem;
+}
+
+.ticket-inline-formular .feld {
+    flex: 1 1 13rem;
+}
+
+.ticket-option-abstand {
+    margin-top: 0.85rem;
+}
+
+.ticket-knopf-zeile {
+    margin-top: 0.9rem;
+}
+
+.ticket-start-hinweis {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    margin: 0 0 1.5rem;
+    font-size: 0.95rem;
+}
+
+.ticket-start-hinweis svg {
+    width: 1.15rem;
+    height: 1.15rem;
+    color: var(--orange-hell);
+}
+
+.ticket-start-hinweis a {
+    display: inline-block;
+    padding-block: 0.25rem; /* WCAG 2.5.8: Zielgroesse mindestens 24 px */
+    font-weight: 600;
+}
+
+.reservierung-tickets {
+    margin: 0.5rem 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.reservierung-tickets li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.45rem 1rem;
+    padding: 0.7rem 0;
+    border-top: 1px solid var(--linie);
+}
+
+.reservierung-ticket-info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 480px) {
+    .seitenkopf h1 {
+        overflow-wrap: anywhere;
+    }
+
+    .karte-kopf .aktionen .btn {
+        white-space: normal;
+        text-align: center;
+    }
+}
+
+@media (prefers-contrast: more) {
+    .typauswahl-link,
+    .ticket-art-zeile,
+    .feldgruppe .radio-gruppe,
+    .ticket-beitrag--intern {
+        background: var(--flaeche);
+    }
+}
+
+@media (forced-colors: active) {
+    .typauswahl-link,
+    .ticket-art-zeile,
+    .feldgruppe .radio-gruppe {
+        border: 1px solid CanvasText;
+    }
+
+    .ticket-beitrag--intern {
+        border: 1px dashed CanvasText;
+        border-left: 4px solid CanvasText;
+    }
 }

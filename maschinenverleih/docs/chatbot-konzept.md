@@ -24,9 +24,11 @@ Später kann eine KI eingehängt werden, ohne Umbau, z. B. nur zum Verstehen des
 | Reservierungsstatus | „Ist meine Anfrage bestätigt?“, „Status von #12“ | `RESERVIERUNGEN_EIGENE` (nur eigene) oder `RESERVIERUNGEN_ALLE_LESEN` (jede, über die Nummer) | Karten mit Zeitraum, Standort, Status, Ablehnungsgrund und voraussichtlichem Preis, Link zur Detailseite |
 | Offene Anfragen | „Wie viele offene Anfragen gibt es?“ | `RESERVIERUNGEN_ALLE_LESEN` | Anzahl, die 5 am längsten wartenden mit Wartezeit, Link zur gefilterten Liste; mit `RESERVIERUNGEN_FREIGEBEN` der Hinweis, wo entschieden wird |
 | Auswertung | „Buchungen 2026 pro Monat“ | Anzahl und Miettage: `RESERVIERUNGEN_ALLE_LESEN`, Umsatz: zusätzlich `ABRECHNUNG_EXPORTIEREN` | Tabelle mit Summenzeile und Excel-Download (`/auswertung/export`, protokolliert) |
+| Anliegen melden | „Mein Bagger springt nicht an“, „Schaden melden“ | `TICKETS_EIGENE` oder `TICKETS_ALLE_BEARBEITEN` | Passender Direktlink auf das vorausgefüllte Formular (`/tickets/neu?typ=…&kanal=ASSISTENT`, bei Störung/Schaden mit Notfallhinweis 112) – legt selbst nichts an |
+| Anliegen / Tickets | „Status von meinem Anliegen“, „Offene Tickets“ | `TICKETS_EIGENE` (nur eigene Anzahl) oder `TICKETS_ALLE_LESEN` (offene & unzugewiesene) | Kurzübersicht mit Anzahl und Link auf `/tickets` bzw. `/tickets?ansicht=offen` (keine Freitexte im Chat) |
 | Häufige Fragen | „Wie storniere ich?“ | je Frage gepflegte Zielgruppen | Gepflegter Text mit Schritten und Links, Platzhalter mit aktuellen Werten |
 | Hinweise | Beim Öffnen des Chats | alle | Gültige, zeitlich begrenzte Hinweise, z. B. zur Inventur |
-| Nicht verstanden | alles andere | alle | Beispiele, Vorschläge als Schaltflächen und Hinweis auf die Sachbearbeitung mit Link zum Kontakt |
+| Nicht verstanden | alles andere | alle | Beispiele, Vorschläge als Schaltflächen und Hinweis auf die Sachbearbeitung (für Kunden zusätzlich Link auf `/tickets/neu?kanal=ASSISTENT`) |
 
 **Auswertungen** erkennen drei Angaben und fragen fehlende mit Schaltflächen nach:
 - Zeitraum: Jahr („2026“, „letztes Jahr“), Quartal („1. Quartal 2026“, „letztes Quartal“), Monat („im März“, „letzten Monat“), „seit 1.10.“ oder von–bis; höchstens 366 Tage, wie die Abrechnung.
@@ -64,6 +66,7 @@ ChatController            POST /chat/nachricht (JSON; Schaltfläche = Aktion + A
       ├─ FaqHandler              → FaqKatalog (aus der Datenbank, Zwischenspeicher) und Platzhalter
       ├─ MaschinenSucheHandler   → bestehende Verfügbarkeitssuche
       ├─ PreisHandler, MaschinenInfoHandler, ReservierungenHandler
+      ├─ TicketMeldenHandler, TicketsHandler → Verweis auf Ticketformular bzw. Ticketliste (ändert nichts)
       └─ OffeneAnfragenHandler, AuswertungHandler → AuswertungService (auch Excel-Export)
 
 AssistentPflegeController   /assistent: Fragen, Begriffe, Hinweise (CHAT_PFLEGEN)

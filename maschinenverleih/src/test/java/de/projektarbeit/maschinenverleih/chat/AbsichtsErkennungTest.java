@@ -239,6 +239,39 @@ class AbsichtsErkennungTest {
         assertThat(erkenne(null, KUNDE)).isEqualTo(new Absicht(ChatAktion.START, Map.of()));
     }
 
+    // ---------- Ticketsystem (US 17, Teil F) ----------
+
+    @Test
+    void anliegenMeldenUndTicketStatusOhneReservierungenZuBrechen() {
+        // Stoerung, Schaden, Defekt, Reklamation -> Verweis auf das Meldeformular
+        assertThat(erkenne("Der Minibagger funktioniert nicht", KUNDE))
+                .isEqualTo(new Absicht(ChatAktion.TICKET_MELDEN, Map.of()));
+        assertThat(erkenne("Der Bagger ist kaputt", KUNDE))
+                .isEqualTo(new Absicht(ChatAktion.TICKET_MELDEN, Map.of()));
+        assertThat(erkenne("Ich möchte einen Schaden melden", KUNDE))
+                .isEqualTo(new Absicht(ChatAktion.TICKET_MELDEN, Map.of()));
+        assertThat(erkenne("Reklamation zur Maschine", KUNDE))
+                .isEqualTo(new Absicht(ChatAktion.TICKET_MELDEN, Map.of()));
+        assertThat(erkenne("Störung melden", KUNDE))
+                .isEqualTo(new Absicht(ChatAktion.TICKET_MELDEN, Map.of()));
+
+        // Status eigener Anliegen bzw. offener Tickets
+        assertThat(erkenne("Stand meines Anliegens", KUNDE))
+                .isEqualTo(new Absicht(ChatAktion.TICKETS, Map.of()));
+        assertThat(erkenne("Meine Anliegen", KUNDE))
+                .isEqualTo(new Absicht(ChatAktion.TICKETS, Map.of()));
+        assertThat(erkenne("Stand von Anliegen Nr. 12", KUNDE))
+                .isEqualTo(new Absicht(ChatAktion.TICKETS, Map.of()));
+        assertThat(erkenne("Wie viele offene Tickets gibt es?", SACHBEARBEITUNG))
+                .isEqualTo(new Absicht(ChatAktion.TICKETS, Map.of()));
+
+        // "Anfrage", "#12", "Nr. 12" und "Anfrage 12" bleiben Reservierungen
+        assertThat(erkenne("Meine Anfrage", KUNDE).aktion()).isEqualTo(ChatAktion.RESERVIERUNGEN);
+        assertThat(erkenne("#12", KUNDE)).isEqualTo(new Absicht(ChatAktion.RESERVIERUNGEN, Map.of("nummer", "12")));
+        assertThat(erkenne("Nr. 12", KUNDE)).isEqualTo(new Absicht(ChatAktion.RESERVIERUNGEN, Map.of("nummer", "12")));
+        assertThat(erkenne("Anfrage 12", KUNDE)).isEqualTo(new Absicht(ChatAktion.RESERVIERUNGEN, Map.of("nummer", "12")));
+    }
+
     // ---------- Hilfen ----------
 
     private Absicht erkenne(String text, ChatBenutzer benutzer) {

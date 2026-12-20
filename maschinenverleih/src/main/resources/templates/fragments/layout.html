@@ -56,6 +56,8 @@
                 <li th:if="${aktuellerBenutzer.mitarbeiter or aktuellerBenutzer.kunde}"><a th:href="@{/reservierungen}" th:aria-current="${seite == 'reservierungen'} ? 'page'">
                     <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#kalender"/></svg><span
                         th:text="${aktuellerBenutzer.mitarbeiter} ? 'Reservierungen' : 'Meine Reservierungen'">Reservierungen</span></a></li>
+                <li th:if="${aktuellerBenutzer.darf('TICKETS_EIGENE')}"><a th:href="@{/tickets}" th:aria-current="${seite == 'tickets'} ? 'page'">
+                    <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#sprechblase"/></svg>Meine Anliegen</a></li>
                 <li th:if="${aktuellerBenutzer.darf('STAMMDATEN_LESEN')}"><a th:href="@{/maschinen}" th:aria-current="${seite == 'maschinen' or seite == 'import'} ? 'page'">
                     <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#maschine"/></svg>Maschinen</a></li>
                 <li th:if="${aktuellerBenutzer.darf('STAMMDATEN_LESEN')}"><a th:href="@{/kunden}" th:aria-current="${seite == 'kunden'} ? 'page'">
@@ -104,7 +106,7 @@
             <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#haken"/></svg>
             <p th:text="${meldung}">Gespeichert.</p>
         </div>
-        <div th:if="${fehlermeldung}" class="meldung meldung--fehler" role="alert">
+        <div th:if="${fehlermeldung}" class="meldung meldung--fehler" role="alert" tabindex="-1" data-fokus>
             <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#warnung"/></svg>
             <p th:text="${fehlermeldung}">Fehler.</p>
         </div>

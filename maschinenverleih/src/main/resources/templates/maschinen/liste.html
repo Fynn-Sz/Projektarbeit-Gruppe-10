@@ -8,7 +8,8 @@
 <!-- Ansehen: alle mit STAMMDATEN_LESEN (auch Buchhaltung). Anlegen, Bearbeiten, Loeschen, Import nur mit
      STAMMDATEN_BEARBEITEN, Historie nur mit HISTORIE_LESEN - erzwungen in der SecurityConfig. -->
 <div id="seite" th:with="bearbeiten=${aktuellerBenutzer.darf('STAMMDATEN_BEARBEITEN')},
-                         historie=${aktuellerBenutzer.darf('HISTORIE_LESEN')}">
+                         historie=${aktuellerBenutzer.darf('HISTORIE_LESEN')},
+                         ticketsBearbeiten=${aktuellerBenutzer.darf('TICKETS_ALLE_BEARBEITEN')}">
     <div class="seitenkopf">
         <div>
             <span class="ueberzeile">Stammdaten</span>
@@ -66,7 +67,7 @@
                 <th scope="col" class="rechts">Betriebsstd.</th>
                 <th scope="col" class="rechts">Preis / Tag</th>
                 <th scope="col">Status</th>
-                <th scope="col" class="rechts" th:if="${bearbeiten or historie}"><span class="sr-only">Aktionen</span></th>
+                <th scope="col" class="rechts" th:if="${bearbeiten or historie or ticketsBearbeiten}"><span class="sr-only">Aktionen</span></th>
             </tr>
             </thead>
             <tbody>
@@ -84,8 +85,13 @@
                 <td class="rechts zahl" th:text="${#numbers.formatDecimal(m.tagesmietpreis, 1, 'POINT', 2, 'COMMA')} + ' €'">89,00 €</td>
                 <td><span class="plakette" th:classappend="${'status-' + #strings.toLowerCase(m.status.name())}"
                           th:text="${m.status.bezeichnung}">Verfügbar</span></td>
-                <td class="knapp" th:if="${bearbeiten or historie}">
+                <td class="knapp" th:if="${bearbeiten or historie or ticketsBearbeiten}">
                     <div class="zeilen-aktionen">
+                        <a class="icon-btn" th:if="${ticketsBearbeiten}" th:href="@{/tickets/neu(typ='WERKSTATT', maschine=${m.id})}"
+                           th:title="'Werkstattauftrag für ' + ${m.inventarnummer} + ' anlegen'">
+                            <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#plus"/></svg>
+                            <span class="sr-only" th:text="'Werkstattauftrag für ' + ${m.inventarnummer} + ' anlegen'">Werkstattauftrag anlegen</span>
+                        </a>
                         <a class="icon-btn" th:if="${bearbeiten}" th:href="@{/maschinen/{id}/bearbeiten(id=${m.id})}" th:title="${m.inventarnummer} + ' bearbeiten'">
                             <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#bearbeiten"/></svg>
                             <span class="sr-only" th:text="${m.inventarnummer} + ' bearbeiten'">Bearbeiten</span>

@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::#seite})}">
+<head>
+    <title th:text="(${mitarbeiterSicht} ? 'Tickets' : 'Meine Anliegen') + ' – Maschinenverleih'">Tickets – Maschinenverleih</title>
+</head>
+<body>
+<div id="seite">
+    <div class="seitenkopf">
+        <div>
+            <span class="ueberzeile" th:text="${mitarbeiterSicht} ? 'Übersicht' : 'Kundenservice'">Übersicht</span>
+            <h1 th:text="${mitarbeiterSicht} ? 'Tickets' : 'Meine Anliegen'">Tickets</h1>
+            <p th:if="${mitarbeiterSicht}">Kundenanliegen und interne Vorgänge – sortiert nach Priorität und Eingang
+                (in der Ansicht „Alle“ neueste zuerst).</p>
+            <p th:unless="${mitarbeiterSicht}">Ihre gemeldeten Anliegen und deren aktueller Bearbeitungsstand.</p>
+        </div>
+        <div class="aktionen" th:if="${!mitarbeiterSicht or darfBearbeiten}">
+            <a class="btn btn-primaer" th:href="@{/tickets/neu}">
+                <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#plus"/></svg>
+                <span th:text="${mitarbeiterSicht} ? 'Ticket anlegen' : 'Anliegen melden'">Anliegen melden</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- ==================== Mitarbeitersicht ==================== -->
+    <th:block th:if="${mitarbeiterSicht}">
+        <form class="filterleiste" th:action="@{/tickets}" method="get" aria-label="Tickets filtern">
+            <div class="feld">
+                <label for="filter-ansicht">Ansicht</label>
+                <select id="filter-ansicht" name="ansicht">
+                    <option th:each="a : ${ansichten}" th:value="${a.name()}" th:selected="${a == ansicht}"
+                            th:text="${a.bezeichnung}">Offen</option>
+                </select>
+            </div>
+            <div class="feld">
+                <label for="filter-typ">Art</label>
+                <select id="filter-typ" name="typ">
+                    <option value="">Alle Arten</option>
+                    <option th:each="t : ${typen}" th:value="${t.name()}" th:selected="${t == typ}"
+                            th:text="${t.bezeichnung}">Störung / Ausfall</option>
+                </select>
+            </div>
+            <button class="btn btn-zweit" type="submit">Filtern</button>
+            <a class="btn btn-zweit" th:if="${gefiltert}" th:href="@{/tickets}">Filter zurücksetzen</a>
+        </form>
+
+        <div th:if="${#lists.isEmpty(tickets)}" class="leer">
+            <span class="leer-icon"><svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#sprechblase"/></svg></span>
+            <h2>Keine Tickets in dieser Ansicht</h2>
+            <p th:if="${gefiltert}">Passen Sie die Filterauswahl an oder setzen Sie den Filter zurück.</p>
+            <p th:unless="${gefiltert}">Zurzeit liegen keine offenen Tickets vor.</p>
+        </div>
+
+        <div class="tabelle-rahmen" th:unless="${#lists.isEmpty(tickets)}" tabindex="0" role="region" aria-label="Ticketliste">
+            <table class="tabelle">
+                <caption th:text="${#lists.size(tickets)} + (${#lists.size(tickets) == 1} ? ' Ticket' : ' Tickets')">3 Tickets</caption>
+                <thead>
+                <tr>
+                    <th scope="col">Nr.</th>
+                    <th scope="col">Priorität</th>
+                    <th scope="col">Art</th>
+                    <th scope="col">Betreff</th>
+                    <th scope="col">Kunde / Maschine</th>
+                    <th scope="col">Zuständig</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Eingang</th>
+                    <th scope="col" class="rechts"><span class="sr-only">Aktionen</span></th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="t : ${tickets}">
+                    <td class="zahl"><a class="mono" th:href="@{/tickets/{id}(id=${t.id})}" th:text="'Nr. ' + ${t.id}">Nr. 12</a></td>
+                    <td><span class="plakette" th:classappend="${'prioritaet-' + #strings.toLowerCase(t.prioritaet.name())}"
+                              th:text="${t.prioritaet.bezeichnung}">Normal (P3)</span></td>
+                    <td th:text="${t.typ.bezeichnung}">Störung / Ausfall</td>
+                    <td class="zelle-text">
+                        <a class="zelle-titel ticket-titel-link" th:href="@{/tickets/{id}(id=${t.id})}" th:text="${t.betreff}">Betreff</a>
+                    </td>
+                    <td>
+                        <span class="zelle-titel" th:if="${t.kundeAnzeigename != null}" th:text="${t.kundeAnzeigename}">Max Mustermann</span>
+                        <span class="zelle-titel" th:if="${t.kundeAnzeigename == null and t.maschineBezeichnung != null}"
+                              th:text="${t.maschineBezeichnung}">Minibagger</span>
+                        <span class="zelle-unter" th:if="${t.reservierungId != null}"
+                              th:text="'#' + ${t.reservierungId} + (${t.maschineBezeichnung != null} ? ' · ' + ${t.maschineBezeichnung} : '')">#12 · Minibagger</span>
+                        <span class="zelle-unter" th:if="${t.reservierungId == null and t.maschineInventarnummer != null}"
+                              th:text="${t.maschineInventarnummer}">M-0001</span>
+                    </td>
+                    <td>
+                        <span th:if="${t.zustaendig != null}" th:text="${t.zustaendig}">sachbearbeitung</span>
+                        <span class="sehr-leise" th:if="${t.zustaendig == null}">nicht zugewiesen</span>
+                    </td>
+                    <td><span class="plakette" th:classappend="${'status-' + #strings.toLowerCase(t.status.name())}"
+                              th:text="${t.status.bezeichnung}">Neu</span></td>
+                    <td class="zahl">
+                        <time class="zelle-titel" th:datetime="${#temporals.format(t.erstelltAm, 'yyyy-MM-dd''T''HH:mm:ss')}"
+                              th:text="${#temporals.format(t.erstelltAm, 'dd.MM.yyyy, HH:mm')}">18.12.2026, 10:15</time>
+                        <span class="zelle-unter" th:text="${t.wartezeit(heute)}">heute</span>
+                    </td>
+                    <td class="knapp">
+                        <div class="zeilen-aktionen">
+                            <a class="icon-btn" th:href="@{/tickets/{id}(id=${t.id})}" th:title="'Ticket Nr. ' + ${t.id} + ' öffnen'">
+                                <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#pfeil"/></svg>
+                                <span class="sr-only" th:text="'Ticket Nr. ' + ${t.id} + ' öffnen'">Öffnen</span>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </th:block>
+
+    <!-- ==================== Kundensicht ==================== -->
+    <th:block th:unless="${mitarbeiterSicht}">
+        <div th:if="${keineAnliegen}" class="leer">
+            <span class="leer-icon"><svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#sprechblase"/></svg></span>
+            <h2>Sie haben noch keine Anliegen gemeldet</h2>
+            <p>Bei einer Störung, einem Schaden oder einer Frage zu Ihrer Reservierung erreichen Sie hier direkt unsere Sachbearbeitung.</p>
+            <a class="btn btn-primaer" th:href="@{/tickets/neu}">Anliegen melden</a>
+        </div>
+
+        <th:block th:unless="${keineAnliegen}">
+            <section aria-labelledby="offene-anliegen-titel">
+                <h2 id="offene-anliegen-titel">Offen</h2>
+                <p class="leise" th:if="${#lists.isEmpty(offeneAnliegen)}">Zurzeit haben Sie keine offenen Anliegen.</p>
+                <div class="tabelle-rahmen" th:unless="${#lists.isEmpty(offeneAnliegen)}" tabindex="0" role="region" aria-label="Offene Anliegen">
+                    <table class="tabelle">
+                        <caption th:text="${#lists.size(offeneAnliegen)} + ' Anliegen'">2 Anliegen</caption>
+                        <thead>
+                        <tr>
+                            <th scope="col">Nr.</th>
+                            <th scope="col">Anliegen</th>
+                            <th scope="col">Bezug</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Letzte Aktivität</th>
+                            <th scope="col" class="rechts"><span class="sr-only">Aktionen</span></th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="t : ${offeneAnliegen}">
+                            <td class="zahl"><a class="mono" th:href="@{/tickets/{id}(id=${t.id})}" th:text="'Nr. ' + ${t.id}">Nr. 12</a></td>
+                            <td class="zelle-text">
+                                <a class="zelle-titel ticket-titel-link" th:href="@{/tickets/{id}(id=${t.id})}" th:text="${t.betreff}">Motor springt nicht an</a>
+                                <span class="zelle-unter" th:text="${t.typ.bezeichnung}">Störung / Ausfall</span>
+                            </td>
+                            <td>
+                                <span th:if="${t.reservierungId != null}">
+                                    <span class="zelle-titel" th:text="'Reservierung #' + ${t.reservierungId}">Reservierung #12</span>
+                                    <span class="zelle-unter" th:if="${t.maschineBezeichnung != null}" th:text="${t.maschineBezeichnung}">Minibagger</span>
+                                </span>
+                                <span class="sehr-leise" th:if="${t.reservierungId == null}">–</span>
+                            </td>
+                            <td><span class="plakette" th:classappend="${'status-' + #strings.toLowerCase(t.status.name())}"
+                                      th:text="${t.status.kundenBezeichnung}">Eingegangen</span></td>
+                            <td class="zahl">
+                                <time th:datetime="${#temporals.format(t.geaendertAm, 'yyyy-MM-dd''T''HH:mm:ss')}"
+                                      th:text="${#temporals.format(t.geaendertAm, 'dd.MM.yyyy, HH:mm')}">18.12.2026, 10:15</time>
+                            </td>
+                            <td class="knapp">
+                                <div class="zeilen-aktionen">
+                                    <a class="icon-btn" th:href="@{/tickets/{id}(id=${t.id})}" th:title="'Anliegen Nr. ' + ${t.id} + ' öffnen'">
+                                        <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#pfeil"/></svg>
+                                        <span class="sr-only" th:text="'Anliegen Nr. ' + ${t.id} + ' öffnen'">Öffnen</span>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="abstand-oben" aria-labelledby="abgeschlossene-anliegen-titel">
+                <h2 id="abgeschlossene-anliegen-titel">Abgeschlossen</h2>
+                <p class="leise" th:if="${#lists.isEmpty(abgeschlosseneAnliegen)}">Noch keine abgeschlossenen Anliegen.</p>
+                <div class="tabelle-rahmen" th:unless="${#lists.isEmpty(abgeschlosseneAnliegen)}" tabindex="0" role="region" aria-label="Abgeschlossene Anliegen">
+                    <table class="tabelle">
+                        <caption th:text="${#lists.size(abgeschlosseneAnliegen)} + ' Anliegen'">1 Anliegen</caption>
+                        <thead>
+                        <tr>
+                            <th scope="col">Nr.</th>
+                            <th scope="col">Anliegen</th>
+                            <th scope="col">Bezug</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Letzte Aktivität</th>
+                            <th scope="col" class="rechts"><span class="sr-only">Aktionen</span></th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="t : ${abgeschlosseneAnliegen}">
+                            <td class="zahl"><a class="mono" th:href="@{/tickets/{id}(id=${t.id})}" th:text="'Nr. ' + ${t.id}">Nr. 8</a></td>
+                            <td class="zelle-text">
+                                <a class="zelle-titel ticket-titel-link" th:href="@{/tickets/{id}(id=${t.id})}" th:text="${t.betreff}">Frage zur Bedienung</a>
+                                <span class="zelle-unter" th:text="${t.typ.bezeichnung}">Allgemeine Frage</span>
+                            </td>
+                            <td>
+                                <span th:if="${t.reservierungId != null}">
+                                    <span class="zelle-titel" th:text="'Reservierung #' + ${t.reservierungId}">Reservierung #8</span>
+                                    <span class="zelle-unter" th:if="${t.maschineBezeichnung != null}" th:text="${t.maschineBezeichnung}">Minibagger</span>
+                                </span>
+                                <span class="sehr-leise" th:if="${t.reservierungId == null}">–</span>
+                            </td>
+                            <td><span class="plakette" th:classappend="${'status-' + #strings.toLowerCase(t.status.name())}"
+                                      th:text="${t.status.kundenBezeichnung}">Abgeschlossen</span></td>
+                            <td class="zahl">
+                                <time th:datetime="${#temporals.format(t.geaendertAm, 'yyyy-MM-dd''T''HH:mm:ss')}"
+                                      th:text="${#temporals.format(t.geaendertAm, 'dd.MM.yyyy, HH:mm')}">15.12.2026, 14:20</time>
+                            </td>
+                            <td class="knapp">
+                                <div class="zeilen-aktionen">
+                                    <a class="icon-btn" th:href="@{/tickets/{id}(id=${t.id})}" th:title="'Anliegen Nr. ' + ${t.id} + ' öffnen'">
+                                        <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#pfeil"/></svg>
+                                        <span class="sr-only" th:text="'Anliegen Nr. ' + ${t.id} + ' öffnen'">Öffnen</span>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </th:block>
+    </th:block>
+</div>
+</body>
+</html>

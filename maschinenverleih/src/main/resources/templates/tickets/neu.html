@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::#seite})}">
+<head>
+    <title th:text="(${#fields.hasErrors('${formular.*}')} ? 'Fehler: ' : '') + ${typ.formularTitel} + ' – Maschinenverleih'">Anliegen melden – Maschinenverleih</title>
+</head>
+<body>
+<div id="seite" th:with="istWerkstatt=${typ.name() == 'WERKSTATT'},
+                         istRueckgabe=${typ.name() == 'RUECKGABE'},
+                         istKundentyp=${!typ.nurIntern()}">
+    <nav class="brotkrumen" aria-label="Brotkrumen">
+        <ol>
+            <li><a th:href="@{/tickets}" th:text="${mitarbeiterSicht} ? 'Tickets' : 'Meine Anliegen'">Meine Anliegen</a></li>
+            <li aria-current="page" th:text="${mitarbeiterSicht} ? 'Ticket anlegen' : 'Anliegen melden'">Anliegen melden</li>
+        </ol>
+    </nav>
+
+    <div class="seitenkopf">
+        <div>
+            <span class="ueberzeile" th:text="${mitarbeiterSicht} ? 'Ticket anlegen' : 'Anliegen melden'">Anliegen melden</span>
+            <h1 th:text="${typ.formularTitel}">Störung melden</h1>
+            <p>Pflichtfelder sind mit <span class="pflicht" aria-hidden="true">*</span> markiert.</p>
+        </div>
+    </div>
+
+    <div class="meldung meldung--info" th:if="${typ.mitNotfallhinweis()}">
+        <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#warnung"/></svg>
+        <p>Bei Gefahr für Personen wählen Sie sofort den <strong>Notruf 112</strong>. Ist eine Maschine ausgefallen und
+            es eilt, rufen Sie uns zusätzlich unter <a th:replace="~{impressum :: telefon}" href="/impressum">Telefon</a>
+            an – die Telefonnummer finden Sie auch im <a th:href="@{/impressum}">Impressum</a>.</p>
+    </div>
+
+    <form class="karte" th:object="${formular}" th:action="@{/tickets}" method="post" novalidate>
+        <input type="hidden" th:field="*{typ}">
+        <input type="hidden" th:field="*{kanal}" th:if="${formular.kanal != null}">
+
+        <div th:if="${#fields.hasErrors('*')}" class="meldung meldung--fehler" role="alert" tabindex="-1" id="fehlerliste" data-fehlerliste>
+            <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#warnung"/></svg>
+            <div>
+                <strong>Bitte prüfen Sie Ihre Eingaben</strong>
+                <ul>
+                    <li th:each="e : ${#fields.globalErrors()}" th:text="${e}">Allgemeiner Fehler</li>
+                    <li th:each="e : ${#fields.detailedErrors()}" th:if="${!e.global}">
+                        <a th:href="'#' + ${e.fieldName}" th:text="${e.message}">Feldfehler</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <fieldset class="feldgruppe">
+            <legend>Worum geht es?</legend>
+            <div class="formular-raster">
+                <div class="feld breit">
+                    <div class="ticket-art-zeile">
+                        <span>Art: <strong th:text="${typ.bezeichnung}">Störung / Ausfall</strong></span>
+                        <a th:href="@{/tickets/neu(reservierung=${formular.reservierungId}, maschine=${formular.maschineId}, kanal=${formular.kanal})}">Andere Art wählen</a>
+                    </div>
+                </div>
+
+                <div class="feld doppelt" th:if="${mitarbeiterSicht and istKundentyp}"
+                     th:classappend="${#fields.hasErrors('kundeId')} ? 'feld--fehler'">
+                    <label for="kundeId">Kunde<span class="pflicht" aria-hidden="true">*</span></label>
+                    <select id="kundeId" th:field="*{kundeId}" required
+                            th:aria-describedby="${#fields.hasErrors('kundeId')} ? 'kundeId-fehler'"
+                            th:aria-invalid="${#fields.hasErrors('kundeId')} ? 'true'">
+                        <option value="">Bitte Kunden auswählen</option>
+                        <option th:each="k : ${kunden}" th:value="${k.id}"
+                                th:text="${k.anzeigename} + ' (' + ${k.kundennummer} + ')'">Mustermann Bau GmbH (K-0001)</option>
+                    </select>
+                    <p class="feld-fehler" id="kundeId-fehler" th:if="${#fields.hasErrors('kundeId')}" th:errors="*{kundeId}"></p>
+                </div>
+
+                <div class="feld breit" th:unless="${istWerkstatt}"
+                     th:classappend="${#fields.hasErrors('reservierungId')} ? 'feld--fehler'">
+                    <label for="reservierungId">Reservierung<span class="pflicht" aria-hidden="true" th:if="${istRueckgabe}">*</span></label>
+                    <select id="reservierungId" th:field="*{reservierungId}" th:required="${istRueckgabe}"
+                            th:aria-describedby="${#fields.hasErrors('reservierungId')} ? 'reservierungId-hinweis reservierungId-fehler' : 'reservierungId-hinweis'"
+                            th:aria-invalid="${#fields.hasErrors('reservierungId')} ? 'true'">
+                        <option value="" th:text="${istRueckgabe} ? 'Bitte bestätigte Reservierung auswählen' : 'Keine bestimmte Reservierung'">Keine bestimmte Reservierung</option>
+                        <option th:each="r : ${reservierungen}" th:value="${r.id}"
+                                th:text="'#' + ${r.id} + (${mitarbeiterSicht} ? ' · ' + ${r.kunde} : '') + ' · ' + ${r.maschine} + ' · ' + ${#temporals.format(r.von, 'dd.MM.')} + '–' + ${#temporals.format(r.bis, 'dd.MM.yyyy')} + ' (' + ${r.status.bezeichnung} + ')'">
+                            #12 · Minibagger · 01.12.–05.12.2026 (Bestätigt)
+                        </option>
+                    </select>
+                    <p class="feld-hinweis" id="reservierungId-hinweis"
+                       th:text="${istRueckgabe} ? 'Kunde und Maschine werden automatisch aus der bestätigten Reservierung übernommen.' : 'Optional – erleichtert die Zuordnung zur betroffenen Maschine.'">
+                        Optional – erleichtert die Zuordnung zur betroffenen Maschine.
+                    </p>
+                    <p class="feld-fehler" id="reservierungId-fehler" th:if="${#fields.hasErrors('reservierungId')}" th:errors="*{reservierungId}"></p>
+                </div>
+
+                <div class="feld breit" th:if="${istWerkstatt}"
+                     th:classappend="${#fields.hasErrors('maschineId')} ? 'feld--fehler'">
+                    <label for="maschineId">Maschine<span class="pflicht" aria-hidden="true">*</span></label>
+                    <select id="maschineId" th:field="*{maschineId}" required
+                            th:aria-describedby="${#fields.hasErrors('maschineId')} ? 'maschineId-fehler'"
+                            th:aria-invalid="${#fields.hasErrors('maschineId')} ? 'true'">
+                        <option value="">Bitte Maschine auswählen</option>
+                        <option th:each="m : ${maschinen}" th:value="${m.id}"
+                                th:text="${m.bezeichnung} + ' (' + ${m.inventarnummer} + ')'">Minibagger CAT 301.7 (M-0001)</option>
+                    </select>
+                    <p class="feld-fehler" id="maschineId-fehler" th:if="${#fields.hasErrors('maschineId')}" th:errors="*{maschineId}"></p>
+                </div>
+            </div>
+        </fieldset>
+
+        <fieldset class="feldgruppe">
+            <legend th:text="${mitarbeiterSicht} ? 'Meldung' : 'Ihre Meldung'">Ihre Meldung</legend>
+            <div class="formular-raster">
+                <div class="feld breit" th:classappend="${#fields.hasErrors('betreff')} ? 'feld--fehler'">
+                    <label for="betreff">Betreff<span class="pflicht" aria-hidden="true">*</span></label>
+                    <input type="text" id="betreff" th:field="*{betreff}" required maxlength="150"
+                           th:aria-describedby="${#fields.hasErrors('betreff')} ? 'betreff-hinweis betreff-fehler' : 'betreff-hinweis'"
+                           th:aria-invalid="${#fields.hasErrors('betreff')} ? 'true'">
+                    <p class="feld-hinweis" id="betreff-hinweis">Kurze Zusammenfassung in einem Satz, höchstens 150 Zeichen.</p>
+                    <p class="feld-fehler" id="betreff-fehler" th:if="${#fields.hasErrors('betreff')}" th:errors="*{betreff}"></p>
+                </div>
+
+                <div class="feld breit" th:classappend="${#fields.hasErrors('beschreibung')} ? 'feld--fehler'">
+                    <label for="beschreibung">Beschreibung<span class="pflicht" aria-hidden="true">*</span></label>
+                    <textarea id="beschreibung" th:field="*{beschreibung}" rows="6" required maxlength="2000"
+                              th:aria-describedby="${#fields.hasErrors('beschreibung')} ? 'beschreibung-hinweis beschreibung-fehler' : 'beschreibung-hinweis'"
+                              th:aria-invalid="${#fields.hasErrors('beschreibung')} ? 'true'"></textarea>
+                    <p class="feld-hinweis" id="beschreibung-hinweis"
+                       th:text="${typ.beschreibungsHinweis} + ' Höchstens 2000 Zeichen.'">Höchstens 2000 Zeichen.</p>
+                    <p class="feld-fehler" id="beschreibung-fehler" th:if="${#fields.hasErrors('beschreibung')}" th:errors="*{beschreibung}"></p>
+                </div>
+            </div>
+        </fieldset>
+
+        <fieldset class="feldgruppe" th:if="${mitarbeiterSicht or typ.mitPrioritaetsfragen()}">
+            <legend>Dringlichkeit</legend>
+
+            <div class="auswahl-stapel" th:if="${!mitarbeiterSicht and typ.mitPrioritaetsfragen()}">
+                <fieldset class="radio-gruppe">
+                    <legend>Ist die Maschine gerade im Einsatz und funktioniert nicht (mehr)?</legend>
+                    <div class="radio-optionen">
+                        <div class="radio-option">
+                            <input type="radio" id="maschineSteht-nein" name="maschineSteht" value="false"
+                                   th:checked="${!formular.maschineSteht}">
+                            <label for="maschineSteht-nein">Nein</label>
+                        </div>
+                        <div class="radio-option">
+                            <input type="radio" id="maschineSteht-ja" name="maschineSteht" value="true"
+                                   th:checked="${formular.maschineSteht}">
+                            <label for="maschineSteht-ja">Ja</label>
+                        </div>
+                    </div>
+                </fieldset>
+
+                <fieldset class="radio-gruppe">
+                    <legend>Besteht eine Gefahr für Personen oder Sachen?</legend>
+                    <div class="radio-optionen">
+                        <div class="radio-option">
+                            <input type="radio" id="gefahr-nein" name="gefahr" value="false"
+                                   th:checked="${!formular.gefahr}">
+                            <label for="gefahr-nein">Nein</label>
+                        </div>
+                        <div class="radio-option">
+                            <input type="radio" id="gefahr-ja" name="gefahr" value="true"
+                                   th:checked="${formular.gefahr}">
+                            <label for="gefahr-ja">Ja</label>
+                        </div>
+                    </div>
+                </fieldset>
+            </div>
+
+            <div class="formular-raster" th:if="${mitarbeiterSicht}">
+                <div class="feld">
+                    <label for="prioritaet">Priorität</label>
+                    <select id="prioritaet" th:field="*{prioritaet}">
+                        <option th:each="p : ${prioritaeten}" th:value="${p}" th:text="${p.bezeichnung}">Normal (P3)</option>
+                    </select>
+                </div>
+            </div>
+        </fieldset>
+
+        <div class="formular-fuss">
+            <a class="btn btn-zweit" th:href="@{/tickets}">Abbrechen</a>
+            <button class="btn btn-primaer" type="submit">
+                <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#haken"/></svg>
+                <span th:text="${mitarbeiterSicht} ? 'Ticket anlegen' : 'Anliegen absenden'">Anliegen absenden</span>
+            </button>
+        </div>
+    </form>
+</div>
+</body>
+</html>
