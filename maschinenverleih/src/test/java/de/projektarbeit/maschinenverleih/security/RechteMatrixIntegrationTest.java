@@ -39,7 +39,12 @@ import de.projektarbeit.maschinenverleih.model.Benutzer;
 import de.projektarbeit.maschinenverleih.model.Kundentyp;
 import de.projektarbeit.maschinenverleih.model.MaschinenStatus;
 import de.projektarbeit.maschinenverleih.model.Rolle;
+import de.projektarbeit.maschinenverleih.model.Ticket;
+import de.projektarbeit.maschinenverleih.model.TicketKanal;
+import de.projektarbeit.maschinenverleih.model.TicketPrioritaet;
+import de.projektarbeit.maschinenverleih.model.TicketTyp;
 import de.projektarbeit.maschinenverleih.repository.BenutzerRepository;
+import de.projektarbeit.maschinenverleih.repository.TicketRepository;
 import de.projektarbeit.maschinenverleih.service.KategorieService;
 import de.projektarbeit.maschinenverleih.service.KundeService;
 import de.projektarbeit.maschinenverleih.service.MaschineService;
@@ -90,6 +95,9 @@ class RechteMatrixIntegrationTest {
     private ReservierungService reservierungService;
 
     @Autowired
+    private TicketRepository ticketRepository;
+
+    @Autowired
     private JdbcTemplate jdbc;
 
     private final Map<Rolle, Benutzer> konten = new EnumMap<>(Rolle.class);
@@ -98,6 +106,7 @@ class RechteMatrixIntegrationTest {
     private Long maschineId;
     private ReservierungResponse reservierungA;
     private ReservierungResponse reservierungB;
+    private Long ticketBId;
 
     @BeforeEach
     void testdatenAnlegen() {
@@ -116,6 +125,10 @@ class RechteMatrixIntegrationTest {
             konten.put(rolle, benutzerRepository.save(
                     new Benutzer(PRAEFIX + rolle.name().toLowerCase() + "-" + kennung, HASH, rolle, kunde)));
         }
+        // Ticket von Kunde B: fuer Mitarbeiter sichtbar, fuer Kunde A und die Buchhaltung verboten (403 + Audit)
+        ticketBId = ticketRepository.save(new Ticket(TicketTyp.STOERUNG, TicketPrioritaet.NORMAL, TicketKanal.TELEFON,
+                "Matrixtest-Ticket B", "Beschreibung zu Ticket B",
+                kundeService.lade(kundendatenB.id()), null, null, konten.get(Rolle.SACHBEARBEITUNG))).getId();
     }
 
     /** Laeuft nach dem Zurueckrollen: entfernt die bewusst sofort gespeicherten ZUGRIFF_VERWEIGERT-Eintraege. */
@@ -172,10 +185,17 @@ class RechteMatrixIntegrationTest {
             /api/maschinen                              | 200   | 403    | 403    | 403
             /v3/api-docs                                | 200   | 403    | 403    | 403
             /meine-daten                                | 403   | 403    | 403    | 200
+            /tickets                                              | 200 | 200 | 403 | 200
+            /tickets/neu                                          | 200 | 200 | 403 | 200
+            /tickets/neu?typ=STOERUNG                             | 200 | 200 | 403 | 200
+            /tickets/neu?typ=STOERUNG&reservierung={reservierung} | 200 | 200 | 403 | 403
+            /tickets/neu?typ=WERKSTATT&maschine={maschine}        | 200 | 200 | 403 | 403
+            /tickets/{ticket}                                     | 200 | 200 | 403 | 403
             """)
     void rechteMatrix(String adresse, int admin, int sachbearbeitung, int buchhaltung, int kunde) throws Exception {
         String url = adresse.replace("{reservierung}", reservierungB.id().toString())
-                .replace("{maschine}", maschineId.toString());
+                .replace("{maschine}", maschineId.toString())
+                .replace("{ticket}", ticketBId.toString());
         Map<Rolle, Integer> erwartet = Map.of(Rolle.ADMINISTRATOR, admin, Rolle.SACHBEARBEITUNG, sachbearbeitung,
                 Rolle.BUCHHALTUNG, buchhaltung, Rolle.KUNDE, kunde);
         for (Rolle rolle : Rolle.values()) {
@@ -212,6 +232,46 @@ class RechteMatrixIntegrationTest {
                 .containsExactly(reservierungA.id());
         assertThat(maschineService.finde(maschineId).bezeichnung()).isEqualTo("Matrixtest-Bagger");
         assertThat(verweigert(Rolle.BUCHHALTUNG)).isEqualTo(5);
+    }
+
+    @Test
+    void buchhaltungKannKeineTicketPostAnfragenAusfuehren() throws Exception {
+        long anzahlTicketsVorher = ticketRepository.count();
+
+        mvc.perform(post("/tickets").with(als(Rolle.BUCHHALTUNG)).with(csrf())
+                        .param("typ", "STOERUNG").param("kundeId", kundendatenB.id().toString())
+                        .param("betreff", "Versuch").param("beschreibung", "Versuch"))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/tickets/" + ticketBId + "/antwort").with(als(Rolle.BUCHHALTUNG)).with(csrf())
+                        .param("text", "Versuch"))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/tickets/" + ticketBId + "/wiedereroeffnen").with(als(Rolle.BUCHHALTUNG)).with(csrf())
+                        .param("grund", "Versuch"))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/tickets/" + ticketBId + "/notiz").with(als(Rolle.BUCHHALTUNG)).with(csrf())
+                        .param("text", "Interne Notiz"))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/tickets/" + ticketBId + "/uebernehmen").with(als(Rolle.BUCHHALTUNG)).with(csrf()))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/tickets/" + ticketBId + "/zuweisen").with(als(Rolle.BUCHHALTUNG)).with(csrf())
+                        .param("bearbeiterId", konten.get(Rolle.SACHBEARBEITUNG).getId().toString()))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/tickets/" + ticketBId + "/prioritaet").with(als(Rolle.BUCHHALTUNG)).with(csrf())
+                        .param("prioritaet", "KRITISCH"))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/tickets/" + ticketBId + "/loesen").with(als(Rolle.BUCHHALTUNG)).with(csrf())
+                        .param("loesung", "Gelöst"))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/tickets/" + ticketBId + "/schliessen").with(als(Rolle.BUCHHALTUNG)).with(csrf())
+                        .param("abschlussgrund", "Geschlossen"))
+                .andExpect(status().isForbidden());
+
+        var unveraendert = ticketRepository.findById(ticketBId).orElseThrow();
+        assertThat(ticketRepository.count()).isEqualTo(anzahlTicketsVorher);
+        assertThat(unveraendert.getStatus().name()).isEqualTo("NEU");
+        assertThat(unveraendert.getPrioritaet()).isEqualTo(TicketPrioritaet.NORMAL);
+        assertThat(unveraendert.getZustaendig()).isNull();
+        assertThat(verweigert(Rolle.BUCHHALTUNG)).isEqualTo(9);
     }
 
     @Test

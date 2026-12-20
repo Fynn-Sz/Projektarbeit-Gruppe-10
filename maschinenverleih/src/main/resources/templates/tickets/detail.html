@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::#seite})}">
+<head>
+    <title th:text="(${mitarbeiterSicht} ? 'Ticket Nr. ' : 'Anliegen Nr. ') + ${ticket.id} + ' – Maschinenverleih'">Anliegen Nr. 12 – Maschinenverleih</title>
+</head>
+<body>
+<div id="seite" th:with="t=${ticket},
+                         offen=${ticket.status.istOffen()},
+                         geloest=${ticket.status.name() == 'GELOEST'},
+                         geschlossen=${ticket.status.name() == 'GESCHLOSSEN'},
+                         wartetAufKunde=${ticket.status.name() == 'WARTET_AUF_KUNDE'},
+                         istWerkstatt=${ticket.typ.name() == 'WERKSTATT'}">
+    <nav class="brotkrumen" aria-label="Brotkrumen">
+        <ol>
+            <li><a th:href="@{/tickets}" th:text="${mitarbeiterSicht} ? 'Tickets' : 'Meine Anliegen'">Meine Anliegen</a></li>
+            <li aria-current="page" th:text="(${mitarbeiterSicht} ? 'Ticket Nr. ' : 'Anliegen Nr. ') + ${t.id}">Anliegen Nr. 12</li>
+        </ol>
+    </nav>
+
+    <div class="seitenkopf">
+        <div>
+            <span class="ueberzeile" th:text="${t.typ.bezeichnung}">Störung / Ausfall</span>
+            <h1 th:text="${t.betreff}">Motor springt nicht an</h1>
+            <p>
+                <span th:text="(${mitarbeiterSicht} ? 'Ticket Nr. ' : 'Anliegen Nr. ') + ${t.id}">Anliegen Nr. 12</span>
+                · eingegangen am
+                <time th:datetime="${#temporals.format(t.erstelltAm, 'yyyy-MM-dd''T''HH:mm:ss')}"
+                      th:text="${#temporals.format(t.erstelltAm, 'dd.MM.yyyy, HH:mm')}">18.12.2026, 10:15</time> Uhr
+                (<span th:text="${t.wartezeit(heute)}">heute</span>)
+            </p>
+        </div>
+        <div class="aktionen">
+            <span class="plakette" th:classappend="${'status-' + #strings.toLowerCase(t.status.name())}"
+                  th:text="${t.status.bezeichnungFuer(mitarbeiterSicht)}">Eingegangen</span>
+            <span class="plakette" th:if="${mitarbeiterSicht and t.prioritaet != null}"
+                  th:classappend="${'prioritaet-' + #strings.toLowerCase(t.prioritaet.name())}"
+                  th:text="${t.prioritaet.bezeichnung}">Normal (P3)</span>
+        </div>
+    </div>
+
+    <section class="karte karte--akzent" aria-labelledby="eckdaten-titel">
+        <h2 id="eckdaten-titel" class="sr-only">Eckdaten</h2>
+        <dl class="details">
+            <div th:if="${t.reservierungId != null}">
+                <dt>Reservierung</dt>
+                <dd>
+                    <a th:href="@{/reservierungen/{id}(id=${t.reservierungId})}" th:text="'#' + ${t.reservierungId}">#12</a>
+                    <span th:if="${t.reservierungVon != null and t.reservierungBis != null}"
+                          th:text="' (' + ${#temporals.format(t.reservierungVon, 'dd.MM.yyyy')} + ' – ' + ${#temporals.format(t.reservierungBis, 'dd.MM.yyyy')} + ')'">
+                        (01.12.2026 – 05.12.2026)
+                    </span>
+                </dd>
+            </div>
+            <div th:if="${t.maschineId != null}">
+                <dt>Maschine</dt>
+                <dd th:text="${t.maschineBezeichnung} + ' (' + ${t.maschineInventarnummer} + ')'">Minibagger CAT 301.7 (M-0001)</dd>
+            </div>
+            <div th:if="${t.reservierungId == null and t.maschineId == null}">
+                <dt>Bezug</dt>
+                <dd>Ohne Reservierungsbezug</dd>
+            </div>
+
+            <th:block th:if="${mitarbeiterSicht}">
+                <div>
+                    <dt>Kunde</dt>
+                    <dd th:text="${t.kundeAnzeigename != null} ? ${t.kundeAnzeigename} + ' (' + ${t.kundennummer} + ')' : '– (interner Werkstattauftrag)'">
+                        Max Mustermann (K-0001)
+                    </dd>
+                </div>
+                <div>
+                    <dt>Kanal</dt>
+                    <dd th:text="${t.kanal.bezeichnung}">Kundenportal</dd>
+                </div>
+                <div>
+                    <dt>Angelegt von</dt>
+                    <dd th:text="${t.erstelltVon}">Kunde: Max Mustermann</dd>
+                </div>
+                <div>
+                    <dt>Zuständig</dt>
+                    <dd th:text="${t.zustaendig != null} ? ${t.zustaendig} : 'nicht zugewiesen'">nicht zugewiesen</dd>
+                </div>
+                <div th:if="${t.maschineId != null and t.maschineStatus != null}">
+                    <dt>Aktueller Maschinenstatus</dt>
+                    <dd class="ticket-maschinenstatus">
+                        <span class="plakette" th:classappend="${'status-' + #strings.toLowerCase(t.maschineStatus.name())}"
+                              th:text="${t.maschineStatus.bezeichnung}">Verfügbar</span>
+                        <a th:if="${darfStammdatenBearbeiten}" th:href="@{/maschinen/{id}/bearbeiten(id=${t.maschineId})}">Maschinenstatus ändern</a>
+                    </dd>
+                </div>
+            </th:block>
+        </dl>
+    </section>
+
+    <section class="meldung abstand-oben"
+             th:if="${t.loesung != null and (geloest or geschlossen)}"
+             th:classappend="${geloest or t.geloestAm != null} ? 'meldung--erfolg' : 'meldung--info'"
+             aria-labelledby="loesung-titel">
+        <svg aria-hidden="true" focusable="false">
+            <use th:attr="href=${geloest or t.geloestAm != null} ? '/img/icons.svg#haken' : '/img/icons.svg#info'" href="/img/icons.svg#haken"/>
+        </svg>
+        <div>
+            <h2 id="loesung-titel" class="ticket-box-titel"
+                th:text="${istWerkstatt} ? 'Ergebnis' : (${t.geloestAm != null} ? 'Lösung' : 'Abschluss')">Lösung</h2>
+            <p class="ticket-text" th:text="${t.loesung}">Lösungstext</p>
+        </div>
+    </section>
+
+    <!-- ==================== Verlauf ==================== -->
+    <section class="abstand-oben" aria-labelledby="verlauf-titel">
+        <h2 id="verlauf-titel">Verlauf</h2>
+        <ol class="ticket-verlauf">
+            <li>
+                <article class="karte ticket-beitrag">
+                    <div class="ticket-beitrag-kopf">
+                        <h3 th:text="${t.ersterVerfasser}">Ihre Nachricht</h3>
+                        <time th:datetime="${#temporals.format(t.erstelltAm, 'yyyy-MM-dd''T''HH:mm:ss')}"
+                              th:text="${#temporals.format(t.erstelltAm, 'dd.MM.yyyy, HH:mm')} + ' Uhr'">18.12.2026, 10:15 Uhr</time>
+                    </div>
+                    <p class="ticket-text" th:text="${t.beschreibung}">Ursprüngliche Beschreibung</p>
+                </article>
+            </li>
+            <li th:each="n : ${nachrichten}">
+                <article class="karte ticket-beitrag" th:classappend="${n.intern} ? 'ticket-beitrag--intern'">
+                    <div class="ticket-beitrag-kopf">
+                        <div class="ticket-beitrag-autor">
+                            <h3 th:text="${n.verfasser}">Antwort der Sachbearbeitung</h3>
+                            <span class="plakette ticket-intern-plakette" th:if="${n.intern}">Interne Notiz – für Kunden nicht sichtbar</span>
+                        </div>
+                        <time th:datetime="${#temporals.format(n.erstelltAm, 'yyyy-MM-dd''T''HH:mm:ss')}"
+                              th:text="${#temporals.format(n.erstelltAm, 'dd.MM.yyyy, HH:mm')} + ' Uhr'">18.12.2026, 11:00 Uhr</time>
+                    </div>
+                    <p class="ticket-text" th:text="${n.text}">Nachrichtentext</p>
+                </article>
+            </li>
+        </ol>
+    </section>
+
+    <!-- ==================== Aktionen Kunde ==================== -->
+    <th:block th:unless="${mitarbeiterSicht}">
+        <section class="abstand-oben" aria-labelledby="kunden-antwort-titel" th:if="${offen}">
+            <div class="meldung meldung--info" th:if="${wartetAufKunde}">
+                <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#info"/></svg>
+                <p><strong>Wir warten auf Ihre Antwort.</strong> Bitte ergänzen Sie unten die angefragten Angaben.</p>
+            </div>
+            <div class="karte">
+                <h2 id="kunden-antwort-titel">Nachricht an die Sachbearbeitung</h2>
+                <form th:action="@{/tickets/{id}/antwort(id=${t.id})}" method="post" novalidate>
+                    <div class="feld" th:classappend="${kundenAntwortText != null} ? 'feld--fehler'">
+                        <label for="kunden-antwort">Ihre Nachricht<span class="pflicht" aria-hidden="true">*</span></label>
+                        <textarea id="kunden-antwort" name="text" rows="4" required maxlength="2000"
+                                  aria-describedby="kunden-antwort-hinweis"
+                                  th:aria-invalid="${kundenAntwortText != null} ? 'true'"
+                                  th:text="${kundenAntwortText}"></textarea>
+                        <p class="feld-hinweis" id="kunden-antwort-hinweis">Pflichtfeld, höchstens 2000 Zeichen.</p>
+                    </div>
+                    <div class="formular-fuss">
+                        <span></span>
+                        <button class="btn btn-primaer" type="submit">
+                            <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#pfeil"/></svg>
+                            Nachricht senden
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <section class="karte abstand-oben" aria-labelledby="geloest-pruefen-titel" th:if="${geloest}">
+            <h2 id="geloest-pruefen-titel">Ist Ihr Anliegen damit erledigt?</h2>
+            <p class="leise">Wenn das Problem behoben ist, müssen Sie nichts weiter tun – unsere Sachbearbeitung
+                schließt das Anliegen dann ab. Besteht das Problem weiterhin, beschreiben Sie es bitte kurz:</p>
+            <form th:action="@{/tickets/{id}/wiedereroeffnen(id=${t.id})}" method="post" novalidate>
+                <div class="feld" th:classappend="${wiederOeffnenText != null} ? 'feld--fehler'">
+                    <label for="kunde-wiedereroeffnen">Problem besteht weiter<span class="pflicht" aria-hidden="true">*</span></label>
+                    <textarea id="kunde-wiedereroeffnen" name="grund" rows="3" required maxlength="2000"
+                              aria-describedby="kunde-wiedereroeffnen-hinweis"
+                              th:aria-invalid="${wiederOeffnenText != null} ? 'true'"
+                              th:text="${wiederOeffnenText}"></textarea>
+                    <p class="feld-hinweis" id="kunde-wiedereroeffnen-hinweis">Pflichtfeld, höchstens 2000 Zeichen. Ihr Anliegen geht damit wieder in Bearbeitung.</p>
+                </div>
+                <div class="formular-fuss">
+                    <span></span>
+                    <button class="btn btn-primaer" type="submit">Anliegen wieder öffnen</button>
+                </div>
+            </form>
+        </section>
+
+        <div class="meldung meldung--info abstand-oben" th:if="${geschlossen}">
+            <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#info"/></svg>
+            <p>Dieses Anliegen ist abgeschlossen. Bei weiteren Fragen können Sie ein
+                <a th:href="${t.reservierungId != null} ? @{/tickets/neu(reservierung=${t.reservierungId})} : @{/tickets/neu}">neues Anliegen melden</a>.</p>
+        </div>
+    </th:block>
+
+    <!-- ==================== Aktionen Mitarbeiter ==================== -->
+    <section class="abstand-oben" aria-labelledby="bearbeiten-titel" th:if="${darfBearbeiten and !geschlossen}">
+        <h2 id="bearbeiten-titel">Ticket bearbeiten</h2>
+
+        <div class="raster raster-2">
+            <!-- Zustaendigkeit -->
+            <div class="karte" th:if="${offen}">
+                <h3>Zuständigkeit</h3>
+                <form class="ticket-teilformular" th:if="${t.zustaendigId == null}"
+                      th:action="@{/tickets/{id}/uebernehmen(id=${t.id})}" method="post">
+                    <button class="btn btn-primaer" type="submit">
+                        <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#haken"/></svg>
+                        Übernehmen
+                    </button>
+                </form>
+                <form class="ticket-inline-formular" th:action="@{/tickets/{id}/zuweisen(id=${t.id})}" method="post">
+                    <div class="feld">
+                        <label for="bearbeiterId">Zuweisen an</label>
+                        <select id="bearbeiterId" name="bearbeiterId">
+                            <option th:each="b : ${bearbeiterListe}" th:value="${b.id}"
+                                    th:selected="${b.id == t.zustaendigId}"
+                                    th:text="${b.benutzername} + ' (' + ${b.rolle} + ')'">sachbearbeitung</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-zweit" type="submit">Zuweisen</button>
+                </form>
+            </div>
+
+            <!-- Prioritaet -->
+            <div class="karte" th:if="${offen}">
+                <h3>Priorität</h3>
+                <form class="ticket-inline-formular" th:action="@{/tickets/{id}/prioritaet(id=${t.id})}" method="post">
+                    <div class="feld">
+                        <label for="neue-prioritaet">Priorität</label>
+                        <select id="neue-prioritaet" name="prioritaet">
+                            <option th:each="p : ${prioritaeten}" th:value="${p.name()}"
+                                    th:selected="${p == t.prioritaet}"
+                                    th:text="${p.bezeichnung}">Normal (P3)</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-zweit" type="submit">Priorität ändern</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Antwort an den Kunden (nicht beim Werkstattauftrag) -->
+        <div class="karte ticket-karte-abstand" th:if="${offen and !istWerkstatt}">
+            <h3>Antwort an den Kunden</h3>
+            <form th:action="@{/tickets/{id}/antwort(id=${t.id})}" method="post" novalidate>
+                <div class="feld" th:classappend="${antwortText != null} ? 'feld--fehler'">
+                    <label for="mitarbeiter-antwort">Nachricht für den Kunden<span class="pflicht" aria-hidden="true">*</span></label>
+                    <textarea id="mitarbeiter-antwort" name="text" rows="4" required maxlength="2000"
+                              aria-describedby="mitarbeiter-antwort-hinweis"
+                              th:aria-invalid="${antwortText != null} ? 'true'"
+                              th:text="${antwortText}"></textarea>
+                    <p class="feld-hinweis" id="mitarbeiter-antwort-hinweis">Der Kunde sieht diesen Text unter „Meine Anliegen“. Höchstens 2000 Zeichen.</p>
+                </div>
+                <div class="radio-option ticket-option-abstand">
+                    <input type="checkbox" id="antwort-warten" name="warten" value="true"
+                           th:checked="${antwortWarten != null and antwortWarten}">
+                    <label for="antwort-warten">Auf Antwort des Kunden warten</label>
+                </div>
+                <div class="formular-fuss">
+                    <span></span>
+                    <button class="btn btn-primaer" type="submit">Antwort senden</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Interne Notiz -->
+        <div class="karte ticket-karte-abstand">
+            <h3>Interne Notiz</h3>
+            <form th:action="@{/tickets/{id}/notiz(id=${t.id})}" method="post" novalidate>
+                <div class="feld" th:classappend="${notizText != null} ? 'feld--fehler'">
+                    <label for="interne-notiz">Interne Notiz<span class="pflicht" aria-hidden="true">*</span></label>
+                    <textarea id="interne-notiz" name="text" rows="3" required maxlength="2000"
+                              aria-describedby="interne-notiz-hinweis"
+                              th:aria-invalid="${notizText != null} ? 'true'"
+                              th:text="${notizText}"></textarea>
+                    <p class="feld-hinweis" id="interne-notiz-hinweis">Nur für Mitarbeiter sichtbar – erscheint nie in der Kundenansicht. Höchstens 2000 Zeichen.</p>
+                </div>
+                <div class="formular-fuss">
+                    <span></span>
+                    <button class="btn btn-zweit" type="submit">Notiz speichern</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Abschliessen aus offenem Status -->
+        <div class="karte ticket-karte-abstand" th:if="${offen}">
+            <h3>Abschließen</h3>
+            <div class="raster raster-2">
+                <form th:action="@{/tickets/{id}/loesen(id=${t.id})}" method="post" novalidate>
+                    <div class="feld" th:classappend="${loesungText != null} ? 'feld--fehler'">
+                        <label for="loesung-text">
+                            <span th:text="${istWerkstatt} ? 'Ergebnis' : 'Lösung für den Kunden'">Lösung für den Kunden</span><span class="pflicht" aria-hidden="true">*</span>
+                        </label>
+                        <textarea id="loesung-text" name="loesung" rows="3" required maxlength="2000"
+                                  aria-describedby="loesung-text-hinweis"
+                                  th:aria-invalid="${loesungText != null} ? 'true'"
+                                  th:text="${loesungText}"></textarea>
+                        <p class="feld-hinweis" id="loesung-text-hinweis"
+                           th:text="${istWerkstatt} ? 'Was wurde durchgeführt oder festgestellt? Höchstens 2000 Zeichen.' : 'Für den Kunden sichtbar. Höchstens 2000 Zeichen.'">
+                            Für den Kunden sichtbar. Höchstens 2000 Zeichen.
+                        </p>
+                    </div>
+                    <div class="ticket-knopf-zeile">
+                        <button class="btn btn-primaer" type="submit">
+                            <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#haken"/></svg>
+                            Als gelöst markieren
+                        </button>
+                    </div>
+                </form>
+
+                <form th:action="@{/tickets/{id}/schliessen(id=${t.id})}" method="post" novalidate
+                      data-rueckfrage-titel="Ticket ohne Lösung schließen?"
+                      data-rueckfrage-knopf="Ja, schließen"
+                      th:attr="data-rueckfrage='Ticket Nr. ' + ${t.id} + ' wird direkt geschlossen und ist danach schreibgeschützt.'">
+                    <div class="feld" th:classappend="${abschlussgrundText != null} ? 'feld--fehler'">
+                        <label for="abschlussgrund-text">Abschlussgrund<span class="pflicht" aria-hidden="true">*</span></label>
+                        <textarea id="abschlussgrund-text" name="abschlussgrund" rows="3" required maxlength="2000"
+                                  aria-describedby="abschlussgrund-text-hinweis"
+                                  th:aria-invalid="${abschlussgrundText != null} ? 'true'"
+                                  th:text="${abschlussgrundText}"></textarea>
+                        <p class="feld-hinweis" id="abschlussgrund-text-hinweis">Zum Beispiel bei einem Duplikat – für den Kunden sichtbar. Höchstens 2000 Zeichen.</p>
+                    </div>
+                    <div class="ticket-knopf-zeile">
+                        <button class="btn btn-gefahr" type="submit">Ohne Lösung schließen</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Geloestes Ticket: Schliessen oder Wieder oeffnen -->
+        <div class="karte ticket-karte-abstand" th:if="${geloest}">
+            <h3>Gelöstes Ticket abschließen oder wieder öffnen</h3>
+            <div class="raster raster-2">
+                <div>
+                    <p class="leise">Ist der Vorgang erledigt, schließen Sie das Ticket endgültig ab. Danach ist es schreibgeschützt.</p>
+                    <form th:action="@{/tickets/{id}/schliessen(id=${t.id})}" method="post"
+                          data-rueckfrage-titel="Ticket schließen?"
+                          data-rueckfrage-knopf="Ja, schließen"
+                          th:attr="data-rueckfrage='Ticket Nr. ' + ${t.id} + ' wird endgültig geschlossen und ist danach schreibgeschützt.'">
+                        <button class="btn btn-primaer" type="submit">
+                            <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#haken"/></svg>
+                            Ticket schließen
+                        </button>
+                    </form>
+                </div>
+
+                <form th:action="@{/tickets/{id}/wiedereroeffnen(id=${t.id})}" method="post" novalidate>
+                    <div class="feld" th:classappend="${wiederOeffnenText != null} ? 'feld--fehler'">
+                        <label for="mitarbeiter-wiedereroeffnen">Grund (interne Notiz)<span class="pflicht" aria-hidden="true">*</span></label>
+                        <textarea id="mitarbeiter-wiedereroeffnen" name="grund" rows="2" required maxlength="2000"
+                                  aria-describedby="mitarbeiter-wiedereroeffnen-hinweis"
+                                  th:aria-invalid="${wiederOeffnenText != null} ? 'true'"
+                                  th:text="${wiederOeffnenText}"></textarea>
+                        <p class="feld-hinweis" id="mitarbeiter-wiedereroeffnen-hinweis">Wird als interne Notiz gespeichert; der Status wechselt zurück auf „In Bearbeitung“.</p>
+                    </div>
+                    <div class="ticket-knopf-zeile">
+                        <button class="btn btn-zweit" type="submit">Wieder öffnen</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </section>
+</div>
+</body>
+</html>

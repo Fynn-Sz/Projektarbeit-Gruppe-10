@@ -31,5 +31,11 @@ public enum ChatAktion {
     OFFENE_ANFRAGEN,
 
     /** Mitarbeiter: Auswertung der Reservierungen eines Zeitraums als Tabelle, mit Excel-Download. */
-    AUSWERTUNG
+    AUSWERTUNG,
+
+    /** Verweis auf das Formular zum Melden eines Anliegens bzw. Anlegen eines Tickets (legt selbst nichts an). */
+    TICKET_MELDEN,
+
+    /** Status offener eigener Anliegen (Kunde) bzw. Arbeitsliste der dringendsten offenen Tickets (Mitarbeiter). */
+    TICKETS
 }

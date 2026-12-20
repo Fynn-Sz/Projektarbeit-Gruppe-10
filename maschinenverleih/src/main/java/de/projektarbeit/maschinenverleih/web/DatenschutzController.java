@@ -17,15 +17,20 @@ import org.springframework.web.bind.annotation.GetMapping;
 public class DatenschutzController {
 
     private final boolean googleAnmeldung;
+    private final boolean tickets;
 
-    public DatenschutzController(@Value("${app.datenschutz.google-anmeldung:false}") boolean googleAnmeldung) {
+    public DatenschutzController(
+            @Value("${app.datenschutz.google-anmeldung:false}") boolean googleAnmeldung,
+            @Value("${app.datenschutz.tickets:false}") boolean tickets) {
         this.googleAnmeldung = googleAnmeldung;
+        this.tickets = tickets;
     }
 
     @GetMapping("/datenschutz")
     public String datenschutz(Model model) {
         model.addAttribute("seite", "datenschutz");
         model.addAttribute("googleAnmeldung", googleAnmeldung);
+        model.addAttribute("tickets", tickets);
         return "datenschutz";
     }
 }

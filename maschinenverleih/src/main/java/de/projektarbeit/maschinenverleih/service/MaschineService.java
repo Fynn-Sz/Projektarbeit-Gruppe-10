@@ -17,6 +17,7 @@ import de.projektarbeit.maschinenverleih.model.Maschine;
 import de.projektarbeit.maschinenverleih.model.MaschinenStatus;
 import de.projektarbeit.maschinenverleih.repository.MaschineRepository;
 import de.projektarbeit.maschinenverleih.repository.ReservierungRepository;
+import de.projektarbeit.maschinenverleih.repository.TicketRepository;
 
 @Service
 public class MaschineService {
@@ -25,14 +26,17 @@ public class MaschineService {
 
     private final MaschineRepository repository;
     private final ReservierungRepository reservierungRepository;
+    private final TicketRepository ticketRepository;
     private final KategorieService kategorieService;
     private final StandortService standortService;
     private final AuditService auditService;
 
     public MaschineService(MaschineRepository repository, ReservierungRepository reservierungRepository,
-            KategorieService kategorieService, StandortService standortService, AuditService auditService) {
+            TicketRepository ticketRepository, KategorieService kategorieService, StandortService standortService,
+            AuditService auditService) {
         this.repository = repository;
         this.reservierungRepository = reservierungRepository;
+        this.ticketRepository = ticketRepository;
         this.kategorieService = kategorieService;
         this.standortService = standortService;
         this.auditService = auditService;
@@ -94,6 +98,10 @@ public class MaschineService {
         if (reservierungRepository.existsByMaschineId(id)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Maschine hat Reservierungen und kann nicht gelöscht werden – bitte stattdessen den Status „Außer Betrieb“ setzen");
+        }
+        if (ticketRepository.existsByMaschineId(id)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Maschine hat Tickets und kann nicht gelöscht werden – bitte stattdessen den Status „Außer Betrieb“ setzen");
         }
         var alt = MaschineResponse.von(maschine);
         repository.delete(maschine);

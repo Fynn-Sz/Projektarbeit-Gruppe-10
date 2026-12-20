@@ -73,4 +73,19 @@ public record ChatBenutzer(String benutzername, Set<Berechtigung> berechtigungen
     public boolean istKunde() {
         return darf(Berechtigung.RESERVIERUNGEN_EIGENE) && kundeId != null;
     }
+
+    /** Sieht alle Tickets und internen Vorgaenge (Administrator, Sachbearbeitung - nicht Buchhaltung). */
+    public boolean siehtAlleTickets() {
+        return darf(Berechtigung.TICKETS_ALLE_LESEN);
+    }
+
+    /** Darf Tickets bearbeiten und interne Vorgaenge anlegen (Administrator, Sachbearbeitung). */
+    public boolean bearbeitetAlleTickets() {
+        return darf(Berechtigung.TICKETS_ALLE_BEARBEITEN);
+    }
+
+    /** Kundenkonto mit Recht fuer eigene Anliegen. */
+    public boolean hatEigeneTickets() {
+        return darf(Berechtigung.TICKETS_EIGENE) && kundeId != null;
+    }
 }

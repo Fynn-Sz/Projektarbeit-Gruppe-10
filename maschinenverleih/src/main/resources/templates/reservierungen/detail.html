@@ -138,6 +138,48 @@
             <p class="sehr-leise abstand-oben" style="text-align:center" th:if="${hatEmail and !mailAktiv}">
                 Der E-Mail-Versand ist derzeit nicht eingerichtet. Bitte drucken Sie diese Bestätigung bei Bedarf aus.</p>
         </th:block>
+
+        <!-- Einstieg ins Ticketsystem und vorhandene Tickets zu dieser Reservierung (US 17) -->
+        <section class="karte abstand-oben"
+                 th:if="${aktuellerBenutzer.darf('TICKETS_EIGENE') or aktuellerBenutzer.darf('TICKETS_ALLE_BEARBEITEN') or (reservierungsTickets != null and !#lists.isEmpty(reservierungsTickets))}"
+                 th:with="mitarbeiterTickets=${aktuellerBenutzer.darf('TICKETS_ALLE_LESEN')}"
+                 aria-labelledby="reservierung-tickets-titel">
+            <div class="karte-kopf">
+                <h2 id="reservierung-tickets-titel" th:text="${mitarbeiterTickets} ? 'Tickets zu dieser Reservierung' : 'Anliegen zu dieser Reservierung'">Anliegen zu dieser Reservierung</h2>
+                <div class="aktionen">
+                    <a class="btn btn-zweit btn-klein" th:if="${aktuellerBenutzer.darf('TICKETS_EIGENE')}"
+                       th:href="@{/tickets/neu(reservierung=${r.id})}">
+                        <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#sprechblase"/></svg>
+                        Anliegen zu dieser Reservierung melden
+                    </a>
+                    <a class="btn btn-zweit btn-klein" th:if="${aktuellerBenutzer.darf('TICKETS_ALLE_BEARBEITEN')}"
+                       th:href="@{/tickets/neu(reservierung=${r.id})}">
+                        <svg aria-hidden="true" focusable="false"><use href="/img/icons.svg#plus"/></svg>
+                        Ticket zu dieser Reservierung anlegen
+                    </a>
+                    <a class="btn btn-zweit btn-klein"
+                       th:if="${aktuellerBenutzer.darf('TICKETS_ALLE_BEARBEITEN') and r.status.name() == 'BESTAETIGT'}"
+                       th:href="@{/tickets/neu(typ='RUECKGABE', reservierung=${r.id})}">
+                        Rückgabe-Abweichung erfassen
+                    </a>
+                </div>
+            </div>
+            <p class="leise" th:if="${reservierungsTickets == null or #lists.isEmpty(reservierungsTickets)}"
+               th:text="${mitarbeiterTickets} ? 'Zu dieser Reservierung liegen keine Tickets vor.' : 'Sie haben zu dieser Reservierung noch kein Anliegen gemeldet.'">
+                Noch kein Anliegen gemeldet.
+            </p>
+            <ul class="reservierung-tickets" th:if="${reservierungsTickets != null and !#lists.isEmpty(reservierungsTickets)}">
+                <li th:each="t : ${reservierungsTickets}">
+                    <div class="reservierung-ticket-info">
+                        <a class="ticket-titel-link" th:href="@{/tickets/{tid}(tid=${t.id})}"
+                           th:text="'Nr. ' + ${t.id} + ' · ' + ${t.betreff}">Nr. 12 · Motor springt nicht an</a>
+                        <span class="zelle-unter" th:text="${t.typ.bezeichnung}">Störung / Ausfall</span>
+                    </div>
+                    <span class="plakette" th:classappend="${'status-' + #strings.toLowerCase(t.status.name())}"
+                          th:text="${t.status.bezeichnungFuer(mitarbeiterTickets)}">Eingegangen</span>
+                </li>
+            </ul>
+        </section>
     </article>
 </div>
 </body>

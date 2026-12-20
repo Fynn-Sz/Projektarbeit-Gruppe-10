@@ -24,6 +24,7 @@ import de.projektarbeit.maschinenverleih.service.KundeService;
 import de.projektarbeit.maschinenverleih.service.MaschineService;
 import de.projektarbeit.maschinenverleih.service.ReservierungService;
 import de.projektarbeit.maschinenverleih.service.StandortService;
+import de.projektarbeit.maschinenverleih.service.TicketService;
 import de.projektarbeit.maschinenverleih.service.mail.MailService;
 
 /**
@@ -45,18 +46,20 @@ public class ReservierungSeitenController {
     private final KundeService kundeService;
     private final KategorieService kategorieService;
     private final StandortService standortService;
+    private final TicketService ticketService;
     private final Formularpruefung pruefung;
     private final MailService mailService;
     private final ZugriffsPruefung zugriff;
 
     public ReservierungSeitenController(MaschineService maschineService, ReservierungService reservierungService,
             KundeService kundeService, KategorieService kategorieService, StandortService standortService,
-            Formularpruefung pruefung, MailService mailService, ZugriffsPruefung zugriff) {
+            TicketService ticketService, Formularpruefung pruefung, MailService mailService, ZugriffsPruefung zugriff) {
         this.maschineService = maschineService;
         this.reservierungService = reservierungService;
         this.kundeService = kundeService;
         this.kategorieService = kategorieService;
         this.standortService = standortService;
+        this.ticketService = ticketService;
         this.pruefung = pruefung;
         this.mailService = mailService;
         this.zugriff = zugriff;
@@ -167,6 +170,10 @@ public class ReservierungSeitenController {
         // Fuer den Hinweis auf der Bestaetigungsseite: geht eine Mail raus - und wohin?
         model.addAttribute("kundenEmail", kundeService.finde(reservierung.kundeId()).email());
         model.addAttribute("mailAktiv", mailService.istVersandBereit());
+        // Tickets zu dieser Reservierung (nicht fuer die Buchhaltung)
+        if (zugriff.siehtAlleTickets() || zugriff.hatEigeneTickets()) {
+            model.addAttribute("reservierungsTickets", ticketService.zuReservierung(id, zugriff.siehtAlleTickets()));
+        }
         return "reservierungen/detail";
     }
 

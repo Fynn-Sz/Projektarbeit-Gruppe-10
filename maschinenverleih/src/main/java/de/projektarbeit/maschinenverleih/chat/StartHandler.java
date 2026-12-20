@@ -2,6 +2,8 @@ package de.projektarbeit.maschinenverleih.chat;
 
 import static de.projektarbeit.maschinenverleih.model.Berechtigung.RESERVIERUNGEN_ALLE_LESEN;
 import static de.projektarbeit.maschinenverleih.model.Berechtigung.RESERVIERUNGEN_FREIGEBEN;
+import static de.projektarbeit.maschinenverleih.model.Berechtigung.TICKETS_ALLE_LESEN;
+import static de.projektarbeit.maschinenverleih.model.Berechtigung.TICKETS_EIGENE;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -61,7 +63,13 @@ public class StartHandler implements ChatHandler {
                 bausteine.add(new Baustein.Text(List.of("Das habe ich leider nicht verstanden. Versuchen Sie es mit "
                         + "anderen Worten, zum Beispiel " + beispiel(benutzer) + ", oder wählen Sie ein Thema.",
                         "Bei Fragen zu einer bestimmten Reservierung hilft Ihnen unsere Sachbearbeitung weiter.")));
-                bausteine.add(new Baustein.Links(List.of(new Baustein.Verweis("Kontakt (Impressum)", "/impressum"))));
+                var verweise = new ArrayList<Baustein.Verweis>();
+                if (benutzer.darf(TICKETS_EIGENE)) {
+                    verweise.add(new Baustein.Verweis("Anliegen an die Sachbearbeitung senden",
+                            "/tickets/neu?kanal=ASSISTENT"));
+                }
+                verweise.add(new Baustein.Verweis("Kontakt (Impressum)", "/impressum"));
+                bausteine.add(new Baustein.Links(verweise));
             }
             default -> {
                 bausteine.add(text(begruessung(benutzer)));
@@ -110,8 +118,14 @@ public class StartHandler implements ChatHandler {
         if (benutzer.istKunde()) {
             vorschlaege.add(new Vorschlag("Meine Reservierungen", ChatAktion.RESERVIERUNGEN));
         }
+        if (benutzer.darf(TICKETS_EIGENE)) {
+            vorschlaege.add(new Vorschlag("Anliegen melden", ChatAktion.TICKET_MELDEN));
+        }
         if (benutzer.darf(RESERVIERUNGEN_FREIGEBEN)) {
             vorschlaege.add(new Vorschlag("Offene Anfragen", ChatAktion.OFFENE_ANFRAGEN));
+        }
+        if (benutzer.darf(TICKETS_ALLE_LESEN)) {
+            vorschlaege.add(new Vorschlag("Offene Tickets", ChatAktion.TICKETS));
         }
         if (benutzer.darf(RESERVIERUNGEN_ALLE_LESEN)) {
             vorschlaege.add(new Vorschlag("Auswertung", ChatAktion.AUSWERTUNG));

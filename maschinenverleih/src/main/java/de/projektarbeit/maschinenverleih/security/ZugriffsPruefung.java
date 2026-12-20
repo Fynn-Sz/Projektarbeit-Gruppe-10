@@ -9,6 +9,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 
 import de.projektarbeit.maschinenverleih.model.Berechtigung;
+import de.projektarbeit.maschinenverleih.model.TicketTyp;
 
 /**
  * Objektschutz: Wer darf auf WELCHEN einzelnen Datensatz zugreifen?
@@ -101,6 +102,82 @@ public class ZugriffsPruefung {
      */
     public Long kundeFuerBuchung(Long angefragteKundeId) {
         return bearbeitetAlleReservierungen() ? angefragteKundeId : nurEigenerKunde(angefragteKundeId);
+    }
+
+    // ---------- Ticketsystem (US 17) ----------
+
+    /** Sieht alle Tickets und internen Vorgaenge (Administrator, Sachbearbeitung - nicht Buchhaltung)? */
+    public boolean siehtAlleTickets() {
+        return hat(Berechtigung.TICKETS_ALLE_LESEN);
+    }
+
+    /** Darf alle Tickets bearbeiten und interne Vorgaenge anlegen (Administrator, Sachbearbeitung)? */
+    public boolean bearbeitetAlleTickets() {
+        return hat(Berechtigung.TICKETS_ALLE_BEARBEITEN);
+    }
+
+    /** Darf eigene Anliegen melden, ansehen und beantworten (Kunde)? */
+    public boolean hatEigeneTickets() {
+        return hat(Berechtigung.TICKETS_EIGENE);
+    }
+
+    /**
+     * Darf der angemeldete Benutzer dieses Ticket ANSEHEN?
+     * Mitarbeiter mit TICKETS_ALLE_LESEN: immer. Kunde mit TICKETS_EIGENE: nur wenn {@code ticketKundeId}
+     * seine eigene Kunden-ID ist. Ein Ticket ohne Kunde (Werkstattauftrag) sehen nur Mitarbeiter.
+     */
+    public void pruefeTicketLesezugriff(Long ticketKundeId, Long ticketId) {
+        if (siehtAlleTickets() || istEigenesTicket(ticketKundeId)) {
+            return;
+        }
+        throw new FremderDatensatzException("ticket", ticketId);
+    }
+
+    /**
+     * Darf der angemeldete Benutzer auf dieses Ticket ANTWORTEN oder es WIEDER OEFFNEN?
+     * Mitarbeiter mit TICKETS_ALLE_BEARBEITEN: immer. Kunde mit TICKETS_EIGENE: nur eigenes Ticket.
+     */
+    public void pruefeTicketSchreibzugriff(Long ticketKundeId, Long ticketId) {
+        if (bearbeitetAlleTickets() || istEigenesTicket(ticketKundeId)) {
+            return;
+        }
+        throw new FremderDatensatzException("ticket", ticketId);
+    }
+
+    /**
+     * Kunde beim Anlegen eines Tickets: Mitarbeiter mit TICKETS_ALLE_BEARBEITEN waehlen den Kunden,
+     * ein Kunde ist immer er selbst. Eine mitgeschickte fremde Kunden-ID ergibt 403 mit Audit.
+     */
+    public Long kundeFuerTicket(Long angefragteKundeId) {
+        if (bearbeitetAlleTickets()) {
+            return angefragteKundeId;
+        }
+        if (!hatEigeneTickets()) {
+            throw new AccessDeniedException("Keine Berechtigung zum Anlegen von Tickets");
+        }
+        return nurEigenerKunde(angefragteKundeId);
+    }
+
+    /** Interne Vorgangsarten (RUECKGABE, WERKSTATT) sind ausschliesslich Mitarbeitern erlaubt (sonst 403 + Audit). */
+    public void pruefeTicketTypErlaubt(TicketTyp typ) {
+        if (typ != null && typ.nurIntern() && !bearbeitetAlleTickets()) {
+            throw new AccessDeniedException("Interne Vorgangsarten sind nur für Mitarbeiter erlaubt");
+        }
+    }
+
+    /** Eine vorausgefuellte oder abgeschickte Reservierung eines fremden Kunden ergibt bei Kunden 403 mit Audit. */
+    public void pruefeTicketReservierung(Long reservierungKundeId, Long reservierungId) {
+        if (bearbeitetAlleTickets()) {
+            return;
+        }
+        if (!istEigenesTicket(reservierungKundeId)) {
+            throw new FremderDatensatzException("reservierung", reservierungId);
+        }
+    }
+
+    private boolean istEigenesTicket(Long zielKundeId) {
+        Long eigene = kundeIdOderNull();
+        return hatEigeneTickets() && eigene != null && Objects.equals(eigene, zielKundeId);
     }
 
     private Long nurEigenerKunde(Long angefragteKundeId) {

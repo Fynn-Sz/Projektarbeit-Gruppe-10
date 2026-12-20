@@ -57,9 +57,10 @@ class DatenschutzIntegrationTest {
     }
 
     @Test
-    void geplanteGoogleAnmeldungStehtErstDrinWennSieLiveIst() throws Exception {
+    void geplanteGoogleAnmeldungUndTicketsystemStehenErstDrinWennEingeschaltet() throws Exception {
         mvc.perform(get("/datenschutz"))
-                .andExpect(content().string(not(containsString("Anmeldung mit Google"))));
+                .andExpect(content().string(not(containsString("Anmeldung mit Google"))))
+                .andExpect(content().string(not(containsString("Anliegen an den Kundenservice (Ticketsystem)"))));
     }
 
     @Test
@@ -89,6 +90,29 @@ class DatenschutzIntegrationTest {
                     .andExpect(content().string(containsString("Anmeldung mit Google")))
                     .andExpect(content().string(containsString("Google Ireland Limited")))
                     .andExpect(content().string(containsString("(Kontakt per E-Mail, Anmeldung mit Google)")));
+        }
+    }
+
+    /** Eigener Anwendungskontext mit eingeschaltetem Abschnitt fuer das Ticketsystem (US 17). */
+    @Nested
+    @SpringBootTest
+    @AutoConfigureMockMvc
+    @TestPropertySource(properties = "app.datenschutz.tickets=true")
+    class MitTicketsystem {
+
+        @Autowired
+        private MockMvc mvc;
+
+        @Test
+        void zeigtDenAbschnittZumTicketsystemMitLoeschfristen() throws Exception {
+            mvc.perform(get("/datenschutz"))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString("href=\"#tickets\"")))
+                    .andExpect(content().string(containsString("Anliegen an den Kundenservice (Ticketsystem)")))
+                    .andExpect(content().string(containsString("§ 536c BGB")))
+                    .andExpect(content().string(containsString("6 Monate nach dem Schließen")))
+                    .andExpect(content().string(containsString("§ 257 HGB")))
+                    .andExpect(content().string(containsString("Kontakt per E-Mail, Hilfe-Assistent, Ticketsystem)")));
         }
     }
 }

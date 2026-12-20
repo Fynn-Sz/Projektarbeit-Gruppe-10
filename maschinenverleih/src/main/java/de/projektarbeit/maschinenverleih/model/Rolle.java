@@ -12,6 +12,9 @@ import static de.projektarbeit.maschinenverleih.model.Berechtigung.RESERVIERUNGE
 import static de.projektarbeit.maschinenverleih.model.Berechtigung.RESERVIERUNGEN_EIGENE;
 import static de.projektarbeit.maschinenverleih.model.Berechtigung.STAMMDATEN_BEARBEITEN;
 import static de.projektarbeit.maschinenverleih.model.Berechtigung.STAMMDATEN_LESEN;
+import static de.projektarbeit.maschinenverleih.model.Berechtigung.TICKETS_ALLE_BEARBEITEN;
+import static de.projektarbeit.maschinenverleih.model.Berechtigung.TICKETS_ALLE_LESEN;
+import static de.projektarbeit.maschinenverleih.model.Berechtigung.TICKETS_EIGENE;
 
 import java.util.Collections;
 import java.util.EnumSet;
@@ -28,23 +31,23 @@ public enum Rolle {
 
     /**
      * IT bzw. Geschaeftsleitung: alle Mitarbeiterrechte, als einzige Rolle Benutzerverwaltung und REST-API.
-     * Bewusst OHNE die beiden Kundenrechte - ein Administrator ist kein Kunde und hat keine "eigenen" Kundendaten.
+     * Bewusst OHNE die Kundenrechte - ein Administrator ist kein Kunde und hat keine "eigenen" Kundendaten.
      */
     ADMINISTRATOR("Administrator",
             "Alle Rechte – als einzige Rolle Benutzer und Rollen verwalten sowie REST-API nutzen.",
-            EnumSet.complementOf(EnumSet.of(RESERVIERUNGEN_EIGENE, EIGENE_KUNDENDATEN))),
+            EnumSet.complementOf(EnumSet.of(RESERVIERUNGEN_EIGENE, EIGENE_KUNDENDATEN, TICKETS_EIGENE))),
 
     /**
      * Tagesgeschaeft: prueft und bestaetigt die Reservierungsanfragen der Kunden, bucht fuer Kunden am Telefon
-     * oder Schalter, pflegt Maschinen und Kunden.
+     * oder Schalter, bearbeitet Kundenanliegen und interne Tickets, pflegt Maschinen und Kunden.
      */
     SACHBEARBEITUNG("Sachbearbeitung",
             "Tagesgeschäft: Reservierungsanfragen von Kunden bestätigen oder ablehnen, für jeden Kunden "
-                    + "reservieren und stornieren, Maschinen und Kunden pflegen, den Hilfe-Assistenten pflegen. "
-                    + "Keine Benutzerverwaltung, keine Abrechnung.",
+                    + "reservieren und stornieren, Anliegen von Kunden bearbeiten, Maschinen und Kunden pflegen, "
+                    + "den Hilfe-Assistenten pflegen. Keine Benutzerverwaltung, keine Abrechnung.",
             EnumSet.of(STAMMDATEN_LESEN, STAMMDATEN_BEARBEITEN, HISTORIE_LESEN,
                     RESERVIERUNGEN_ALLE_LESEN, RESERVIERUNGEN_ALLE_BEARBEITEN, RESERVIERUNGEN_FREIGEBEN,
-                    CHAT_PFLEGEN)),
+                    CHAT_PFLEGEN, TICKETS_ALLE_LESEN, TICKETS_ALLE_BEARBEITEN)),
 
     /** Controlling: sieht alles Abrechnungsrelevante, aendert aber nichts. */
     BUCHHALTUNG("Buchhaltung",
@@ -52,11 +55,11 @@ public enum Rolle {
                     + "Ändert keine Daten.",
             EnumSet.of(STAMMDATEN_LESEN, RESERVIERUNGEN_ALLE_LESEN, ABRECHNUNG_EXPORTIEREN)),
 
-    /** Kunde des Verleihs: ausschliesslich eigene Daten und Reservierungen. */
+    /** Kunde des Verleihs: ausschliesslich eigene Daten, Reservierungen und Anliegen. */
     KUNDE("Kunde",
-            "Sieht nur die eigenen Kundendaten und Reservierungen und fragt Reservierungen nur für sich selbst "
-                    + "an – die Sachbearbeitung bestätigt sie.",
-            EnumSet.of(RESERVIERUNGEN_EIGENE, EIGENE_KUNDENDATEN));
+            "Sieht nur die eigenen Kundendaten und Reservierungen, fragt Reservierungen nur für sich selbst "
+                    + "an – die Sachbearbeitung bestätigt sie – und meldet Anliegen zu eigenen Reservierungen.",
+            EnumSet.of(RESERVIERUNGEN_EIGENE, EIGENE_KUNDENDATEN, TICKETS_EIGENE));
 
     private final String bezeichnung;
     private final String beschreibung;

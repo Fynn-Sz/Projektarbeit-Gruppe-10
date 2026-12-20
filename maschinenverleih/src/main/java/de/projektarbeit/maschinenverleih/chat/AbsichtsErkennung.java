@@ -71,6 +71,16 @@ public class AbsichtsErkennung {
             "auswert*:3 statistik*:3 umsatz*:3 =umsaetze:3 kennzahl*:3 report*:2 bericht*:2 buchungen:1 "
                     + "reservierungen:1 =anzahl:1 =viele:1 aufgeschluesselt:2 aufschluessel*:2 untergliede*:2 "
                     + "gliederung*:1 gegliedert:1 =pro:1 =je:1 monatlich:1 quartalsweise:1 auslastung:2 =summe:1");
+    private static final List<Stichwort> TICKET_BASIS = Stichwort.liste("anliegen*:2 ticket*:2");
+    private static final List<Stichwort> TICKET_MELDEN = Stichwort.liste(
+            "schaden*:4 =schaeden:4 defekt*:4 kaputt*:4 stoerung*:4 ausfall*:4 ausgefallen:4 reklam*:4 beschwer*:4 "
+                    + "unfall*:4 mangel*:3 mangelhaft*:3 werkstattauftrag*:4 anliegen*:2 ticket*:2 "
+                    + "=melden:2 =melde:2 =anlegen:1 =erfassen:2");
+    private static final List<Stichwort> TICKET_MELDEN_VERB = Stichwort.liste(
+            "meld*:2 =anleg*:2 erfass*:2 einreich*:2 erstell*:2");
+    private static final List<Stichwort> TICKET_STATUS_ZUSATZ = Stichwort.liste(
+            "=meine:2 =mein:2 =meines:2 =meiner:2 =meinen:2 =stand:2 status:2 bearbeitungsstand*:3 "
+                    + "offen*:2 =anzahl:2 =viele:2 =alle:1");
     private static final List<Stichwort> THEMEN = Stichwort.liste("faq:3 themen:3 thema:3 haeufig* fragen:1 uebersicht:1");
     private static final List<Stichwort> HILFE = Stichwort.liste("hilfe help menue start optionen kannst helfen:1");
     private static final List<Stichwort> DANK = Stichwort.liste("danke:3 dank dankeschoen:3 merci thx super:1 toll:1");
@@ -84,10 +94,12 @@ public class AbsichtsErkennung {
 
     private static final String MONATE = "januar|februar|maerz|april|mai|juni|juli|august|september|oktober"
             + "|november|dezember|jan|feb|mrz|apr|jun|jul|aug|sep|okt|nov|dez";
-    /** "#12", "Nr. 12", "Reservierung 12", "Anfrage Nr. 12" - aber nicht "Anfrage 3. März". */
+    /** "#12", "Nr. 12", "Reservierung 12", "Anfrage Nr. 12" - aber nicht "Anfrage 3. März" oder "Anliegen Nr. 12". */
     private static final Pattern NUMMER = Pattern.compile(
             "(?:#\\s?|\\b(?:nr|nummer|reservierungsnummer|reservierung|anfrage|buchung)\\.?\\s?(?:nr\\.?\\s?)?)"
                     + "(\\d{1,9})\\b(?!\\.\\d)(?!\\.?\\s?(?:" + MONATE + ")\\b)");
+    private static final Pattern TICKET_NUMMER = Pattern.compile(
+            "\\b(?:anliegen|tickets?)\\s+(?:(?:nr|nummer)\\.?\\s?)?\\d{1,9}\\b");
     /** Inventarnummern wie "M-0001" (Buchstaben, optional Bindestrich, Ziffern). */
     private static final Pattern INVENTARNUMMER = Pattern.compile("\\b([a-z]{1,4})\\s?-?\\s?(\\d{2,8})\\b");
     private static final Pattern GRUPPE = Pattern.compile(
@@ -139,6 +151,7 @@ public class AbsichtsErkennung {
         kandidaten.add(maschinenInfo(woerter, erwaehnt));
         kandidaten.addAll(reservierungen(woerter, benutzer, nummer));
         kandidaten.add(auswertung(text, woerter, normalisiert, heute));
+        kandidaten.addAll(tickets(woerter, normalisiert));
         kandidaten.add(new Kandidat(new Absicht(ChatAktion.THEMEN, Map.of()), Stichwort.punkte(THEMEN, woerter)));
         kandidaten.add(start(StartHandler.HILFE, HILFE, woerter));
         kandidaten.add(start(StartHandler.DANK, DANK, woerter));
@@ -269,6 +282,37 @@ public class AbsichtsErkennung {
         return new Kandidat(new Absicht(ChatAktion.AUSWERTUNG, parameter), punkte);
     }
 
+    /**
+     * Anliegen melden ("Der Minibagger funktioniert nicht", "Schaden melden") vs. Status eigener Anliegen bzw.
+     * offener Tickets ("Stand meines Anliegens", "meine Anliegen", "offene Tickets").
+     * "Anfrage", "#12" und "Nr. 12" bleiben Reservierungen: TICKETS zaehlt nur mit "Anliegen" oder "Ticket".
+     */
+    private static List<Kandidat> tickets(List<String> woerter, String normalisiert) {
+        int melden = Stichwort.punkte(TICKET_MELDEN, woerter);
+        if (istStoerungsPhrase(normalisiert)) {
+            melden += 4;
+        }
+        int basis = Stichwort.punkte(TICKET_BASIS, woerter);
+        int statusPunkte = 0;
+        if (basis > 0 && Stichwort.punkte(TICKET_MELDEN_VERB, woerter) == 0) {
+            int zusatz = Stichwort.punkte(TICKET_STATUS_ZUSATZ, woerter);
+            if (zusatz > 0) {
+                statusPunkte = basis + zusatz;
+            }
+        }
+        return List.of(
+                new Kandidat(new Absicht(ChatAktion.TICKETS, Map.of()), statusPunkte),
+                new Kandidat(new Absicht(ChatAktion.TICKET_MELDEN, Map.of()), melden));
+    }
+
+    private static boolean istStoerungsPhrase(String normalisiert) {
+        return normalisiert.contains("funktioniert nicht")
+                || normalisiert.contains("geht nicht")
+                || normalisiert.contains("springt nicht")
+                || normalisiert.contains("startet nicht")
+                || normalisiert.contains("laeuft nicht");
+    }
+
     private static Kandidat start(String anlass, List<Stichwort> stichwoerter, List<String> woerter) {
         return new Kandidat(new Absicht(ChatAktion.START, Map.of(StartHandler.ANLASS, anlass)),
                 Stichwort.punkte(stichwoerter, woerter));
@@ -341,7 +385,8 @@ public class AbsichtsErkennung {
         if (text == null) {
             return null;
         }
-        Matcher m = NUMMER.matcher(DatumsErkennung.vorbereiten(text));
+        String ohneTicketNummern = TICKET_NUMMER.matcher(DatumsErkennung.vorbereiten(text)).replaceAll(" ");
+        Matcher m = NUMMER.matcher(ohneTicketNummern);
         return m.find() ? m.group(1) : null;
     }
 

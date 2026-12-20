@@ -41,8 +41,13 @@ import de.projektarbeit.maschinenverleih.model.ChatHinweis;
 import de.projektarbeit.maschinenverleih.model.Kundentyp;
 import de.projektarbeit.maschinenverleih.model.MaschinenStatus;
 import de.projektarbeit.maschinenverleih.model.Rolle;
+import de.projektarbeit.maschinenverleih.model.Ticket;
+import de.projektarbeit.maschinenverleih.model.TicketKanal;
+import de.projektarbeit.maschinenverleih.model.TicketPrioritaet;
+import de.projektarbeit.maschinenverleih.model.TicketTyp;
 import de.projektarbeit.maschinenverleih.repository.BenutzerRepository;
 import de.projektarbeit.maschinenverleih.repository.ChatHinweisRepository;
+import de.projektarbeit.maschinenverleih.repository.TicketRepository;
 import de.projektarbeit.maschinenverleih.security.AngemeldeterBenutzer;
 import de.projektarbeit.maschinenverleih.service.KategorieService;
 import de.projektarbeit.maschinenverleih.service.KundeService;
@@ -91,6 +96,9 @@ class ChatDatenIntegrationTest {
 
     @Autowired
     private ChatHinweisRepository hinweisRepository;
+
+    @Autowired
+    private TicketRepository ticketRepository;
 
     @Autowired
     private FaqKatalog faqKatalog;
@@ -364,6 +372,69 @@ class ChatDatenIntegrationTest {
         frage(buchhaltung, Map.of("aktion", "THEMEN"))
                 .andExpect(jsonPath("$.bausteine[1].punkte", hasItem("„Umsatz 2026 pro Monat“")))
                 .andExpect(content().string(not(containsString("Ich suche einen Bagger"))));
+    }
+
+    // ---------- Ticketsystem im Hilfe-Assistenten (US 17, Teil F) ----------
+
+    @Test
+    void ticketMeldenVerlinktAufVorausgefuellteFormulareUndAendertNichts() throws Exception {
+        long anzahlVorher = ticketRepository.count();
+
+        frage(kunde, Map.of("text", "Der Testkran funktioniert nicht"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.bausteine[0].absaetze[0]")
+                        .value("Ich lege selbst nichts an – über diese Links melden Sie Ihr Anliegen:"))
+                .andExpect(jsonPath("$.bausteine[1].links[*].url",
+                        hasItem("/tickets/neu?typ=STOERUNG&kanal=ASSISTENT")))
+                .andExpect(jsonPath("$.bausteine[1].links", hasSize(5)));
+
+        frage(sachbearbeitung, Map.of("aktion", "TICKET_MELDEN"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.bausteine[1].links[0].url").value("/tickets/neu"));
+
+        // Buchhaltung: manipulierte Schaltflaeche wird abgelehnt und protokolliert
+        frage(buchhaltung, Map.of("aktion", "TICKET_MELDEN"))
+                .andExpect(jsonPath("$.bausteine[0].typ").value("hinweis"));
+        assertThat(verweigerteZugriffe(buchhaltung)).isEqualTo(1);
+        assertThat(ticketRepository.count()).isEqualTo(anzahlVorher);
+    }
+
+    @Test
+    void ticketStatusJeRolleUndUnklarMitTicketLinkFuerKunden() throws Exception {
+        var eigenesTicket = ticketRepository.save(new Ticket(TicketTyp.STOERUNG, TicketPrioritaet.KRITISCH,
+                TicketKanal.PORTAL, "Hydraulik verliert Oel", "Beschreibung",
+                kunde.getKunde(), null, null, kunde));
+        eigenesTicket.uebernehmen(sachbearbeitung, java.time.LocalDateTime.now());
+        ticketRepository.save(eigenesTicket);
+
+        // Kunde sieht sein offenes Anliegen, aber weder Mitarbeiternamen noch Prioritaet
+        frage(kunde, Map.of("text", "Stand meines Anliegens"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.bausteine[1].karten[0].titel")
+                        .value("Anliegen Nr. " + eigenesTicket.getId() + " · Hydraulik verliert Oel"))
+                .andExpect(jsonPath("$.bausteine[1].karten[0].aktion.url")
+                        .value("/tickets/" + eigenesTicket.getId()))
+                .andExpect(content().string(not(containsString(sachbearbeitung.getBenutzername()))))
+                .andExpect(content().string(not(containsString("Kritisch"))));
+
+        // Sachbearbeitung sieht die offenen Tickets und den Hinweis, dass der Assistent nichts aendert
+        frage(sachbearbeitung, Map.of("text", "Wie viele offene Tickets gibt es?"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Ticket Nr. " + eigenesTicket.getId())))
+                .andExpect(content().string(containsString("der Hilfe-Assistent selbst ändert nichts")))
+                .andExpect(jsonPath("$.bausteine[*].links[*].url", hasItem("/tickets")));
+
+        // Buchhaltung hat keinen Zugriff auf Tickets
+        frage(buchhaltung, Map.of("aktion", "TICKETS"))
+                .andExpect(jsonPath("$.bausteine[0].typ").value("hinweis"));
+        assertThat(verweigerteZugriffe(buchhaltung)).isEqualTo(1);
+
+        // Bei UNKLAR bekommt der Kunde zusaetzlich den Link auf das Meldeformular
+        frage(kunde, Map.of("text", "xyzzy plugh"))
+                .andExpect(jsonPath("$.bausteine[*].links[*].url", hasItem("/tickets/neu?kanal=ASSISTENT")))
+                .andExpect(jsonPath("$.bausteine[*].links[*].url", hasItem("/impressum")));
+        frage(buchhaltung, Map.of("text", "xyzzy plugh"))
+                .andExpect(content().string(not(containsString("/tickets/neu"))));
     }
 
     // ---------- Hilfen ----------

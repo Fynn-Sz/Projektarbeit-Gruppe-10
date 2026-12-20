@@ -15,6 +15,7 @@ Das ist keine Rechtsberatung, aber der übliche Standard für eine öffentlich e
 | Einstellung | Umgebungsvariable | Wirkung |
 |---|---|---|
 | `app.datenschutz.google-anmeldung` | `DATENSCHUTZ_GOOGLE_ANMELDUNG` | Abschnitt „Anmeldung mit Google“ |
+| `app.datenschutz.tickets` | `DATENSCHUTZ_TICKETS` | Abschnitt „Anliegen an den Kundenservice (Ticketsystem)“ |
 
 ## Offene Punkte für das Team (nach Priorität)
 
@@ -53,6 +54,7 @@ Das ist keine Rechtsberatung, aber der übliche Standard für eine öffentlich e
 | Hilfe-Assistent (Chat) | angemeldete Benutzer | Nachricht (nur flüchtig für die Antwort), Benutzername und Zeitpunkte für die Begrenzung | lit. b, f | STRATO (AV) | Nachricht sofort, Zeitpunkte nach 1 Minute (nur im Arbeitsspeicher) |
 | Pflege des Hilfe-Assistenten | Administration, Sachbearbeitung | Fragen, Antworten, Begriffe, Hinweise; im Änderungsprotokoll Benutzer und Zeitpunkt | lit. f | STRATO (AV) | Inhalte bis zum Löschen in der Pflege, Protokoll spätestens Projektende |
 | Auswertung als Excel (aus dem Chat) | Kunden | Anzahl und Miettage je Monat, Quartal, Kategorie, Standort, Maschine oder Kunde (dann mit Name und Kundennummer); Umsatz nur mit Abrechnungsrecht | lit. f | STRATO (AV) | Datei wird in der App nicht gespeichert (`no-store`), Download im Änderungsprotokoll |
+| Anliegen (Ticketsystem) | Kunden, Mitarbeiter | Betreff, Beschreibung, Nachrichten, Lösung/Abschlussgrund, Bezug zu Reservierung und Maschine, Bearbeiter, Kanal, Zeitpunkte | Art. 6 Abs. 1 lit. b (interne Notizen, Drossel, Protokoll: lit. f) | STRATO (AV) | 6 Monate nach dem Schließen; Rechnungsfragen und Reklamationen 6 Jahre (§ 257 HGB, § 147 AO); spätestens Projektende (zunächst manuell) |
 
 ## Technische und organisatorische Maßnahmen (Art. 32, Kurzfassung)
 
@@ -73,6 +75,7 @@ Das ist keine Rechtsberatung, aber der übliche Standard für eine öffentlich e
   - Keine externen Ressourcen, kein Tracking.
   - Die App speichert keine IP-Adressen.
   - E-Mail-Adressen erscheinen in den Logs nur maskiert.
+  - **Ticketsystem:** Interne Notizen werden für Kunden nicht aus der Datenbank geladen (`intern = false`) und erscheinen weder in Kundenansichten noch in Kundenmails. Im Änderungsprotokoll (`audit_log`) stehen nur Metadaten (IDs, Typ, Status, Priorität, Zuständigkeit), nie Betreff, Beschreibung oder Nachrichtentexte; dasselbe gilt für geplante Ticket-E-Mails. Benutzernamen von Mitarbeitern werden Kunden nicht angezeigt. Gegen Missbrauch begrenzt der Server neue Anliegen im Arbeitsspeicher auf höchstens 10 je Kundenkonto und Stunde (`app.ticket.max-pro-stunde`).
 - **Hilfe-Assistent:**
   - Regelbasiert, kein KI-Dienst, keine Daten an Dritte.
   - Speichert keine Nachrichten, weder auf dem Server noch im Browser, und schreibt keine Inhalte in Logs.

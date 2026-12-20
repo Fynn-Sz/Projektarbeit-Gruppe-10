@@ -17,6 +17,7 @@ import de.projektarbeit.maschinenverleih.service.KundeService;
 import de.projektarbeit.maschinenverleih.service.MaschineService;
 import de.projektarbeit.maschinenverleih.service.ReservierungService;
 import de.projektarbeit.maschinenverleih.service.StandortService;
+import de.projektarbeit.maschinenverleih.service.TicketService;
 
 /**
  * Startseite mit Kennzahlen, Schnellsuche und den naechsten Reservierungen.
@@ -31,16 +32,18 @@ public class StartseiteController {
     private final KundeService kundeService;
     private final KategorieService kategorieService;
     private final StandortService standortService;
+    private final TicketService ticketService;
     private final ZugriffsPruefung zugriff;
 
     public StartseiteController(MaschineService maschineService, ReservierungService reservierungService,
             KundeService kundeService, KategorieService kategorieService, StandortService standortService,
-            ZugriffsPruefung zugriff) {
+            TicketService ticketService, ZugriffsPruefung zugriff) {
         this.maschineService = maschineService;
         this.reservierungService = reservierungService;
         this.kundeService = kundeService;
         this.kategorieService = kategorieService;
         this.standortService = standortService;
+        this.ticketService = ticketService;
         this.zugriff = zugriff;
     }
 
@@ -73,6 +76,12 @@ public class StartseiteController {
             model.addAttribute("inWartung",
                     maschinen.stream().filter(m -> m.status() == MaschinenStatus.IN_WARTUNG).count());
             model.addAttribute("anzahlKunden", kundeService.alle().size());
+        }
+        // Ticketsystem (US 17): nur fuer Rollen mit Ticket-Berechtigung laden (nicht fuer die Buchhaltung)
+        if (zugriff.siehtAlleTickets()) {
+            model.addAttribute("ticketKennzahlen", ticketService.kennzahlenMitarbeiter());
+        } else if (zugriff.hatEigeneTickets()) {
+            model.addAttribute("ticketsWartenAufKunde", ticketService.anzahlWartetAufKunde(zugriff.eigeneKundeId()));
         }
         return "index";
     }
