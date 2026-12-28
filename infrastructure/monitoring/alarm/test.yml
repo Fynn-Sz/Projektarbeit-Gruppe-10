@@ -1,0 +1,51 @@
+rule_files:
+- gruppe10-alerts.yml
+evaluation_interval: 30s
+tests:
+- interval: 30s
+  input_series:
+  - series: gruppe10_backup_check_timestamp_seconds{instance="172.19.0.1:9100",job="node-exporter",environment="test"}
+    values: 0+30x3
+  - series: gruppe10_backup_status{instance="172.19.0.1:9100",job="node-exporter",environment="test",typ="postgresql"}
+    values: 0 1 2 0
+  alert_rule_test:
+  - eval_time: 0s
+    alertname: BackupWarnung
+    exp_alerts: []
+  - eval_time: 0s
+    alertname: BackupKritisch
+    exp_alerts: []
+  - eval_time: 30s
+    alertname: BackupWarnung
+    exp_alerts:
+    - exp_labels:
+        instance: 172.19.0.1:9100
+        job: node-exporter
+        environment: test
+        typ: postgresql
+        severity: warning
+      exp_annotations:
+        summary: 'Backup zu alt: postgresql'
+  - eval_time: 30s
+    alertname: BackupKritisch
+    exp_alerts: []
+  - eval_time: 60s
+    alertname: BackupWarnung
+    exp_alerts: []
+  - eval_time: 60s
+    alertname: BackupKritisch
+    exp_alerts:
+    - exp_labels:
+        instance: 172.19.0.1:9100
+        job: node-exporter
+        environment: test
+        typ: postgresql
+        severity: critical
+      exp_annotations:
+        summary: 'Backup kritisch: postgresql – Alter, Dateien und Prüfsumme prüfen'
+  - eval_time: 90s
+    alertname: BackupWarnung
+    exp_alerts: []
+  - eval_time: 90s
+    alertname: BackupKritisch
+    exp_alerts: []

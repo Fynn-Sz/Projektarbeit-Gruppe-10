@@ -1,0 +1,11 @@
+[Unit]
+Description=Gruppe 10 - Testsicherungen prüfen
+ConditionHost=maschinenverleih-test
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I /usr/local/sbin/gruppe10-backup-metrics
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+NoNewPrivileges=true
+ReadWritePaths=/var/lib/node_exporter/textfile_collector

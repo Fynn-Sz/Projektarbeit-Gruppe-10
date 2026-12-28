@@ -1,0 +1,45 @@
+name: gruppe10-postgres-exporter
+
+services:
+  postgres-exporter:
+    image: quay.io/prometheuscommunity/postgres-exporter@sha256:a88794758ad461c75f3825b51cde4bde730bdff04b3b24d00efe14217e41f615
+
+    restart: unless-stopped
+    read_only: true
+
+    cap_drop:
+      - ALL
+
+    security_opt:
+      - no-new-privileges:true
+
+    environment:
+      DATA_SOURCE_USER: maschinenverleih_monitoring
+
+    command:
+      - --datasource.uri=postgres-test:5432/maschinenverleih_test?sslmode=disable
+      - --datasource.pass-file=/run/secrets/postgres_monitor
+      - --collection-timeout=8s
+
+    secrets:
+      - postgres_monitor
+
+    networks:
+      - database
+      - monitoring
+
+    mem_limit: 128m
+    cpus: 0.5
+
+secrets:
+  postgres_monitor:
+    file: /etc/gruppe10-monitoring/postgres/monitor_password
+
+networks:
+  database:
+    external: true
+    name: gruppe10-postgres-test-internal
+
+  monitoring:
+    external: true
+    name: gruppe10-monitoring_default

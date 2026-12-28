@@ -1,0 +1,80 @@
+name: gruppe10-monitoring
+services:
+
+  blackbox-exporter:
+    image: prom/blackbox-exporter@sha256:a4b19cef2800d1ab47dd77f7feb9cd9295d45419b0354339f45c912358b5286e
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    command:
+      - --config.file=/etc/blackbox_exporter/config.yml
+    volumes:
+      - ./blackbox.yml:/etc/blackbox_exporter/config.yml:ro
+
+  cadvisor:
+    image: ghcr.io/google/cadvisor@sha256:d246bc08b270f84da85fc2f694afaca46cd470ed62d633bff0f4a2ef3cb4c0a3
+    entrypoint: ["/usr/bin/cadvisor"]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    cgroup: host
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    command:
+      - --housekeeping_interval=15s
+      - --store_container_labels=false
+    volumes:
+      - /sys:/sys:ro
+      - /proc:/rootfs/proc:ro
+  node-exporter:
+    image: prom/node-exporter@sha256:7296504d4ada44b7d7ab4431e27e9f9900d8488f8d55842f4b12ae2704e16dfe
+    network_mode: host
+    pid: host
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    command:
+      - --path.rootfs=/host
+      - --collector.textfile.directory=/host/var/lib/node_exporter/textfile_collector
+      - --web.listen-address=172.19.0.1:9100
+    volumes:
+      - /:/host:ro,rslave
+  prometheus:
+    image: ${PROMETHEUS_IMAGE:?Images zuerst auflösen}
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=7d
+      - --storage.tsdb.retention.size=1GB
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./alarm/gruppe10-alerts.yml:/etc/prometheus/gruppe10-alerts.yml:ro
+      - metrics:/prometheus
+  grafana:
+    image: ${GRAFANA_IMAGE:?Images zuerst auflösen}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/grafana_admin
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+    secrets:
+      - grafana_admin
+    volumes:
+      - dashboards:/var/lib/grafana
+      - ./datasource.yml:/etc/grafana/provisioning/datasources/prometheus.yml:ro
+    depends_on:
+      - prometheus
+secrets:
+  grafana_admin:
+    file: /etc/gruppe10-monitoring/grafana_admin
+volumes:
+  metrics:
+  dashboards:

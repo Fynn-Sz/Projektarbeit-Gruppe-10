@@ -1,0 +1,182 @@
+groups:
+- name: gruppe10-test
+  interval: 30s
+  rules:
+  - alert: CPUWarnung
+    expr: (100 * (1 - avg by(instance,job)(rate(node_cpu_seconds_total{job="node-exporter",mode="idle"}[5m])))) >= 80 and (100 * (1 - avg by(instance,job)(rate(node_cpu_seconds_total{job="node-exporter",mode="idle"}[5m]))))
+      < 95
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: CPU-Auslastung ab 80 %
+  - alert: CPUKritisch
+    expr: (100 * (1 - avg by(instance,job)(rate(node_cpu_seconds_total{job="node-exporter",mode="idle"}[5m])))) >= 95
+    for: 5m
+    labels:
+      severity: critical
+    annotations:
+      summary: CPU-Auslastung ab 95 %
+  - alert: RAMWarnung
+    expr: (100 * (1 - node_memory_MemAvailable_bytes{job="node-exporter"} / node_memory_MemTotal_bytes{job="node-exporter"})) >= 80 and (100 * (1 - node_memory_MemAvailable_bytes{job="node-exporter"}
+      / node_memory_MemTotal_bytes{job="node-exporter"})) < 95
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: RAM-Auslastung ab 80 %
+  - alert: RAMKritisch
+    expr: (100 * (1 - node_memory_MemAvailable_bytes{job="node-exporter"} / node_memory_MemTotal_bytes{job="node-exporter"})) >= 95
+    for: 5m
+    labels:
+      severity: critical
+    annotations:
+      summary: RAM-Auslastung ab 95 %
+  - alert: PlatteWarnung
+    expr: (100 * (1 - node_filesystem_avail_bytes{job="node-exporter",mountpoint="/",fstype!="rootfs"} / node_filesystem_size_bytes{job="node-exporter",mountpoint="/",fstype!="rootfs"}))
+      >= 80 and (100 * (1 - node_filesystem_avail_bytes{job="node-exporter",mountpoint="/",fstype!="rootfs"} / node_filesystem_size_bytes{job="node-exporter",mountpoint="/",fstype!="rootfs"}))
+      < 90
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: Belegung auf / ab 80 %
+  - alert: PlatteKritisch
+    expr: (100 * (1 - node_filesystem_avail_bytes{job="node-exporter",mountpoint="/",fstype!="rootfs"} / node_filesystem_size_bytes{job="node-exporter",mountpoint="/",fstype!="rootfs"}))
+      >= 90
+    for: 5m
+    labels:
+      severity: critical
+    annotations:
+      summary: Belegung auf / ab 90 %
+  - alert: HTTPSDauerWarnung
+    expr: (probe_duration_seconds{job="blackbox-https"} and probe_success{job="blackbox-https"} == 1) >= 2 and (probe_duration_seconds{job="blackbox-https"} and probe_success{job="blackbox-https"}
+      == 1) < 5
+    for: 2m
+    labels:
+      severity: warning
+    annotations:
+      summary: HTTPS-Prüfdauer ab 2 s
+  - alert: HTTPSDauerKritisch
+    expr: (probe_duration_seconds{job="blackbox-https"} and probe_success{job="blackbox-https"} == 1) >= 5
+    for: 2m
+    labels:
+      severity: critical
+    annotations:
+      summary: HTTPS-Prüfdauer ab 5 s
+  - alert: HTTPSFehler
+    expr: probe_success{job="blackbox-https"} == 0
+    for: 2m
+    labels:
+      severity: critical
+    annotations:
+      summary: HTTPS-Prüfung der Anmeldung fehlgeschlagen
+  - alert: TLSWarnung
+    expr: (probe_ssl_earliest_cert_expiry{job="blackbox-https"} - time()) / 86400 <= 30 and (probe_ssl_earliest_cert_expiry{job="blackbox-https"} - time()) / 86400 >= 14
+    for: 0s
+    labels:
+      severity: warning
+    annotations:
+      summary: Zertifikat noch 14 bis 30 Tage gültig
+  - alert: TLSKritisch
+    expr: (probe_ssl_earliest_cert_expiry{job="blackbox-https"} - time()) / 86400 < 14
+    for: 0s
+    labels:
+      severity: critical
+    annotations:
+      summary: Zertifikat weniger als 14 Tage gültig
+  - alert: PostgreSQLFehler
+    expr: pg_up{job="postgres-exporter"} == 0
+    for: 2m
+    labels:
+      severity: critical
+    annotations:
+      summary: PostgreSQL-Verbindung fehlgeschlagen
+  - alert: DBVerbindungenWarnung
+    expr: (100 * sum by(instance,job)(pg_stat_database_numbackends{job="postgres-exporter"}) / max by(instance,job)(pg_settings_max_connections{job="postgres-exporter"})) >= 80 and (100
+      * sum by(instance,job)(pg_stat_database_numbackends{job="postgres-exporter"}) / max by(instance,job)(pg_settings_max_connections{job="postgres-exporter"})) < 95
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: PostgreSQL-Verbindungslimit belegt ab 80 %
+  - alert: DBVerbindungenKritisch
+    expr: (100 * sum by(instance,job)(pg_stat_database_numbackends{job="postgres-exporter"}) / max by(instance,job)(pg_settings_max_connections{job="postgres-exporter"})) >= 95
+    for: 5m
+    labels:
+      severity: critical
+    annotations:
+      summary: PostgreSQL-Verbindungslimit belegt ab 95 %
+  - alert: Abrufnodeexporter
+    expr: up{job="node-exporter"} == 0 or absent(up{job="node-exporter"})
+    for: 3m
+    labels:
+      severity: critical
+    annotations:
+      summary: Keine Messdaten von node-exporter
+  - alert: Abrufpostgresexporter
+    expr: up{job="postgres-exporter"} == 0 or absent(up{job="postgres-exporter"})
+    for: 3m
+    labels:
+      severity: critical
+    annotations:
+      summary: Keine Messdaten von postgres-exporter
+  - alert: Abrufcadvisor
+    expr: up{job="cadvisor"} == 0 or absent(up{job="cadvisor"})
+    for: 3m
+    labels:
+      severity: critical
+    annotations:
+      summary: Keine Messdaten von cadvisor
+  - alert: Abrufblackboxhttps
+    expr: up{job="blackbox-https"} == 0 or absent(up{job="blackbox-https"})
+    for: 3m
+    labels:
+      severity: critical
+    annotations:
+      summary: Keine Messdaten von blackbox-https
+  - alert: BackupPruefungFehlt
+    expr: (time() - gruppe10_backup_check_timestamp_seconds{job="node-exporter",environment="test"}) >= 180 or (time() - gruppe10_backup_check_timestamp_seconds{job="node-exporter",environment="test"})
+      < 0 or absent(gruppe10_backup_check_timestamp_seconds{job="node-exporter",environment="test"})
+    for: 0s
+    labels:
+      severity: critical
+    annotations:
+      summary: Backup-Prüfung veraltet, fehlt oder hat ungültige Uhrzeit
+  - alert: TextfileFehler
+    expr: node_textfile_scrape_error{job="node-exporter"} != 0
+    for: 0s
+    labels:
+      severity: critical
+    annotations:
+      summary: Node Exporter kann eine Metrikdatei nicht lesen
+  - alert: BackupWarnung
+    expr: gruppe10_backup_status{job="node-exporter",environment="test"} == 1 and on(job,instance,environment) ((time() - gruppe10_backup_check_timestamp_seconds{job="node-exporter",environment="test"})
+      >= 0 and (time() - gruppe10_backup_check_timestamp_seconds{job="node-exporter",environment="test"}) < 180)
+    for: 0s
+    labels:
+      severity: warning
+    annotations:
+      summary: 'Backup zu alt: {{ $labels.typ }}'
+  - alert: BackupKritisch
+    expr: gruppe10_backup_status{job="node-exporter",environment="test"} == 2 and on(job,instance,environment) ((time() - gruppe10_backup_check_timestamp_seconds{job="node-exporter",environment="test"})
+      >= 0 and (time() - gruppe10_backup_check_timestamp_seconds{job="node-exporter",environment="test"}) < 180)
+    for: 0s
+    labels:
+      severity: critical
+    annotations:
+      summary: 'Backup kritisch: {{ $labels.typ }} – Alter, Dateien und Prüfsumme prüfen'
+  - alert: BackupDatenFehlenpostgresql
+    expr: absent(gruppe10_backup_status{job="node-exporter",environment="test",typ="postgresql"})
+    for: 2m
+    labels:
+      severity: critical
+    annotations:
+      summary: 'Backup-Status fehlt: postgresql'
+  - alert: BackupDatenFehlenkonfiguration
+    expr: absent(gruppe10_backup_status{job="node-exporter",environment="test",typ="konfiguration"})
+    for: 2m
+    labels:
+      severity: critical
+    annotations:
+      summary: 'Backup-Status fehlt: konfiguration'

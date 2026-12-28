@@ -1,0 +1,43 @@
+name: gruppe10-postgres-test
+
+services:
+  postgres-test:
+    image: postgres@sha256:8c56a5f8982cf54400049fdfa1887ac6c3894f9a3c2e1c96646a69a7b9751084
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_DB: maschinenverleih_test
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_admin
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256"
+
+    secrets:
+      - postgres_admin
+
+    volumes:
+      - postgres_test_data:/var/lib/postgresql/data
+
+    networks:
+      - database
+
+    mem_limit: 512m
+    cpus: 1.0
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d maschinenverleih_test"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+secrets:
+  postgres_admin:
+    file: /etc/gruppe10-monitoring/postgres/admin_password
+
+volumes:
+  postgres_test_data:
+
+networks:
+  database:
+    name: gruppe10-postgres-test-internal
+    internal: true

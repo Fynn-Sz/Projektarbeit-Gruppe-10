@@ -1,0 +1,22 @@
+# Lokale Konfiguration
+*.env
+.env
+
+# Sicherungsdateien
+*.bak*
+*.tar.gz
+*.dump
+
+# Zugangsdaten
+secrets/
+*.key
+*.pem
+*password*
+
+# Laufzeitdaten
+*.log
+*.prom
+*.tmp
+
+# macOS
+.DS_Store

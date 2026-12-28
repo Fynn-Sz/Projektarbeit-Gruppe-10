@@ -1,0 +1,11 @@
+[Unit]
+Description=Gruppe 10 - Containernamen alle 30 Sekunden aktualisieren
+
+[Timer]
+OnBootSec=30s
+OnUnitActiveSec=30s
+AccuracySec=1s
+Unit=gruppe10-container-names.service
+
+[Install]
+WantedBy=timers.target

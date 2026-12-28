@@ -1,0 +1,54 @@
+global:
+  scrape_interval: 30s
+rule_files:
+  - /etc/prometheus/gruppe10-alerts.yml
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  - job_name: node-exporter
+    static_configs:
+      - targets: ["172.19.0.1:9100"]
+
+  - job_name: cadvisor
+    static_configs:
+      - targets: ["cadvisor:8080"]
+    metric_relabel_configs:
+      - source_labels: [id]
+        regex: '/system[.]slice/docker-([0-9a-f]{12})[0-9a-f]{52}[.]scope'
+        target_label: container_id
+        replacement: '$1'
+      - source_labels: [container_id]
+        regex: '.+'
+        action: keep
+
+  - job_name: blackbox-https
+    scrape_interval: 30s
+    scrape_timeout: 15s
+    metrics_path: /probe
+    params:
+      module: [https_200]
+    static_configs:
+      - targets:
+          - https://bbk-it-10.de/anmelden
+        labels:
+          environment: production
+          service: maschinenverleih
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox-exporter:9115
+
+  - job_name: postgres-exporter
+    scrape_interval: 30s
+    scrape_timeout: 15s
+    static_configs:
+      - targets: ["postgres-exporter:9187"]
+        labels:
+          environment: test
+          service: postgresql
