@@ -1,0 +1,11 @@
+services:
+  mailserver:
+    networks:
+      mail-app:
+        aliases:
+          - mail.bbk-it-10.de
+
+networks:
+  mail-app:
+    external: true
+    name: gruppe10-mail-app

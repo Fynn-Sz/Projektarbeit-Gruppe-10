@@ -1,0 +1,14 @@
+services:
+  mailserver:
+    environment:
+      ENABLE_FETCHMAIL: "1"
+      FETCHMAIL_POLL: "300"
+      FETCHMAIL_PARALLEL: "0"
+
+    volumes:
+      - type: bind
+        source: /etc/gruppe10-mailserver/fetchmail.cf
+        target: /tmp/docker-mailserver/fetchmail.cf
+        read_only: true
+        bind:
+          create_host_path: false

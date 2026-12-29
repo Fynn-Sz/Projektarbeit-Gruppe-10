@@ -1,0 +1,20 @@
+services:
+  mailserver:
+    networks:
+      mail-relay: {}
+
+    secrets:
+      - relay_password
+
+    volumes:
+      - ./relay:/etc/gruppe10-relay:ro
+      - ./relay/user-patches.sh:/tmp/docker-mailserver/user-patches.sh:ro
+
+secrets:
+  relay_password:
+    file: /etc/gruppe10-mailserver/relay-password
+
+networks:
+  mail-relay:
+    external: true
+    name: gruppe10-mail-relay

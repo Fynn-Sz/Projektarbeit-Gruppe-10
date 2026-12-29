@@ -1,0 +1,38 @@
+# Zugangsdaten
+.env
+.env.*
+!.env.example
+*password*
+*.secret
+fetchmail.cf
+postfix-accounts.cf
+postfix-sasl-password.cf
+
+# Zertifikate und private Schluessel
+ca/
+tls/
+*.key
+*.pem
+*.crt
+*.csr
+*.srl
+*.private
+cacerts*
+
+# Laufzeitdaten
+docker-data/
+mail-data/
+mail-state/
+mail-logs/
+*.log
+
+# Sicherungen
+*.bak*
+*.tar
+*.tar.gz
+*.zip
+*-backup-*/
+relay-vor-gmx-*/
+
+# macOS
+.DS_Store
