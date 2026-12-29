@@ -1,0 +1,1 @@
+/^testempfaenger@example\.org$/i resend:[smtp.resend.com]:587

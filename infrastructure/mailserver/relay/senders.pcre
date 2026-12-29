@@ -1,0 +1,2 @@
+/^test\.gruppe10@bbk-it-10\.de$/i DUNNO
+/.*/ REJECT 5.7.1 Absender nicht fuer externen Testversand freigegeben

@@ -1,0 +1,3 @@
+/^[^@]+@bbk-it-10\.de$/i DUNNO
+/^testempfaenger@example\.org$/i gruppe10_test_sender
+/.*/ REJECT 5.7.1 Externer Empfaenger nicht freigegeben

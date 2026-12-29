@@ -1,0 +1,46 @@
+name: gruppe10-mail-intern
+
+services:
+  mailserver:
+    image: ghcr.io/docker-mailserver/docker-mailserver@sha256:95c253916e477c3dcd5caadf182978489f40cfdb29d694ca2bc6a0b51915bbe2
+
+    hostname: mail.bbk-it-10.de
+
+    restart: unless-stopped
+
+    environment:
+      TZ: Europe/Berlin
+      ACCOUNT_PROVISIONER: FILE
+
+      SSL_TYPE: manual
+      SSL_CERT_PATH: /tmp/dms/custom-certs/server.crt
+      SSL_KEY_PATH: /tmp/dms/custom-certs/server.key
+
+      PERMIT_DOCKER: none
+      SPOOF_PROTECTION: "1"
+
+      ENABLE_IMAP: "1"
+      ENABLE_POP3: "0"
+
+      ENABLE_OPENDKIM: "0"
+      ENABLE_OPENDMARC: "0"
+      ENABLE_RSPAMD: "0"
+      ENABLE_CLAMAV: "0"
+      ENABLE_FAIL2BAN: "0"
+
+    volumes:
+      - ./docker-data/dms/mail-data:/var/mail
+      - ./docker-data/dms/mail-state:/var/mail-state
+      - ./docker-data/dms/mail-logs:/var/log/mail
+      - ./docker-data/dms/config:/tmp/docker-mailserver
+      - ./tls:/tmp/dms/custom-certs:ro
+      - /etc/localtime:/etc/localtime:ro
+
+    networks:
+      mail-internal:
+        aliases:
+          - mail.bbk-it-10.de
+
+networks:
+  mail-internal:
+    internal: true
